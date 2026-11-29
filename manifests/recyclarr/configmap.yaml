@@ -20,7 +20,8 @@ data:
   #
   # The `Unwanted Formats` group gives -10000 to BR-DISK, LQ groups,
   # upscales and 3D, so neither profile takes them. `Golden Rule UHD` refuses
-  # x265 encodes of 1080p sources.
+  # x265 encodes of 1080p sources in Radarr. In Sonarr the series profile
+  # scores them 0 (see `custom_formats` below).
   #
   # Recyclarr also applies these TRaSH Guides settings to the whole app:
   #
@@ -80,6 +81,19 @@ data:
               - f6cce30f1733d5c8194222a7507909bb # HULU
             assign_scores_to:
               - trash_id: 20e0fc959f1f1704bed501f23bdae76f # [Anime] Remux-1080p
+                score: 0
+          # `Golden Rule UHD` gives `x265 (no HDR/DV)` -10000, below the
+          # minimum of 0, so Sonarr refused every 1080p x265 release. For an
+          # older series the well-seeded BluRay season packs are often x265
+          # only, so Sonarr took single episodes with few seeders, and they
+          # stalled. Seen on 2026-11-29: The Borgias (62, 51 and 43 seeders on
+          # the x265 packs of S01-S03) and Babylon Berlin (108, 83 and 107).
+          # Score 0 accepts x265. A 2160p release or a release with a higher
+          # score from other custom formats still wins.
+          - trash_ids:
+              - 9b64dff695c2115facf1b6ea59c9bd07 # x265 (no HDR/DV)
+            assign_scores_to:
+              - trash_id: 361717d531db5a6002e0f547ace46551 # Remux 2160p (Alternative)
                 score: 0
 
     radarr:
