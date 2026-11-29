@@ -326,20 +326,26 @@ spec:
         # the stalled first pull of the old job image kept the first
         # backup failure unreported for about 12 hours.
         #
-        # Runs as root by design: a shared namespace only lets a process
-        # signal peers it has the rights to, and the server runs as
-        # 65532.
+        # Runs as the same UID as the server, with every capability
+        # dropped. Linux kill(2) allows a signal between processes of the
+        # same UID without any capability; root with CAP_KILL dropped
+        # would get EPERM against the 65532 server. Matching UIDs is the
+        # privilege-free path.
         - name: signal-shell
           image: public.ecr.aws/docker/library/busybox:1.37.0
+          imagePullPolicy: IfNotPresent
           command:
-            - /bin/sh
-            - -c
-            - while :; do sleep 3600; done
+            - tail
+            - -f
+            - /dev/null
           securityContext:
             capabilities:
               drop:
                 - ALL
             readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65532
+            runAsGroup: 65532
             allowPrivilegeEscalation: false
           resources:
             requests:

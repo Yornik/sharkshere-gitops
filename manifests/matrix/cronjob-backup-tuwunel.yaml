@@ -47,20 +47,33 @@ spec:
               # hours behind pull limits, which kept the first backup
               # failure unreported for that long. A first-party registry
               # keeps the nightly path off Docker Hub.
+              # The official kubectl image is minimal as well: its
+              # ENTRYPOINT is /bin/kubectl and it ships no /bin/sh, so
+              # the job passes args to the entrypoint and runs no shell
+              # of its own. Verified from the image config of the
+              # v1.37.3 amd64 manifest.
               image: registry.k8s.io/kubectl:v1.37.3
               imagePullPolicy: IfNotPresent
-              command:
+              args:
+                - -n
+                - matrix
+                - exec
+                - deploy/tuwunel
+                - -c
+                - signal-shell
+                - --
                 - /bin/sh
                 - -c
-                - |
-                  set -eu
-                  # The server image is distroless: no shell, no signal
-                  # tool. The signal-shell sidecar in the pod carries a
-                  # busybox shell and sees the server through the shared
-                  # process namespace. The server is not PID 1 in the
-                  # pod, so pidof finds it.
-                  kubectl -n matrix exec deploy/tuwunel -c signal-shell -- \
-                    /bin/sh -c 'kill -USR2 "$(pidof tuwunel)"'
+                # The server image is distroless: no shell, no signal
+                # tool. The signal-shell sidecar carries a busybox shell
+                # and sees the server through the shared process
+                # namespace of the pod. The readiness and liveness probes
+                # exec the same binary name, so pidof can list a probe
+                # next to the server; the filter takes the process whose
+                # cmdline has no --health-check. An empty result fails
+                # the job instead of signaling a probe.
+                - >-
+                  set -eu; pid=""; for p in $(pidof tuwunel); do if ! grep -q -- "--health-check" "/proc/$p/cmdline" 2>/dev/null; then pid="$p"; break; fi; done; [ -n "$pid" ]; kill -USR2 "$pid"
 ---
 apiVersion: v1
 kind: ServiceAccount

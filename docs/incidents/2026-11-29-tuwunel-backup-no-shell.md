@@ -1,8 +1,8 @@
-# The nightly backup never worked: the server image has no shell to receive the signal
+# The nightly backup failed on its first run: the server image has no shell to receive the signal
 
 **Date:** 2026-11-29
 **Component:** `matrix` Application, CronJob `tuwunel-backup`, `deploy/tuwunel` image `sha256:5e42c29e`
-**Severity:** the database had no backup from the first deploy (2026-11-28) until the fix. The cluster was one RocksDB fault away from a restoreless loss of all rooms, accounts and state. Media and the bridge registration were unaffected: media lives in S3, the registration in a Secret.
+**Severity:** the database had no backup from the first deploy (2026-11-28) until the fix. The cluster was 1 RocksDB fault away from a loss of all rooms, accounts and state with nothing to restore from. Media and the bridge registration were unaffected: media lives in S3, the registration in a Secret.
 
 ## Effect
 
@@ -21,20 +21,27 @@ unable to start container process: exec: "/bin/sh":
 stat /bin/sh: no such file or directory
 ```
 
-The Tuwunel image is distroless. A probe of common paths (`/bin/sh`, `/bin/bash`, `/busybox`, `/bin/busybox`, `/usr/bin/env`, `/bin/kill`) found nothing: the image holds the server binary and little else. The manifest comment even said "the image ships no procps" and still routed the signal through a shell.
+The Tuwunel image is distroless. A probe of the 8 paths a trigger script would plausibly need (`/bin/sh`, `/bin/bash`, `/busybox`, `/bin/busybox`, `/usr/bin/busybox`, `/usr/bin/env`, `/bin/kill`, `/usr/bin/killall5`) found nothing: the image holds the server binary and little else. The manifest comment even said "the image ships no procps" and still routed the signal through a shell.
 
 No CI check can catch this class of failure. The target image's filesystem is invisible in git, and no validator executes a command inside it.
 
 ## Correction
 
-The Deployment gains `shareProcessNamespace: true` and a `signal-shell` sidecar: the official busybox, pinned at `public.ecr.aws/docker/library/busybox:1.37.0` (AWS mirror, off Docker Hub), sleeping forever with all capabilities dropped. The CronJob now execs that sidecar:
+The Deployment gains `shareProcessNamespace: true` and a `signal-shell` sidecar: the official busybox, pinned at `public.ecr.aws/docker/library/busybox:1.37.0` (AWS mirror, off Docker Hub), running `tail -f /dev/null` with all capabilities dropped. The sidecar runs as UID 65532, the same UID as the server: Linux allows a signal between processes of the same UID without any capability, and root with `CAP_KILL` dropped would get `EPERM` against a 65532 process.
+
+The CronJob now execs that sidecar:
 
 ```sh
 kubectl -n matrix exec deploy/tuwunel -c signal-shell -- \
-  /bin/sh -c 'kill -USR2 "$(pidof tuwunel)"'
+  /bin/sh -c 'set -eu; pid=""; for p in $(pidof tuwunel); do \
+    if ! grep -q -- "--health-check" "/proc/$p/cmdline" 2>/dev/null; \
+    then pid="$p"; break; fi; done; \
+    [ -n "$pid" ]; kill -USR2 "$pid"'
 ```
 
-The shared process namespace makes the server visible to the sidecar; `pidof` finds it because the server is no longer PID 1 when processes are shared. The job image moves to `registry.k8s.io/kubectl:v1.37.3`, the cluster's own registry, so the nightly path no longer depends on Docker Hub. The Job RBAC is unchanged.
+The `--health-check` filter exists because the readiness and liveness probes exec the same binary name, so `pidof` can list a probe next to the server; the filter takes the process without the probe flag. An empty result fails the job instead of signaling a probe.
+
+The job image moves to `registry.k8s.io/kubectl:v1.37.3`, the official Kubernetes registry, so the nightly path no longer depends on Docker Hub. That image is minimal too: its entrypoint is `/bin/kubectl` and it has no shell, so the job passes `args` to the entrypoint and runs no shell of its own. The Job RBAC is unchanged.
 
 ## Prevention
 
@@ -45,7 +52,8 @@ The shared process namespace makes the server visible to the sidecar; `pidof` fi
 ## Evidence
 
 - The reproduced exec error, quoted in Cause, 2026-11-29: identical to what both Job attempts hit.
-- Probe of the seven common shell and signal paths in the running container: all `no such file or directory`.
-- Job `tuwunel-backup-29932063`: `BackoffLimitExceeded`, duration about 12 hours, pod events cleaned; the CronJob `concurrencyPolicy: Forbid` held the next run.
+- Probe of the 8 plausible shell and signal paths in the running container: all `no such file or directory`.
+- Job `tuwunel-backup-29932063`: `BackoffLimitExceeded`, duration about 12 hours, pod events cleaned; the Job object stayed inside its `ttlSecondsAfterFinished` window, holding the alert open until an operator removed it.
 - `kubectl get deploy tuwunel -o jsonpath` for the env: `TUWUNEL_ADMIN__SIGNAL_EXECUTE=["server backup-database"]` and `TUWUNEL_DATABASE__BACKUP__PATH=/var/lib/tuwunel-backups` were set and correct; only the delivery of the signal was broken.
-- Backup volume `tuwunel-backup-ssd`: mounted and writable, empty until the fix — no backup had ever run.
+- Backup volume `tuwunel-backup-ssd`: mounted and writable, empty until the fix.
+- The image config of `registry.k8s.io/kubectl:v1.37.3` (amd64 manifest `de84ea10`): `Entrypoint: ['/bin/kubectl']`, no shell, which set the `args` form of the new job command.
