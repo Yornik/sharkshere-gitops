@@ -12,6 +12,10 @@
 # The exec needs no secret: it sends a signal that runs a command the
 # server itself declares in its configuration.
 #
+# The exec targets the signal-shell sidecar, not the server container:
+# the server image is distroless and has no shell. See
+# docs/incidents/2026-11-29-tuwunel-backup-no-shell.md.
+#
 # 04:43 Europe/Amsterdam, after the 23:00 jellyfin-backup on the same NAS
 # and outside the 03:xx-to-04:13 UTC window the DNS CronJobs use. The
 # backup of a small homeserver runs in seconds.
@@ -36,20 +40,40 @@ spec:
           restartPolicy: OnFailure
           containers:
             - name: trigger
-              # alpine/k8s ships kubectl at the version tag. The tag matches
-              # the cluster version; Renovate tracks it.
-              image: alpine/k8s:1.37.2
+              # registry.k8s.io ships kubectl at the cluster version; the
+              # tag matches the running cluster (v1.37.3). Renovate tracks
+              # it. The old alpine/k8s image pulls from Docker Hub: the
+              # first pull on a fresh node stalled there for about 12
+              # hours behind pull limits, which kept the first backup
+              # failure unreported for that long. A first-party registry
+              # keeps the nightly path off Docker Hub.
+              # The official kubectl image is minimal as well: its
+              # ENTRYPOINT is /bin/kubectl and it ships no /bin/sh, so
+              # the job passes args to the entrypoint and runs no shell
+              # of its own. Verified from the image config of the
+              # v1.37.3 amd64 manifest.
+              image: registry.k8s.io/kubectl:v1.37.3
               imagePullPolicy: IfNotPresent
-              command:
+              args:
+                - -n
+                - matrix
+                - exec
+                - deploy/tuwunel
+                - -c
+                - signal-shell
+                - --
                 - /bin/sh
                 - -c
-                - |
-                  set -eu
-                  # PID 1 inside the tuwunel container is the server
-                  # process. The shell builtin sends the signal: the image
-                  # ships no procps and needs none.
-                  kubectl -n matrix exec deploy/tuwunel -- \
-                    /bin/sh -c 'kill -USR2 1'
+                # The server image is distroless: no shell, no signal
+                # tool. The signal-shell sidecar carries a busybox shell
+                # and sees the server through the shared process
+                # namespace of the pod. The readiness and liveness probes
+                # exec the same binary name, so pidof can list a probe
+                # next to the server; the filter takes the process whose
+                # cmdline has no --health-check. An empty result fails
+                # the job instead of signaling a probe.
+                - >-
+                  set -eu; pid=""; for p in $(pidof tuwunel); do if ! grep -q -- "--health-check" "/proc/$p/cmdline" 2>/dev/null; then pid="$p"; break; fi; done; [ -n "$pid" ]; kill -USR2 "$pid"
 ---
 apiVersion: v1
 kind: ServiceAccount
