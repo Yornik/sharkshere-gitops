@@ -78,8 +78,9 @@ self-heal; a pause of ArgoCD is not needed for it (proven
 kubectl -n matrix scale deploy tuwunel --replicas=0
 ```
 
-`tuwunel` keeps RocksDB on a 5 GiB zvol; left running through a NAS
-restart it turns read-only and Matrix goes down (2026-11-29).
+`tuwunel` keeps RocksDB on a 5 GiB zvol. In the restart of 2026-11-29
+it was left running and its filesystem went read-only; Matrix was down
+for an hour until a pod restart remounted it. Scale it to 0 here.
 `heisenbridge` rides along; scaling it is optional.
 
 Everything else that mounts iSCSI (`gitlab-gitaly`, `gitlab-valkey`,
@@ -89,10 +90,14 @@ command in step 2 printed, and scale it back in step 8.
 
 ### 5. Optional: NFS apps
 
-NFS clients survive a NAS restart without repair: they block on I/O
-and continue when the export returns. Vaultwarden, Vikunja and
-GoToSocial keep SQLite on NFS; scale them to 0 only if the restart
-window is long or the upgrade touches the NFS service.
+NFS clients survive a NAS restart without data loss, but not without
+noise: they stall on I/O while the NAS is down, the liveness probes
+fail, and Kubernetes restarts those pods several times until the
+export returns (on 2026-11-01 the NFS apps restarted 4 to 6 times
+each and were ready again by themselves). Vaultwarden, Vikunja and
+GoToSocial keep SQLite on NFS. Scale them to 0 to avoid the restart
+churn when the window is long or the upgrade touches the NFS
+service; leave them and they recover on their own.
 
 ### 6. During
 
