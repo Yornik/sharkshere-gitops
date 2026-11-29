@@ -666,6 +666,17 @@ apps:
   qbittorrent:
     namespace: jellyfin
     path: manifests/qbittorrent
+    # ArgoCD computes diffs with a server-side dry-run apply
+    # (controller.diff.server.side). That dry run merges list items by key:
+    # ports by number, containers by name. On 2026-11-29 #746 moved gluetun
+    # from `containers` to `initContainers` and the BitTorrent ports from 6881
+    # to 27834. The dry run kept the old items next to the new ones, the API
+    # server rejected the duplicate names, and the Application stayed in a
+    # ComparisonError. The client-side diff uses the last applied
+    # configuration and drops the old items. See
+    # docs/incidents/2026-11-29-qbittorrent-started-before-vpn.md.
+    annotations:
+      argocd.argoproj.io/compare-options: ServerSideDiff=false
 
   # Sends yt-dlp through the HTTP proxy of the gluetun sidecar in the
   # qbittorrent pod. It reads the Secret `qbittorrent-proxy-secrets`, which the
