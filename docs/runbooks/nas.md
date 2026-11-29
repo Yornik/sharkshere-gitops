@@ -30,7 +30,7 @@ Detection helpers:
   mount. Find the victims with the log scan in step 8.
 - `CNPGBackupFailed`: check the object storage first (see the
   2026-11-01 write-up); the NAS is not involved in backups.
-- `HomeConnectApplianceOffline`, Mazda, Tibber: never the NAS.
+- `HomeConnectApplianceOffline`, Mazda, Tibber: not the NAS.
 
 ## A. Planned restart, shutdown or upgrade
 
@@ -95,7 +95,7 @@ noise: they stall on I/O while the NAS is down, the liveness probes
 fail, and Kubernetes restarts those pods several times until the
 export returns (on 2026-11-01 the NFS apps restarted 4 to 6 times
 each and were ready again by themselves). Vaultwarden, Vikunja and
-GoToSocial keep SQLite on NFS. Scale them to 0 to avoid the restart
+GoToSocial keep SQLite on NFS. Scale them to 0 to skip the restart
 churn when the window is long or the upgrade touches the NFS
 service; leave them and they recover on their own.
 
@@ -206,7 +206,7 @@ The UI renders, but iSCSI, NFS or SMB clients hang. The `iscsitarget`,
 1. UI → System settings → Services: start the service that is down.
 2. Clients that already turned read-only: repair per scenario B,
    steps 3 and 4 to 6. Clients that only blocked (NFS) recover alone.
-3. A service that will not start: read its log in the UI before
+3. A service that does not start: read its log in the UI before
    touching anything else. Do not re-export or re-create shares to
    "fix" it; that can change export identity for all clients at once.
 
