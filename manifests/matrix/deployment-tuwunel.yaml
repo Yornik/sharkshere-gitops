@@ -23,6 +23,17 @@ spec:
         app.kubernetes.io/name: tuwunel
         app.kubernetes.io/instance: matrix
     spec:
+      # One process namespace for both containers below. The nightly
+      # backup job sends SIGUSR2 to the server, but the server image is
+      # distroless: it ships no shell and no signal tool. The
+      # signal-shell sidecar carries a busybox shell and, through this
+      # shared namespace, can see and signal the server process. Side
+      # effect: the server is not PID 1 in the pod any more, the infra
+      # process is. Nothing in this Deployment depends on PID 1
+      # semantics; the backup job uses pidof.
+      #
+      # See docs/incidents/2026-11-29-tuwunel-backup-no-shell.md.
+      shareProcessNamespace: true
       securityContext:
         # The iSCSI volume mounts as ext4 owned by root. The kubelet gives
         # it to this group, so the process (run with the same group below)
@@ -300,6 +311,42 @@ spec:
             - name: appservices
               mountPath: /appservices
               readOnly: true
+        # Signal sidecar for the nightly backup job. It exists because the
+        # server image is distroless: no shell, no signal tool, nothing to
+        # exec into. This container sleeps forever and holds a busybox
+        # shell. The backup CronJob runs:
+        #   kubectl exec deploy/tuwunel -c signal-shell --
+        #     /bin/sh -c 'kill -USR2 "$(pidof tuwunel)"'
+        # The exec lands here, the shared process namespace makes the
+        # server visible, and SIGUSR2 reaches it through the same RBAC the
+        # job already holds.
+        #
+        # The image is the official busybox, mirrored by AWS off Docker
+        # Hub. A nightly path must not depend on Docker Hub pull limits:
+        # the stalled first pull of the old job image kept the first
+        # backup failure unreported for about 12 hours.
+        #
+        # Runs as root by design: a shared namespace only lets a process
+        # signal peers it has the rights to, and the server runs as
+        # 65532.
+        - name: signal-shell
+          image: public.ecr.aws/docker/library/busybox:1.37.0
+          command:
+            - /bin/sh
+            - -c
+            - while :; do sleep 3600; done
+          securityContext:
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            allowPrivilegeEscalation: false
+          resources:
+            requests:
+              cpu: 5m
+              memory: 8Mi
+            limits:
+              memory: 32Mi
       volumes:
         - name: data
           persistentVolumeClaim:
