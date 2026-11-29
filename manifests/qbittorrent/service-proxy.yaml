@@ -11,8 +11,10 @@ metadata:
 spec:
   selector:
     app: qbittorrent
+  # A port number, not a name. The named port sits on the gluetun sidecar in
+  # initContainers. See service.yaml.
   ports:
     - name: httpproxy
       port: 8888
-      targetPort: httpproxy
+      targetPort: 8888
       protocol: TCP
