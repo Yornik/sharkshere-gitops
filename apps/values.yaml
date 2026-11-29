@@ -198,6 +198,7 @@ apps:
                     labels:
                       severity: critical
                     annotations:
+                      runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/nas.md#b-unplanned-outage-power-loss-panic-hang
                       summary: A CSI volume is read-only on {{ $labels.instance }}.
                       description: >-
                         The filesystem on {{ $labels.device }} at {{ $labels.mountpoint }}

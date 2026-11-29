@@ -57,7 +57,7 @@ only door that deletes, and its token is a separate secret.
    shows the bookkeeping (sizes, times, downloads). Delete removes the
    row and the blob and writes one audit log line.
 
-The fragment of the link is never needed: the control plane reads only
+The control plane does not need the fragment of the link: it reads only
 the id half, so the operator stays blind to the content.
 
 ## How to rotate the control token
@@ -104,8 +104,8 @@ base backup every 3 hours. Follow
   their blob files) hourly; the link is dead the moment `expires_at`
   passes, not when the row goes.
 - A URL import reads the plaintext once on the server. That is by design.
-  Postgres still never sees anything but bookkeeping, and the volume never
-  sees anything but ciphertext.
+  Postgres still sees nothing but bookkeeping, and the volume sees
+  nothing but ciphertext.
 - The blob PVC is the only state outside Postgres. It holds a rolling
   window (shares live 7 days by default, 90 at most), not an archive; the
   class can expand if the window ever needs to be wider.

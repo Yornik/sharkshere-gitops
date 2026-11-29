@@ -56,7 +56,7 @@ The first account takes the server: it joins the admin room `#admins:finfra.part
 
 2. Open a client (for example Element) and register `@yorde:finfra.party` with the token.
 
-3. Register friends the same way, or tell them the token. Rotate the token (see below) when someone should no longer be able to invite people.
+3. Register friends the same way, or tell them the token. Rotate the token (see below) when someone must no longer invite people.
 
 ## Use the IRC bridge
 

@@ -74,7 +74,7 @@ The client id and secret stay valid; only the refresh token rotates.
   A 429 in the logs means the daily budget burned: check that no second
   client (another application, a laptop run) shares the same account.
 
-The `for` durations follow the standing 60-minute gate: transients never
+The `for` durations follow the standing 60-minute gate: transients do not
 page. Revisit them after 30 days of history.
 
 ## Restore

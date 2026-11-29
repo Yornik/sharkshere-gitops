@@ -176,7 +176,7 @@ NOTE: Create the categories before Sonarr and Radarr use them. A category that S
 9. Turn on When inactive seeding time reaches and enter `120` minutes.
 10. Set then to Stop torrent, and save.
 
-Expected result: a finished download of category `tv` sits under `/media/series/downloads/`, and one of category `movies` under `/media/movies/downloads/`. The init containers of Sonarr and Radarr create these folders and put an empty `.ignore` file in each, so Jellyfin does not scan them as library folders.
+Expected result: a finished download of category `tv` sits under `/media/series/downloads/`, and one of category `movies` under `/media/movies/downloads/`. The init containers of Sonarr and Radarr create these folders. They put an empty `.ignore` file in each, so Jellyfin does not scan them as library folders.
 
 Expected result: about 2 hours after a download finishes, qBittorrent stops the torrent. Sonarr or Radarr then removes the torrent and its files in `downloads/`.
 

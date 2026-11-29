@@ -57,6 +57,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/shelly-control.md#shellycontrolswitchfailed
             summary: shelly-control could not switch the boiler relay. Reason {{ $labels.reason }}.
             description: >-
               A switch command failed, or the relay did not follow it. The service
@@ -78,6 +79,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/shelly-control.md#shellycontrolrelayunreadable
             summary: shelly-control has not read the boiler relay for 2 evaluations in a row.
             description: >-
               The service cannot read the state of the relay, so it does not switch
@@ -105,6 +107,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/shelly-control.md#shellycontrolnousableprice
             summary: shelly-control has had no usable price for 30 minutes. The rules switch nothing.
             description: >-
               The known prices do not cover this quarter and all of its day, so the
@@ -136,6 +139,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/shelly-control.md#shellycontroldecisionsstalled
             summary: shelly-control has made no decision for 20 minutes.
             description: >-
               The process answers /metrics, but it makes no decisions, or it has
@@ -159,6 +163,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/shelly-control.md#shellycontrolstatenotsaved
             summary: shelly-control could not write its state for 2 evaluations in a row.
             description: >-
               The service runs on with its settings in memory. A restart loses each
@@ -194,6 +199,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/shelly-control.md#shellycontrolrelaynotattarget
             summary: The boiler relay has not been at the target of shelly-control for 20 minutes, in live mode.
             description: >-
               The service reads the relay and wants another state, but the relay
@@ -221,6 +227,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/shelly-control.md#shellycontrolnotlive
             summary: shelly-control has not switched the boiler by price for 30 minutes. It is in shadow mode, or switching is off.
             description: >-
               shelly_control_live or shelly_control_switching_allowed reads 0. The
@@ -243,6 +250,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/shelly-control.md#shellycontrolmetricsabsent
             summary: Prometheus has no metrics of shelly-control. The other shelly-control alerts cannot fire.
             description: >-
               No pod runs, or Prometheus does not scrape it. Follow the section

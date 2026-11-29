@@ -1,0 +1,42 @@
+# Runbook verification log
+
+Every runbook's operational claims are verified against live evidence
+with the Jev fact checker (jev-1.13, claims matched to evidence items,
+verdicts below the 0.8 auto-accept line go to review). This log holds
+the sweep of 2026-11-29. Add a row when a runbook changes or a claim
+breaks.
+
+| Runbook | Claims | Verdict | Evidence behind the verdicts |
+|---|---|---|---|
+| [nas.md](nas.md) | 8 | 8 verified | 2026-11-01 and 2026-11-29 incident write-ups; live NAS proxy probes (UI 302, API 404, SSH refused); CNPG wake of 2026-11-29 (12 instances, 0 read-only lines). 2 claims first came back contradicted and the wording was fixed: NFS pods restart several times instead of blocking quietly, and the tuwunel stop step states the observed 2026-11-29 failure instead of a proven law. |
+| [cnpg.md](cnpg.md) | 2 | 2 verified | Live cluster state (4 clusters, 3 instances each, hibernation off, `backups` API); CNPG 1.27 docs; the observed no-retry behavior of failed Backup resources (2 stayed failed on 2026-11-01). The first wording cited a docs statement that does not exist and was reworded to the observed fact. |
+| [restore-soiree-pg.md](restore-soiree-pg.md) | 1 | 1 verified | Cluster `soiree-pg` in ns `soiree`, Backup resources queryable, pod `soiree-pg-1` present. |
+| [truenas-ui.md](truenas-ui.md) | 1 | 1 verified | `nas.hedgehog-wage.ts.net` serves the UI through the tailnet proxy. |
+| [truenas-smb.md](truenas-smb.md) | 1 | 1 verified | Same host evidence as truenas-ui. |
+| [tailnet-only-admin-uis.md](tailnet-only-admin-uis.md) | 2 | 2 verified | Services `argocd-server` (80), `kube-prometheus-stack-grafana` (80), `kube-prometheus-stack-alertmanager` (9093) exist; `externalUrl` set to the tailnet host; a port-forward to the same service path worked this session. |
+| [tuwunel.md](tuwunel.md) | 1 | 1 verified | Pod logs of 2026-11-29 (server 2.1.0, `server_name=finfra.party`, RocksDB schema 17, listening on 8008, media on S3); CronJob `tuwunel-backup` exists. First pass scored 0.5 and was re-verified with verbatim log quotes. |
+| [mazda6e-bridge.md](mazda6e-bridge.md) | 1 | 1 verified | Deployment exists; live `mazda6e_battery_soc_percent`, `mazda6e_charge_state` and the other `mazda6e_*` metrics flow. |
+| [siemens-home-connect-exporter.md](siemens-home-connect-exporter.md) | 1 | 1 verified | Deployment exists; live `homeconnect_*` metrics; the gauge-seeding fix (PR #10) merged with CI 9/9. |
+| [tibber-exporter.md](tibber-exporter.md) | 1 | 1 verified | Deployment exists; live `tibber_live_connected`, `tibber_power_price` and the other `tibber_*` metrics. |
+| [shelly-bridge.md](shelly-bridge.md) | 1 | 1 verified | Deployment and Secret `shelly-bridge` exist; live `shelly_mqtt_connected`. |
+| [shelly-control.md](shelly-control.md) | 1 | 1 verified | Application Synced/Healthy; PVC `shelly-control-state-ssd` exists; live `shelly_control_*` metrics. |
+| [seerr-sonarr.md](seerr-sonarr.md) | 1 | 1 verified | CronJob `recyclarr` exists in ns `jellyfin`; `jelly.yornik.eu` serves with its normal 302 login redirect. |
+| [secure-file-share.md](secure-file-share.md) | 1 | 1 verified | Deployment exists; `secure-share.yornik.eu` answers 200. |
+| [go-practice.md](go-practice.md) | 1 | 1 verified | Both Deployments exist; `vesper-labs.org` answers 200; `go-learn.party` 301-redirects to it. The sandbox design claims stay documented with their own warnings in the runbook; they are not re-proven here. |
+
+Totals: 23 claims, 23 verified, 0 contradicted after rewording, 0 open.
+
+## What verification covers
+
+The verified claims are the operational ones: objects exist, commands
+target real resources, URLs and redirects behave as written, and the
+failure mechanics match what the incidents observed. Design guarantees
+(sandbox isolation, restore correctness) carry their own warnings in
+their runbooks and are not re-proven by this log.
+
+## Environment note
+
+The runbooks use `--context yornik-sharkshere`, the context name on
+Yornik's machines. Other hosts that reach Omni name the same context
+differently (for example `sharkshere-persistent` on the Hermes host).
+The `kubectl` commands are identical apart from the context flag.

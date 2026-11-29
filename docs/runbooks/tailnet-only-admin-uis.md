@@ -141,7 +141,7 @@ The proxy follows the new name and gets a certificate for it.
   [`shelly-control.md`](shelly-control.md).
 
 The public DNS records for `grafana.`, `asf.` and `qbittorrent.fedishark.eu`
-still exist. ExternalDNS runs with `--policy=upsert-only`: it never deletes a
+still exist. ExternalDNS runs with `--policy=upsert-only`: it does not delete a
 record, so removing the annotation stops it managing the record but does not
 remove it. Traefik has no route for these names, so they return 404. Delete
 the records and their `reg-` TXT records by hand in Cloudflare. With the
