@@ -1,6 +1,6 @@
 # Go practice course
 
-The `go-practice` Application serves a web IDE for the Go practice course on `vesper-labs.org`. `go-learn.party`, the old host, redirects to it. A learner writes Go in the browser, and a runner in the cluster runs `go vet`, `staticcheck` and `go test -race` on that code. This file says how to deploy the Application the first time, how to operate it, how it moved to `vesper-labs.org` and what the runner sandbox protects.
+The `go-practice` Application serves a web IDE for the Go practice course on `vesper-labs.org`. `go-learn.party`, the old host, redirects to it. A learner writes Go in the browser, and a runner in the cluster runs `go vet`, `staticcheck` and `go test -race` on that code. This file says how to deploy the Application the first time and how to operate it. It also says how it moved to `vesper-labs.org` and what the runner sandbox protects.
 
 | Item | Value |
 |---|---|
@@ -267,8 +267,8 @@ Expected result: ArgoCD rolls out both Deployments, and each pod is `1/1 Running
 Some releases change the database schema. 0.2.0 does: migration 0003 moves the stored progress, code, notes, reveals and certificate kinds to the course of 50 exercises.
 
 - Before the first pending migration, the web server writes a checked copy to `/data/backups/go-practice-before-NNNN.db`, for example `go-practice-before-0003.db`. If it cannot write the copy, it does not start. A web pod that is `1/1 Running` after the release therefore has the copy.
-- The daily backups rotate by weekday and never touch this file. It stays until you delete it.
-- A migration is one way: the previous image refuses a schema it does not know. To roll back, do [How to restore the database](#how-to-restore-the-database) with `go-practice-before-NNNN.db` as the copy, and set both image tags back to the previous release in the same change.
+- The daily backups rotate by weekday. They do not touch this file. It stays until you delete it.
+- A migration is one way: the previous image refuses a schema it does not know. To roll back, do [How to restore the database](#how-to-restore-the-database) with `go-practice-before-NNNN.db` as the copy. Set both image tags back to the previous release in the same change.
 
 ## How to move the site to vesper-labs.org
 
@@ -1059,7 +1059,7 @@ The sandbox does not give these protections:
 - **A clean build cache.** Learner code can write to `/cache`. A changed cache entry can change the result of a later run of another learner. A new pod starts with a new cache from the image.
 - **A kernel boundary.** The pod shares the kernel of the node. A kernel exploit leaves the sandbox. There is no gVisor and no Kata.
 - **A hard disk quota.** The kubelet measures `/tmp` and `/cache` at intervals. A fast writer can go past the `sizeLimit` for some seconds before the eviction.
-- **A limit on processes for each run.** The pod spec cannot set one. The kubelet limits each pod to 4096 PIDs (`podPidsLimit`, an Omni config patch since 2026-10-21, see `docs/tech/README.md`). A fork bomb in a run can use up the PIDs of the runner pod, not of the node, until the runner kills the run after 40 s. Until then, the other run in the pod fails.
+- **A limit on processes for each run.** The pod spec cannot set one. The kubelet limits each pod to 4096 PIDs (`podPidsLimit`, an Omni config patch since 2026-10-21, see `docs/tech/README.md`). A fork bomb in a run can use up the PIDs of the runner pod. It can not use the PIDs of the node. The runner kills the run after 40 s. Until then, the other run in the pod fails.
 
 ### How to find out if the CNI enforces NetworkPolicy
 

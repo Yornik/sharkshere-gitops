@@ -1,6 +1,6 @@
 # Restoring soiree-pg
 
-A backup that has never been restored is not a backup. This is the procedure,
+A backup without a test restore is not a backup. This is the procedure,
 and it is meant to be **rehearsed** — run it against a scratch namespace while
 nothing is wrong, so that the first time it matters is not the first time it is
 attempted.
@@ -23,7 +23,7 @@ kubectl --context yornik-sharkshere -n soiree get cluster soiree-pg \
 kubectl --context yornik-sharkshere -n soiree get backup
 ```
 
-The failure mode worth knowing: Postgres will not recycle a WAL segment the
+The failure mode worth knowing: Postgres does not recycle a WAL segment the
 archiver has not confirmed. If uploads are failing, `.ready` files accumulate
 until the WAL volume fills **on all three instances** and the cluster stops
 accepting writes. It looks healthy right up until it stops. A red
@@ -31,14 +31,14 @@ accepting writes. It looks healthy right up until it stops. A red
 visibly broken.
 
 ```bash
-# Pending WAL on the primary — should be a handful, not thousands.
+# Pending WAL on the primary — a handful is normal, thousands are not.
 kubectl --context yornik-sharkshere -n soiree exec -it soiree-pg-1 -- \
   sh -c 'ls /var/lib/postgresql/data/pgdata/pg_wal/archive_status/*.ready 2>/dev/null | wc -l'
 ```
 
 ## The drill (run this quarterly, and after any change to the backup config)
 
-Restore into a **throwaway namespace**. Never practise against `soiree`.
+Restore into a **throwaway namespace**. Do not practise against `soiree`.
 
 1. **Note what you expect to find.** Query a figure from the live database
    first, so the restored copy can be checked against something concrete
@@ -86,8 +86,8 @@ Same procedure, with three differences.
 - **Stop the writers first.** Scale the `soiree` Deployment to zero, or the app
   keeps writing to the database you are about to replace.
 - **Disable auto-sync on the ArgoCD Application before touching anything.**
-  Every app here runs `prune: true` and `selfHeal: true`; ArgoCD will revert a
-  manual change within seconds and it will look like the restore silently
+  Every app here runs `prune: true` and `selfHeal: true`; ArgoCD reverts a
+  manual change within seconds, so it looks like the restore silently
   failed.
 - **Recover to a new cluster name, then move traffic.** Do not restore over the
   running cluster. If the recovery is wrong you want the original still there.
