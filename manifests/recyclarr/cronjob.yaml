@@ -35,15 +35,26 @@ spec:
           containers:
             - name: recyclarr
               image: ghcr.io/recyclarr/recyclarr:9.0.0
-              # The image entrypoint runs its own cron loop. The CronJob is the
-              # schedule here, so run 1 sync and exit.
-              command: ["recyclarr", "sync", "--config", "/etc/recyclarr/recyclarr.yml"]
+              # The image runs a long-lived Recyclarr server by default. The
+              # CronJob is the schedule here, so run 1 sync and exit.
+              #
+              # Recyclarr 9 removed `sync --config`. It reads every YAML file in
+              # $RECYCLARR_CONFIG_DIR/configs, which is /config/configs in the
+              # image. See
+              # docs/incidents/2026-11-29-recyclarr-9-removed-sync-config.md.
+              command: ["recyclarr", "sync"]
               securityContext:
                 allowPrivilegeEscalation: false
                 capabilities:
                   drop:
                     - ALL
               env:
+                # The image sets this to its own server at 127.0.0.1:7982, which
+                # does not run in this pod. Empty, `recyclarr sync` starts a
+                # private server for the length of the command, with a one-time
+                # key, and stops it at the end.
+                - name: RECYCLARR_SERVER_URL
+                  value: ""
                 - name: SONARR_API_KEY
                   valueFrom:
                     secretKeyRef:
@@ -57,8 +68,10 @@ spec:
               volumeMounts:
                 - name: config
                   mountPath: /config
+                # Over the `configs` directory of the state volume. Recyclarr 9
+                # does not create it.
                 - name: recyclarr-yml
-                  mountPath: /etc/recyclarr
+                  mountPath: /config/configs
                   readOnly: true
               resources:
                 requests:

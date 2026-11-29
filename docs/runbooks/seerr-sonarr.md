@@ -272,7 +272,7 @@ CAUTION: FlareSolverr has no login and no tailnet address. Do not change the Ser
 | Custom formats | Effect |
 |---|---|
 | Unwanted Formats | -10000 for BR-DISK, LQ groups, upscales and 3D. Neither profile takes them. |
-| Golden Rule UHD | Refuses x265 encodes of 1080p sources. |
+| Golden Rule UHD | Refuses x265 encodes of 1080p sources in Radarr. In Sonarr the series profile scores them 0, so an x265 BluRay season pack can win when it is the only well-seeded release. |
 | Release group tiers | Remux, UHD Bluray, anime BD and anime WEB groups ranked by quality. |
 | Dubs Only | -10000 in the anime profile, so a release always has the Japanese audio. Anime Dual Audio stays at 0: an English dub is neither preferred nor refused. |
 
@@ -315,6 +315,8 @@ CAUTION: Do not start a manual run near Monday 04:17. A job made with `create jo
    kubectl -n jellyfin create job --from=cronjob/recyclarr recyclarr-manual
    kubectl -n jellyfin logs -f job/recyclarr-manual
    ```
+
+   Expected result: 1 line for each instance, such as `Instance sonarr-main finished with status Succeeded; changes: none`.
 
 2. Delete the job when it is done. Until `ttlSecondsAfterFinished` (24 hours) removes it, the name `recyclarr-manual` stays taken and the next `create job` with that name fails.
 
