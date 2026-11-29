@@ -332,7 +332,7 @@ spec:
         # would get EPERM against the 65532 server. Matching UIDs is the
         # privilege-free path.
         - name: signal-shell
-          image: public.ecr.aws/docker/library/busybox:1.37.0
+          image: public.ecr.aws/docker/library/busybox:1.38.0
           imagePullPolicy: IfNotPresent
           command:
             - tail
