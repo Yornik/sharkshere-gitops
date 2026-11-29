@@ -54,8 +54,10 @@ on its own. Do nothing unless the failures persist for hours.
 Read the plugin log for the exact upload error. Known causes:
 `SlowDown` (throttle, self-heals, see the 2026-11-01 write-up) and
 `InvalidArgument` on `PutObject` (object-storage side change; test a
-manual backup before changing anything). CNPG does not retry a failed
-Backup; the next schedule picks it up. A manual trigger:
+manual backup before changing anything). A failed Backup resource
+stays failed and is not re-run; the next scheduled backup or a manual
+Backup resource is the recovery (observed 2026-11-01: two failed
+backups stayed failed, a manual Backup completed the same evening).
 
 ```yaml
 apiVersion: postgresql.cnpg.io/v1
