@@ -57,9 +57,21 @@ spec:
           volumeMounts:
             - name: config
               mountPath: /config
-      containers:
+        # gluetun runs as a native sidecar: an init container with
+        # restartPolicy Always. The kubelet starts qBittorrent only after the
+        # startup probe below passes, so qBittorrent never starts while the
+        # tunnel is down or reconnecting. Before, both containers started
+        # together. gluetun reconnected up to 3 times in the first 20 seconds,
+        # and qBittorrent opened its sockets in between. After the start on
+        # 2026-11-24 it sent almost nothing through the tunnel for almost
+        # 5 days, and each new magnet stayed at "downloading metadata". See
+        # docs/incidents/2026-11-29-qbittorrent-started-before-vpn.md.
+        #
+        # A sidecar also stops after qBittorrent on shutdown, so qBittorrent
+        # saves its resume data while the tunnel is still up.
         - name: gluetun
           image: qmcgaw/gluetun:v3.41.3
+          restartPolicy: Always
           securityContext:
             capabilities:
               add:
@@ -127,16 +139,25 @@ spec:
           volumeMounts:
             - name: dev-net-tun
               mountPath: /dev/net/tun
-          # Gluetun's internal health server binds 127.0.0.1:9999 (HTTP 200 when the
-          # tunnel is healthy), so kubelet can't reach it over the pod IP — use an
-          # exec probe inside the container (wget is present in the alpine image).
-          # Generous initialDelay: VPN establishment can take 30-60s. period 30s x
+          # Gluetun's internal health server binds 127.0.0.1:9999, so kubelet
+          # cannot reach it over the pod IP. An exec probe runs inside the
+          # container (wget is present in the alpine image). The server answers
+          # 500 until the first health check of a tunnel passes, then 200 while
+          # the tunnel is healthy.
+          #
+          # Startup: checked every 5s for up to 5 min. qBittorrent waits for it.
+          startupProbe:
+            exec:
+              command: ["wget", "-qO-", "http://127.0.0.1:9999"]
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 60
+          # Liveness starts after the startup probe passes. period 30s x
           # failureThreshold 5 = ~2.5 min of tunnel-down before restart, so brief
-          # VPN blips (which gluetun heals itself) don't kill the pod.
+          # VPN blips (which gluetun heals itself) do not kill the container.
           livenessProbe:
             exec:
               command: ["wget", "-qO-", "http://127.0.0.1:9999"]
-            initialDelaySeconds: 60
             periodSeconds: 30
             timeoutSeconds: 10
             failureThreshold: 5
@@ -147,6 +168,7 @@ spec:
             limits:
               cpu: 500m
               memory: 512Mi
+      containers:
         - name: qbittorrent
           image: lscr.io/linuxserver/qbittorrent:5.3.1_v2.1.3-ls490
           env:

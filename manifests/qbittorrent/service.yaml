@@ -11,16 +11,19 @@ metadata:
 spec:
   selector:
     app: qbittorrent
+  # Port numbers, not names. The named ports sit on the gluetun container,
+  # which is a sidecar in initContainers. A number does not depend on how the
+  # endpoint controller looks up names in init containers.
   ports:
     - name: webui
       port: 8080
-      targetPort: webui
+      targetPort: 8080
       protocol: TCP
     - name: bittorrent
       port: 6881
-      targetPort: bittorrent
+      targetPort: 6881
       protocol: TCP
     - name: bittorrent-udp
       port: 6881
-      targetPort: bittorrent-udp
+      targetPort: 6881
       protocol: UDP
