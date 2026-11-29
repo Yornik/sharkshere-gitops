@@ -1,0 +1,31 @@
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: fail2ban-foundry
+  namespace: foundry
+spec:
+  plugin:
+    fail2ban:
+      # A backstop for the world join screen, which takes any number of
+      # wrong passwords from one address: Foundry does not rate-limit
+      # its own logins, and the proxy is the gate.
+      #
+      # Attached to the /join route ONLY - see ingressroute.yaml. It
+      # must not go on the catch-all route: the estate learned twice
+      # that a ban rule counting refusals across a whole application
+      # bans a household behind one NAT on ordinary traffic (the
+      # Vaultwarden incident; the OpenProject rule was documented and
+      # removed). The setup screen at the root shares the catch-all,
+      # so the admin key carries no ban rule: it is a random 24-plus
+      # character value in the credentials secret, and its entropy does
+      # the work a retry counter would.
+      #
+      # The numbers match the settled Vaultwarden ones and stay loose
+      # on purpose: a table of players behind one NAT, each mistyping
+      # the world password, is the traffic this most resembles.
+      rules:
+        statuscode: "401-403"
+        maxretry: 30
+        findtime: 10m
+        bantime: 1h
+        enabled: "true"

@@ -32,12 +32,13 @@ data:
     Canonical: https://vesper-labs.org/.well-known/security.txt
     Canonical: https://finfra.party/.well-known/security.txt
     Canonical: https://media.finfra.party/.well-known/security.txt
+    Canonical: https://cavecafe.party/.well-known/security.txt
     -----BEGIN PGP SIGNATURE-----
 
-    iHUEARYKAB0WIQQwRaQ5G6gwBtDu5Aft+zCFSkKz8AUCawqzEQAKCRDt+zCFSkKz
-    8JSBAP9jqU+PYQk5nNHZ3MCm/qcfvIImFa7DUnBBm0rtuDbODgD+MLM+wn6M5U6R
-    /CkTv5dEEWokoTAFBE1nYjpcVaJaHQY=
-    =CeqX
+    iHUEARYKAB0WIQQwRaQ5G6gwBtDu5Aft+zCFSkKz8AUCawy50wAKCRDt+zCFSkKz
+    8IlwAP99W4iG1nzwv85bXd1nJmMOwA+RljNNleTN0HpkpYYOVwD9HnH5qA9VOBJ/
+    EkjlJfzvfCUkeGl7lTNFjlAzAEGD/gg=
+    =WB7W
     -----END PGP SIGNATURE-----
 
   pgp-key.txt: |

@@ -1,0 +1,89 @@
+# The nightly data backup: one exec runs the backup script inside the
+# foundry pod, with static args and no shell anywhere.
+#
+# WHY EXEC, NOT A SECOND MOUNT: the data volume is RWO iSCSI, and a
+# second pod that mounts it lands on another node and waits on
+# FailedAttachVolume forever (the multi-attach lesson of the Valkey and
+# Grafana incidents). exec reaches the volume through the pod that
+# already holds it - the same design as the tuwunel-backup trigger.
+#
+# The script is backup.js, mounted into the game pod from the generated
+# foundry-backup-script ConfigMap (see kustomization.yaml and
+# deployment.yaml). It tars /data with --warning=no-file-changed, PUTs
+# the tarball to the private bucket yornik-foundry-backups with a
+# presigned URL, removes the staging file, and thins keys past the
+# retention. The PUT streams the file with a Content-Length, so the
+# tarball does not need to fit in the pod's memory limit. The tar
+# copies a live LevelDB, so the copy is crash-consistent: like a power
+# loss, it can carry a torn write that the WAL replay on the restore
+# repairs.
+#
+# A failed upload leaves the staging tarball on /data; the next run
+# overwrites it. Nothing in the bucket is deleted before this run's own
+# PUT succeeded.
+#
+# The kubectl image ships no shell, like the tuwunel-backup trigger:
+# the job passes args to the kubectl entrypoint and runs no script of
+# its own. kubectl cp is not used anywhere: cp takes a pod name, not
+# deploy/name, and a job with static args cannot resolve a dynamic pod
+# name.
+#
+# 04:25 Europe/Amsterdam = 03:25 UTC winter time: between the dane
+# slots of the DNS ladder (03:03-04:13 UTC), clear of the GitLab toolbox
+# push at 03:30 UTC, and clear of the NAS cloudsync slots (02:00 /
+# 04:00 / 06:00).
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: foundry-backup
+  namespace: foundry
+spec:
+  schedule: "25 4 * * *"
+  timeZone: "Europe/Amsterdam"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      ttlSecondsAfterFinished: 86400
+      template:
+        spec:
+          serviceAccountName: foundry-backup
+          restartPolicy: Never
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: trigger
+              # registry.k8s.io ships kubectl at the cluster version; the
+              # tag matches the running cluster. Renovate tracks it. No
+              # Docker Hub image on the nightly path - see the reason in
+              # manifests/matrix/cronjob-backup-tuwunel.yaml.
+              image: registry.k8s.io/kubectl:v1.37.3
+              imagePullPolicy: IfNotPresent
+              # One exec with static args. The script prints its own
+              # progress, which lands in this job's logs.
+              args:
+                - -n
+                - foundry
+                - exec
+                - deploy/foundry
+                - --
+                - node
+                - /scripts-backup/backup.js
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              resources:
+                requests:
+                  cpu: 10m
+                  memory: 32Mi
+                limits:
+                  memory: 128Mi
