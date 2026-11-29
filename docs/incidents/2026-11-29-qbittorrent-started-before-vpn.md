@@ -62,6 +62,13 @@ gluetun reconnects at each start because it tries IPv6 endpoints first. `IsIPv6S
 The change restarts the pod once. Running torrents pause for about 1 minute.
 
 5. The listen port becomes 27834 in git, to match the change in the WebUI. `patch-config` writes `Session\Port=27834` to `qBittorrent.conf`. `FIREWALL_VPN_INPUT_PORTS`, the container ports and the `qbittorrent` Service use 27834.
+6. The `qbittorrent` Application gets `argocd.argoproj.io/compare-options: ServerSideDiff=false` in `apps/values.yaml`. After the merge of #746 it stayed in a `ComparisonError`:
+
+```
+error running server side apply in dryrun mode for resource Service/qbittorrent: Service "qbittorrent" is invalid: [spec.ports[3].name: Duplicate value: "bittorrent", spec.ports[4].name: Duplicate value: "bittorrent-udp"]
+```
+
+The server-side dry run merges list items by key: ports by number, containers by name. It kept the 6881 ports next to the 27834 ports, and gluetun in `containers` next to gluetun in `initContainers`. The client-side diff uses the last applied configuration and drops the old items. A client-side `kubectl apply --dry-run=server` of the new Deployment gave `patch-config` and `gluetun` in `initContainers` and only `qbittorrent` in `containers`.
 
 NOTE: Mullvad does not forward ports, so no peer connects in through the listen port. The number matters only for the firewall rule of gluetun and for the Service.
 
