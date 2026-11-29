@@ -34,7 +34,7 @@ The write-ups follow a fixed structure: Date, Effect, Cause, Correction, Prevent
 | 2026-11-28 | [tuwunel-renovate-variant-downgrade.md](2026-11-28-tuwunel-renovate-variant-downgrade.md) | A Renovate digest bump moved the Tuwunel pin from the x86-64-v3 manifest to the baseline amd64 one of the same index; the pod runs either way, so nothing was red |
 | 2026-11-28 | [matrix-argocd-sync-crd-group.md](2026-11-28-matrix-argocd-sync-crd-group.md) | A new Middleware shipped with the dead `traefik.containo.us` group, so the ArgoCD sync of the whole matrix app retried and the merged OIDC change never reached the cluster; every schema validator skips Traefik CRDs, so no check was red |
 | 2026-11-29 | [nas-restart-tuwunel-readonly-rocksdb.md](2026-11-29-nas-restart-tuwunel-readonly-rocksdb.md) | A NAS restart turned tuwunel's RocksDB zvol read-only and Matrix went down for an hour, while the hibernated Postgres clusters came back with zero repairs |
-| 2026-11-29 | [qbittorrent-started-before-vpn.md](2026-11-29-qbittorrent-started-before-vpn.md) | qBittorrent started while gluetun was still reconnecting, then reached no peers, so no new torrent got its metadata for almost 5 days and nothing reported it |
+| 2026-11-29 | [qbittorrent-started-before-vpn.md](2026-11-29-qbittorrent-started-before-vpn.md) | qBittorrent opened its sockets while gluetun was still reconnecting, so DHT had 0 nodes and no new torrent got its metadata for almost 5 days; a restart hit the same race, and nothing reported it |
 
 ## How to add an incident
 

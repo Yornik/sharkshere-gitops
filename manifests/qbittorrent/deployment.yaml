@@ -63,8 +63,8 @@ spec:
         # tunnel is down or reconnecting. Before, both containers started
         # together. gluetun reconnected up to 3 times in the first 20 seconds,
         # and qBittorrent opened its sockets in between. After the start on
-        # 2026-11-24 it sent almost nothing through the tunnel for almost
-        # 5 days, and each new magnet stayed at "downloading metadata". See
+        # 2026-11-24 its DHT had 0 nodes for almost 5 days, and each new magnet
+        # stayed at "downloading metadata". See
         # docs/incidents/2026-11-29-qbittorrent-started-before-vpn.md.
         #
         # A sidecar also stops after qBittorrent on shutdown, so qBittorrent
