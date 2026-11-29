@@ -40,6 +40,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/tuwunel.md#matrixbackupcronstale
             summary: The nightly Tuwunel backup has not been scheduled for over a day.
             description: >-
               The CronJob tuwunel-backup in namespace matrix did not schedule a Job for

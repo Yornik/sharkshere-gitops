@@ -50,6 +50,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/cnpg.md#cnpgclusternoreadyinstance
             summary: Postgres cluster {{ $labels.namespace }}/{{ $labels.owner_name }} has no ready instance.
             description: >-
               No instance of the cluster is ready, so the applications that use it cannot
@@ -75,6 +76,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/cnpg.md#cnpgclusterinstancenotready
             summary: Postgres cluster {{ $labels.namespace }}/{{ $labels.owner_name }} has {{ $value }} of 3 instances ready.
             description: >-
               The cluster serves queries but has lost redundancy. Find the instance that is not
@@ -96,6 +98,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/cnpg.md#cnpginstancenotanswering
             summary: Postgres on {{ $labels.pod }} in {{ $labels.namespace }} does not answer.
             description: >-
               The exporter cannot query Postgres on this instance. Kubernetes can still report the
@@ -116,6 +119,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/cnpg.md#cnpgreplicationlaghigh
             summary: Postgres replica {{ $labels.pod }} in {{ $labels.namespace }} is {{ $value | humanizeDuration }} behind.
             description: >-
               The standby replays WAL slower than the primary writes it. Check if the pod restarted
@@ -133,6 +137,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/cnpg.md#cnpgreplicanotstreaming
             summary: The primary of {{ $labels.job }} streams to {{ $value }} of 2 standbys.
             description: >-
               A standby is down or is not connected to the primary. List the instances with
@@ -153,6 +158,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/cnpg.md#cnpgwalarchivefailing
             summary: WAL archiving fails on {{ $labels.pod }} in {{ $labels.namespace }}.
             description: >-
               The primary cannot send WAL to the object store, so the WAL volume fills slowly.
@@ -173,6 +179,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/cnpg.md#cnpgbackupfailed
             summary: The last backup of {{ $labels.job }} failed.
             description: >-
               No backup has succeeded since the last failure. List the backups with
@@ -191,6 +198,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/cnpg.md#cnpgbackuptooold
             summary: The newest backup of {{ $labels.job }} is {{ $value | humanizeDuration }} old.
             description: >-
               The cluster has had no good backup for more than 7 hours, and a backup runs every
@@ -208,6 +216,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/cnpg.md#cnpginstancefenced
             summary: Instance {{ $labels.pod }} in {{ $labels.namespace }} is fenced.
             description: >-
               Postgres is stopped on this instance. Check if an operator fenced it on purpose.
@@ -236,6 +245,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/cnpg.md#cnpgvolumefillingup
             summary: Postgres volume {{ $labels.persistentvolumeclaim }} in {{ $labels.namespace }} is {{ $value | humanizePercentage }} full.
             description: >-
               If the volume name ends in `-wal`, look for a failing WAL archive first, because
@@ -261,6 +271,7 @@ spec:
           labels:
             severity: critical
           annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/cnpg.md#cnpgvolumealmostfull
             summary: Postgres volume {{ $labels.persistentvolumeclaim }} in {{ $labels.namespace }} is {{ $value | humanizePercentage }} full.
             description: >-
               Postgres stops when the volume is full. Raise `size` under `storage` or `walStorage`
@@ -292,6 +303,7 @@ spec:
           labels:
             severity: warning
           annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/cnpg.md#cnpgmetricsabsent
             summary: No data for {{ $labels.metric }}{{ if $labels.namespace }} in {{ $labels.namespace }}{{ end }}. The CloudNativePG alerts that read it cannot fire.
             description: >-
               Prometheus has no series for this metric, for the namespace named above if there is one.
