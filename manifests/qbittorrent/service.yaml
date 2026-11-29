@@ -20,10 +20,10 @@ spec:
       targetPort: 8080
       protocol: TCP
     - name: bittorrent
-      port: 6881
-      targetPort: 6881
+      port: 27834
+      targetPort: 27834
       protocol: TCP
     - name: bittorrent-udp
-      port: 6881
-      targetPort: 6881
+      port: 27834
+      targetPort: 27834
       protocol: UDP

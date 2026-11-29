@@ -61,7 +61,9 @@ gluetun reconnects at each start because it tries IPv6 endpoints first. `IsIPv6S
 
 The change restarts the pod once. Running torrents pause for about 1 minute.
 
-NOTE: The listen port is in `qBittorrent.conf` on the config volume, not in git. Since 14:48 UTC it is 27834. `FIREWALL_VPN_INPUT_PORTS`, the container ports and the Services still name 6881. Mullvad does not forward ports, so no peer connects in through either port, and downloads do not need it.
+5. The listen port becomes 27834 in git, to match the change in the WebUI. `patch-config` writes `Session\Port=27834` to `qBittorrent.conf`. `FIREWALL_VPN_INPUT_PORTS`, the container ports and the `qbittorrent` Service use 27834.
+
+NOTE: Mullvad does not forward ports, so no peer connects in through the listen port. The number matters only for the firewall rule of gluetun and for the Service.
 
 ## Prevention
 

@@ -54,6 +54,12 @@ spec:
               sed -i "s|Downloads\\\\SavePath=.*|Downloads\\\\SavePath=/media/movies/|" "$CONF"
               sed -i "s|Session\\\\DefaultSavePath=.*|Session\\\\DefaultSavePath=/media/movies/|" "$CONF"
               echo "Set default download path to /media/movies"
+              # The listen port. It must match FIREWALL_VPN_INPUT_PORTS of
+              # gluetun and the Service. It is 27834 since 2026-11-29: changing
+              # it from 6881 in the WebUI reopened the sockets and ended the
+              # outage in docs/incidents/2026-11-29-qbittorrent-started-before-vpn.md.
+              sed -i "s|Session\\\\Port=.*|Session\\\\Port=27834|" "$CONF"
+              echo "Set listen port to 27834"
           volumeMounts:
             - name: config
               mountPath: /config
@@ -96,8 +102,10 @@ spec:
               value: Netherlands
             - name: FIREWALL_OUTBOUND_SUBNETS
               value: 10.0.0.0/8,192.168.0.0/16
+            # The listen port of qBittorrent. patch-config writes the same
+            # number to Session\Port.
             - name: FIREWALL_VPN_INPUT_PORTS
-              value: "6881"
+              value: "27834"
             # The HTTP proxy of gluetun, for MeTube. yt-dlp in the metube pod
             # sends its requests here and they leave through this tunnel. A pod
             # cannot share the network of another pod, so a proxy is the way to
@@ -131,9 +139,9 @@ spec:
               name: webui
             - containerPort: 8888
               name: httpproxy
-            - containerPort: 6881
+            - containerPort: 27834
               name: bittorrent
-            - containerPort: 6881
+            - containerPort: 27834
               protocol: UDP
               name: bittorrent-udp
           volumeMounts:
