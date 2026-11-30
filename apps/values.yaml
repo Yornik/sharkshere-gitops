@@ -1042,6 +1042,16 @@ apps:
     namespace: matrix
     path: manifests/matrix
 
+  # Foundry VTT (virtual tabletop) on its own zone cavecafe.party: the
+  # felddy image installs the licensed distribution with the account
+  # secret, worlds live on the ssd iSCSI class (LevelDB, like tuwunel's
+  # RocksDB), assets serve from the Hetzner bucket yornik-foundry-assets,
+  # and a nightly CronJob tars the data volume to yornik-foundry-backups.
+  # First deploy, credentials, restore: docs/runbooks/foundryvtt.md.
+  foundry:
+    namespace: foundry
+    path: manifests/foundry
+
   # Thins old backups in object storage by age: the GitLab tarballs and Omni's
   # etcd snapshots, neither of which anything else ever deletes. Live: it
   # deletes. PRUNE_APPLY in manifests/backup-prune/ is the switch back to a dry

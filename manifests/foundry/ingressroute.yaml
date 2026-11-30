@@ -1,0 +1,49 @@
+# Traefik does not retry a failed ACME order. DNS must resolve before
+# this route exists, or the certificate needs a Traefik restart. The
+# dummy Service dns-cavecafe-party in manifests/external-dns/dns-records.yaml
+# publishes the A/AAAA records from the same merge, and the GitHub
+# webhook syncs ArgoCD within seconds. If the certificate did not issue,
+# check `dig +short A cavecafe.party` first, then restart the Traefik
+# pods.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: foundry
+  namespace: foundry
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    # The one door a stranger can try credentials at: the world join
+    # screen posts the world password, and Foundry answers 401 when the
+    # password is wrong. Foundry does not rate-limit its own logins, so
+    # the proxy is the gate. fail2ban watches this route only - see the
+    # numbers and the reason in middleware-fail2ban.yaml.
+    - match: Host(`cavecafe.party`) && PathPrefix(`/join`)
+      kind: Rule
+      priority: 10
+      middlewares:
+        - name: security-headers
+          namespace: traefik
+        - name: fail2ban-foundry
+          namespace: foundry
+        - name: rate-limit
+          namespace: traefik
+      services:
+        - name: foundry
+          port: 80
+    # Everything else: the setup screen, scenes, assets, the websocket.
+    # The shared rate limit stays; no ban rule counts ordinary traffic.
+    - match: Host(`cavecafe.party`)
+      kind: Rule
+      priority: 1
+      middlewares:
+        - name: security-headers
+          namespace: traefik
+        - name: rate-limit
+          namespace: traefik
+      services:
+        - name: foundry
+          port: 80
+  tls:
+    certResolver: letsencrypt

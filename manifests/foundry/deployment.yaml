@@ -1,0 +1,192 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: foundry
+  namespace: foundry
+  labels:
+    app.kubernetes.io/name: foundry
+    app.kubernetes.io/instance: foundry
+spec:
+  # Foundry writes live LevelDB data to one ReadWriteOnce volume, so one
+  # replica runs at a time. Recreate stops the old pod before the new one
+  # starts, or the new pod waits on Multi-Attach forever. Same rule as
+  # every other single-replica RWO app in this repo.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: foundry
+      app.kubernetes.io/instance: foundry
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: foundry
+        app.kubernetes.io/instance: foundry
+    spec:
+      # Foundry binds the software license to the container hostname. A
+      # pod name changes on every restart, so a fixed hostname keeps the
+      # license valid. Do not change it. See the felddy image README.
+      hostname: foundryvtt
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        # OnRootMismatch: the recursive chown of the data volume runs
+        # only when the volume root does not belong to the group. A full
+        # chown on every start is slow for no gain.
+        fsGroupChangePolicy: OnRootMismatch
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: foundry
+          # felddy/foundryvtt, the community image for the licensed
+          # Foundry VTT distribution. The tag names the Foundry build it
+          # installs: 14.370.1 installs build 14.370. Do not move this to
+          # a moving tag (`14`, `release`): a restart would silently
+          # change the running build. Verified 2026-11-29: ghcr.io serves
+          # this tag, and the amd64 manifest is baseline x86-64 with no
+          # v3 variant, so the N150 nodes need no variant pin.
+          image: ghcr.io/felddy/foundryvtt:14.370.1
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 30000
+              protocol: TCP
+          env:
+            # The credentials secret file carries the foundryvtt.com
+            # account and the admin key. The image reads
+            # /run/secrets/config.json at start, then regenerates
+            # options.json from these env values on every boot:
+            # configuration made in the Setup UI does not survive a
+            # restart. Change configuration here, not in the UI.
+            - name: CONTAINER_CACHE
+              value: /data/container_cache
+            # The public address in invitation links. Traefik serves
+            # this name; the pod itself has no public address.
+            - name: FOUNDRY_HOSTNAME
+              value: cavecafe.party
+            # Traefik terminates TLS. This flag makes invitation links
+            # and the audio/video chat use https, as if Foundry itself
+            # held the certificate. sslCert and sslKey stay unset.
+            - name: FOUNDRY_PROXY_SSL
+              value: "true"
+            - name: FOUNDRY_PROXY_PORT
+              value: "443"
+            # The server has no public address to discover: it sits
+            # behind the proxy. Skip the outbound discovery request.
+            - name: FOUNDRY_IP_DISCOVERY
+              value: "false"
+            # Explicit, so the server does not ask on each start.
+            - name: FOUNDRY_TELEMETRY
+              value: "false"
+            # No router to configure from inside the cluster.
+            - name: FOUNDRY_UPNP
+              value: "false"
+            # Static files leave the server minified; scenes and audio
+            # ride the websocket compressed. Both cut home uplink load.
+            - name: FOUNDRY_MINIFY_STATIC_FILES
+              value: "true"
+            - name: FOUNDRY_COMPRESS_WEBSOCKET
+              value: "true"
+            # The Hetzner Object Storage config for asset serving,
+            # mounted from the foundry-s3 secret below. See
+            # docs/runbooks/foundryvtt.md before touching it.
+            - name: FOUNDRY_AWS_CONFIG
+              value: /secrets-s3/aws-s3.json
+            - name: TZ
+              value: Europe/Amsterdam
+          # /api/status answers once the server listens. The first boot
+          # downloads and unpacks the distribution before the server
+          # starts, so the startup probe budgets about 10 minutes. A
+          # later boot installs from the cached zip on the volume and
+          # takes seconds.
+          startupProbe:
+            httpGet:
+              path: /api/status
+              port: http
+            periodSeconds: 10
+            failureThreshold: 60
+            # Foundry's work arrives in bursts, and a 1 second default
+            # timeout restarts the pod on a slow answer. See the jellyfin
+            # health-probe timeout incident.
+            timeoutSeconds: 5
+          readinessProbe:
+            httpGet:
+              path: /api/status
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /api/status
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          resources:
+            # No cpu limit by design - see soiree/deployment.yaml for the
+            # full reasoning. Foundry's work arrives in bursts: scene
+            # uploads and image processing. CPU is compressible.
+            #
+            # The memory limit is a first estimate, not a measurement.
+            # A Node.js server with one active world sits far below it.
+            # Revisit after the first weeks of play.
+            requests:
+              cpu: 200m
+              memory: 512Mi
+            limits:
+              memory: 1Gi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            # Mounted as a directory, not a subPath file: the image
+            # reads every file the secret holds under /run/secrets.
+            - name: config
+              mountPath: /run/secrets
+              readOnly: true
+            - name: s3-config
+              mountPath: /secrets-s3
+              readOnly: true
+            # The backup script rides the same generated ConfigMap the
+            # foundry-backup CronJob exec's. A changed script is a
+            # changed hash, which rolls this pod once.
+            - name: backup-script
+              mountPath: /scripts-backup
+              readOnly: true
+            # The root filesystem is read-only. The entrypoint installs
+            # the distribution into /home/node/resources on each boot,
+            # from the cached zip on the data volume.
+            - name: resources
+              mountPath: /home/node/resources
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: foundry-data
+        - name: config
+          secret:
+            secretName: foundry-config
+        - name: s3-config
+          secret:
+            secretName: foundry-s3
+            # Only the file the application reads. The flat S3 keys in
+            # the same secret serve operator tooling, not the pod.
+            items:
+              - key: aws-s3.json
+                path: aws-s3.json
+        - name: backup-script
+          configMap:
+            name: foundry-backup-script
+            defaultMode: 0555
+        - name: resources
+          emptyDir: {}
+        - name: tmp
+          emptyDir: {}

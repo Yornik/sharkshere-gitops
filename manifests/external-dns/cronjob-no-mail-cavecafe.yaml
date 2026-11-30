@@ -1,0 +1,54 @@
+# A reject-all SPF and DMARC policy for cavecafe.party. The zone serves
+# Foundry VTT only; it sends no mail and has no MX. The same job as
+# no-mail-finfra, in the free 05:53 Sunday slot: the no-mail ladder
+# holds 05:03 through 05:43.
+#
+# Leave Email Routing off in the Cloudflare dashboard forever. Enabling
+# it rewrites the apex SPF and undoes this reject-all job.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: no-mail-cavecafe
+  namespace: external-dns
+spec:
+  schedule: "53 5 * * 0"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      ttlSecondsAfterFinished: 86400
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: no-mail
+              image: alpine:3.24
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  set -eu
+                  apk add --no-cache curl jq >/dev/null
+                  /scripts/update-no-mail.sh
+              env:
+                - name: CF_ZONE_NAME
+                  value: cavecafe.party
+                - name: MAIL_TTL
+                  value: "3600"
+                - name: CF_API_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: cloudflare-credentials
+                      key: api-token
+              volumeMounts:
+                - name: script
+                  mountPath: /scripts
+                  readOnly: true
+          volumes:
+            - name: script
+              configMap:
+                name: no-mail-script
+                defaultMode: 0555

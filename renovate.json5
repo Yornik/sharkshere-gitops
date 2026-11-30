@@ -529,6 +529,48 @@
         '> :warning: **Check the TrueNAS version first.** Upstream says the releases after v1.9.5 need TrueNAS 26 or later and drop all earlier versions. The NAS must already run a supported version, or no volume can be provisioned (existing volumes keep working). See https://github.com/democratic-csi/democratic-csi/issues/509#issuecomment-6019619601 (maintainer, 2026-10-06).',
       ],
     },
+    // Foundry VTT, manifests/foundry. The image tag names the Foundry
+    // build the container installs (14.370.1 installs build 14.370). A
+    // build bump can migrate world data at first start, and the image
+    // disables the in-app updater on purpose. A person reads the Foundry
+    // release notes before the bump reaches the cluster. Same split as
+    // for Sonarr: a major keeps the `major` label from the rule near
+    // the top.
+    {
+      matchPackageNames: [
+        'ghcr.io/felddy/foundryvtt',
+      ],
+      matchUpdateTypes: [
+        'patch',
+        'minor',
+      ],
+      automerge: false,
+      // `null` keeps this package out of the patch group, so a sibling
+      // bump does not bring the `automerge` label and skip the review.
+      groupName: null,
+      labels: [
+        'renovate',
+        'dependencies',
+      ],
+      prBodyNotes: [
+        '> :warning: **Read the Foundry release notes first.** The image tag names the Foundry build the container installs. A build bump can migrate world data at first start. Merge between sessions, not before one.',
+      ],
+    },
+    // A major Foundry bump (a new generation, 14 to 15) keeps the labels
+    // of the major rule near the top, because this rule sets none. It
+    // adds only the note, so the person who merges a major reads the
+    // same warning as a minor.
+    {
+      matchPackageNames: [
+        'ghcr.io/felddy/foundryvtt',
+      ],
+      matchUpdateTypes: [
+        'major',
+      ],
+      prBodyNotes: [
+        '> :warning: **Read the Foundry release notes first.** The image tag names the Foundry build the container installs. A major bump can migrate world data at first start. Merge between sessions, not before one.',
+      ],
+    },
     // The ClusterImageCatalog of CNPG (manifests/cnpg-catalog). Its URL is
     // pinned to a commit of cloudnative-pg/artifacts, and the git-refs
     // manager below moves the pin to the head of `main`. That branch moves

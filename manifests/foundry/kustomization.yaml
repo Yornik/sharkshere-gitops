@@ -1,0 +1,29 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - pvc-data.yaml
+  - deployment.yaml
+  - service.yaml
+  - ingressroute.yaml
+  - ingressroute-web.yaml
+  - middleware-redirect-https.yaml
+  - middleware-fail2ban.yaml
+  - role-backup.yaml
+  - cronjob-backup.yaml
+# The backup script is a real file rather than a block of text inside a
+# ConfigMap, matching the backup-prune precedent. The generated name
+# carries a hash of the contents, so a changed script is a changed
+# ConfigMap, and the pod mount picks it up without anybody restarting it.
+#
+# namespace: foundry is required on the generator: the resources above
+# name their namespace explicitly, and kustomize rewrites the hash
+# reference in deployment.yaml only when the generator produces the
+# ConfigMap in that same namespace.
+configMapGenerator:
+  - name: foundry-backup-script
+    namespace: foundry
+    files:
+      - backup.js
+generators:
+  - secret-generator.yaml

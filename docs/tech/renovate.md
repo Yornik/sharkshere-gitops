@@ -1,6 +1,6 @@
 # Renovate
 
-This file describes how Renovate keeps the versions in this repository current. It says what Renovate reads, which bump merges itself, which bump waits for a person, and why. Read it before you change `renovate.json5` or merge a Renovate pull request. The rules were read from `renovate.json5` on 2026-10-29.
+This file describes how Renovate keeps the versions in this repository current. It says what Renovate reads, which bump merges itself, which bump waits for a person, and why. Read it before you change `renovate.json5` or merge a Renovate pull request. The rules were read from `renovate.json5` on 2026-11-29.
 
 ## Documents
 
@@ -100,7 +100,8 @@ The rules apply in order. A later rule replaces the `labels` of an earlier one. 
 | 13 to 18 | Sonarr, Radarr, Prowlarr | Regex versioning. A person merges a patch or a minor. | The tag carries a LinuxServer build counter. Each app migrates its database at start. The database is on `shared-pg`. |
 | 19 | Seerr | A person merges a patch or a minor. | Seerr migrates its database at start. The database is on `shared-pg`. |
 | 20 | shelly-control | A person merges a patch or a minor. | It switches the relay of the boiler. |
-| 21 | The CNPG image catalog | 1 pull request a week, Monday after 12:00 UTC. A person merges. | The merge restarts every Postgres cluster once. |
+| 21 | Foundry VTT | A person merges a patch or a minor. A major carries the same note. | The image tag names the Foundry build. A build bump can migrate world data at first start. |
+| 22 | The CNPG image catalog | 1 pull request a week, Monday after 12:00 UTC. A person merges. | The merge restarts every Postgres cluster once. |
 
 NOTE: MeTube has no rule of its own. Its tag is a date, such as `2026.11.06`, and the default versioning reads it as `major.minor.patch`. A new month is a minor bump and a new day is a patch bump. Both merge themselves. The merge restarts the pod, and the `emptyDir` of MeTube deletes the downloads. Download a finished file from the UI before a bump merges. A bump of qBittorrent or gluetun restarts the qBittorrent pod. The proxy is down for about 1 minute and a running MeTube download fails and can be retried. The first tag of a new year is a major bump and waits for a person.
 

@@ -1,0 +1,42 @@
+# The backup job's identity: it can exec into the pods of this
+# namespace and read the one Deployment, nothing else. kubectl resolves
+# deploy/foundry before it execs: it reads the Deployment to find its
+# pods, then lists them and creates the exec. The grant names the one
+# Deployment, so the job cannot reach any other. Same shape as the
+# tuwunel-backup Role in manifests/matrix/cronjob-backup-tuwunel.yaml.
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: foundry-backup
+  namespace: foundry
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: foundry-backup
+  namespace: foundry
+rules:
+  - apiGroups: ["apps"]
+    resources: ["deployments"]
+    resourceNames: ["foundry"]
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["pods"]
+    verbs: ["get", "list"]
+  - apiGroups: [""]
+    resources: ["pods/exec"]
+    verbs: ["create"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: foundry-backup
+  namespace: foundry
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: foundry-backup
+subjects:
+  - kind: ServiceAccount
+    name: foundry-backup
+    namespace: foundry
