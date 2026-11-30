@@ -9,8 +9,9 @@
 #
 # The script is backup.js, mounted into the game pod from the generated
 # foundry-backup-script ConfigMap (see kustomization.yaml and
-# deployment.yaml). It tars /data with --warning=no-file-changed, PUTs
-# the tarball to the private bucket yornik-foundry-backups with a
+# deployment.yaml). It tars /data - retrying once when the live volume
+# races the read, then accepting the crash-consistent copy - PUTs the
+# tarball to the private bucket yornik-foundry-backups with a
 # presigned URL, removes the staging file, and thins keys past the
 # retention. The PUT streams the file with a Content-Length, so the
 # tarball does not need to fit in the pod's memory limit. The tar
