@@ -142,14 +142,33 @@ async function listObjects(access, secret, prefix) {
 // ----------------------------------------------------------------- main
 
 function runTar() {
+  // The volume is live while tar reads it, and GNU tar exits 1 when a
+  // file changed or vanished during the read. The copy is
+  // crash-consistent by design: LevelDB replays its write-ahead log on
+  // the restore. So: retry once for a clean copy, then accept the
+  // race. Every other tar error fails the job with its stderr printed
+  // - execFile puts that in err.stderr, which console.error(err) alone
+  // does not show. Measured 2026-11-30: the first attempt of both
+  // backup jobs to date hit the race while a session wrote the volume.
+  const args = ["czf", STAGING, "-C", "/data",
+    "--exclude=./container_cache", "--exclude=./Logs", "--exclude=./.local",
+    "--exclude=./secrets-s3", "--exclude=./foundry-backup.tgz", "."];
   return new Promise((resolve, reject) => {
-    // --warning=no-file-changed: the volume is live while tar reads it,
-    // and GNU tar exits 1 on a file that changed during the read. The
-    // copy is crash-consistent; LevelDB replays its write-ahead log on
-    // the restore.
-    execFile("tar", ["czf", STAGING, "-C", "/data", "--warning=no-file-changed",
-      "--exclude=./container_cache", "--exclude=./Logs", "--exclude=./.local",
-      "--exclude=./secrets-s3", "--exclude=./foundry-backup.tgz", "."], (err) => (err ? reject(err) : resolve()));
+    const attempt = (n) => execFile("tar", args, (err, _out, stderr) => {
+      if (!err) return resolve();
+      console.error(`tar attempt ${n}: exit ${err.code}, stderr: ${(stderr || "").trim()}`);
+      const race = err.code === 1 && /file (changed|removed) as we read it/i.test(stderr || "");
+      if (race && n === 1) {
+        fs.rmSync(STAGING, { force: true });
+        return attempt(2);
+      }
+      if (race) {
+        console.error("tar: file changed during the read; uploading the crash-consistent copy");
+        return resolve();
+      }
+      reject(new Error(`tar exit ${err.code}: ${(stderr || "").trim()}`));
+    });
+    attempt(1);
   });
 }
 
