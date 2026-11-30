@@ -36,7 +36,7 @@ const KEY_RE = /^foundry-\d{4}-\d{2}-\d{2}\.tgz$/;
 const KEEP_DAYS = 14;
 const MIN_KEEP = 7;
 const STAGING = "/data/foundry-backup.tgz";
-const CREDS = "/secrets-s3/aws-s3.json";
+const CREDS = "/data/secrets-s3/aws-s3.json";
 
 // Object storage answers one of these to a request that was fine, and
 // will be fine again. Anything else is a real answer and fails at
@@ -149,7 +149,7 @@ function runTar() {
     // the restore.
     execFile("tar", ["czf", STAGING, "-C", "/data", "--warning=no-file-changed",
       "--exclude=./container_cache", "--exclude=./Logs", "--exclude=./.local",
-      "--exclude=./foundry-backup.tgz", "."], (err) => (err ? reject(err) : resolve()));
+      "--exclude=./secrets-s3", "--exclude=./foundry-backup.tgz", "."], (err) => (err ? reject(err) : resolve()));
   });
 }
 
