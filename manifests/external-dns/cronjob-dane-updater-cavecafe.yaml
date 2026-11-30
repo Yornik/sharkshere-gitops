@@ -5,13 +5,12 @@
 # Sundays only, which the estate already accepts for mail-updater-yornik
 # and no-mail-finfra at 05:03.
 #
-# DNSSEC NOTE, 2026-11-29: the zone is delegated to Cloudflare and
-# DNSSEC is being enabled, but the DS record was NOT live at the
-# .party registry on 2026-11-29 (verified: `dig +short DS cavecafe.party`
-# answered empty). Until the DS lands, the TLSA record this job
-# publishes is decoration: a DANE client cannot validate it. Verify
-# after the registrar completes the DS:
-#   dig +short DS cavecafe.party
+# DNSSEC: the DS record went live at the .party registry on 2026-11-29,
+# verified against ns1.dns.nic.party: the SHA-256 of the zone KSK
+# (flag 257, alg 13) matches the DS. A DANE client can validate the TLSA
+# record this job publishes. A public resolver can lag the registry; a
+# recursive answer that stays empty is not the ground truth:
+#   dig +short DS cavecafe.party @ns1.dns.nic.party
 #
 # The record is 3 1 1: the SHA-256 of the public key of the certificate
 # that the host serves. Traefik keeps the private key when it renews a

@@ -68,10 +68,15 @@ dig +short A cavecafe.party
 
 - Traefik does not retry a failed ACME order. When DNS answered late,
   restart the Traefik pods to prompt the certificate again.
-- DNSSEC: the DS record was not live at the `.party` registry on
-  2026-11-29. Until `dig +short DS cavecafe.party` answers, the TLSA
-  record of the 04:13 UTC CronJob is decoration. A DANE client cannot
-  validate it before the registrar completes the DS.
+- DNSSEC: the DS record went live at the `.party` registry on
+  2026-11-29, verified against `ns1.dns.nic.party`: the SHA-256 of the
+  zone KSK matches the DS. A public resolver can lag the registry by
+  hours. When `dig +short DS cavecafe.party` answers empty, query the
+  TLD nameserver before you act:
+
+```console
+dig +short DS cavecafe.party @ns1.dns.nic.party
+```
 - CAA: a fresh Cloudflare zone ships Universal SSL. It synthesizes a
   wide CAA set that the API does not list, and the caa-updater job
   stays red while resolvers serve it. Switch Universal SSL off in the

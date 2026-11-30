@@ -28,6 +28,13 @@ spec:
       # pod name changes on every restart, so a fixed hostname keeps the
       # license valid. Do not change it. See the felddy image README.
       hostname: foundryvtt
+      # The container rootfs is read-only and the felddy image ships no
+      # /run/secrets/kubernetes.io path, so the projected service-account
+      # token failed at container init with a read-only-filesystem
+      # error. The app talks to no Kubernetes API, so the token mount
+      # is removed. See
+      # docs/incidents/2026-11-30-foundry-readonly-rootfs-mountpoints.md.
+      automountServiceAccountToken: false
       securityContext:
         runAsNonRoot: true
         runAsUser: 1000
@@ -94,7 +101,7 @@ spec:
             # mounted from the foundry-s3 secret below. See
             # docs/runbooks/foundryvtt.md before touching it.
             - name: FOUNDRY_AWS_CONFIG
-              value: /secrets-s3/aws-s3.json
+              value: /data/secrets-s3/aws-s3.json
             - name: TZ
               value: Europe/Amsterdam
           # /api/status answers once the server listens. The first boot
@@ -151,8 +158,13 @@ spec:
             - name: config
               mountPath: /run/secrets
               readOnly: true
+            # Mounted under /data on purpose. A read-only rootfs
+            # blocks the runtime from creating a mountpoint that the
+            # image does not ship: /secrets-s3 broke container init the
+            # same way the token mount did. /data is an image VOLUME and
+            # writable, so the mountpoint lands there.
             - name: s3-config
-              mountPath: /secrets-s3
+              mountPath: /data/secrets-s3
               readOnly: true
             # The backup script rides the same generated ConfigMap the
             # foundry-backup CronJob exec's. A changed script is a
