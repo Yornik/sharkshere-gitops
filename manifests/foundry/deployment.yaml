@@ -55,7 +55,7 @@ spec:
           # change the running build. Verified 2026-11-29: ghcr.io serves
           # this tag, and the amd64 manifest is baseline x86-64 with no
           # v3 variant, so the N150 nodes need no variant pin.
-          image: ghcr.io/felddy/foundryvtt:14.370.1
+          image: ghcr.io/felddy/foundryvtt:14.371.0
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
