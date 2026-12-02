@@ -38,6 +38,7 @@ The write-ups follow a fixed structure: Date, Effect, Cause, Correction, Prevent
 | 2026-11-29 | [qbittorrent-started-before-vpn.md](2026-11-29-qbittorrent-started-before-vpn.md) | qBittorrent opened its sockets while gluetun was still reconnecting, so DHT had 0 nodes and no new torrent got its metadata for almost 5 days; a restart hit the same race, and nothing reported it |
 | 2026-11-29 | [recyclarr-9-removed-sync-config.md](2026-11-29-recyclarr-9-removed-sync-config.md) | A hand-merged major bump to Recyclarr 9 removed `sync --config`, so the CronJob could not sync; every check passed, and the first run after a config change found it |
 | 2026-11-30 | [foundry-readonly-rootfs-mountpoints.md](2026-11-30-foundry-readonly-rootfs-mountpoints.md) | The foundry pod crash-looped at its first start: a read-only rootfs refused the mkdir for the projected token mountpoint, and no CI check can see an image filesystem |
+| 2026-12-02 | [traefik-fail2ban-plugin-yaegi.md](2026-12-02-traefik-fail2ban-plugin-yaegi.md) | The fail2ban plugin v0.9.1 failed to compile in Traefik's interpreter, so Traefik dropped its routes and 8 public hosts answered 404 for about 45 hours, with no alert |
 
 ## How to add an incident
 
