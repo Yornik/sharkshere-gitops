@@ -1,9 +1,13 @@
 ---
-# Source: Yornik/dirigera-grafana-dashboard, dashboard.json. Make each change
-# there first, then copy the file here unchanged.
-# With dirigera-exporter v0.6.0 each room has a line of its own in the history
-# charts, by the number the exporter gives the room. With an older image the
-# line follows the name of the room.
+# The Home Climate dashboard: DIRIGERA air quality plus the air
+# conditioners. Source: Yornik/dirigera-grafana-dashboard,
+# dashboard.json (PR 9, merged 2026-12-02). Make each change there
+# first, then copy the file here unchanged. With dirigera-exporter
+# v0.6.0 each room has a line of its own in the history charts, by the
+# number the exporter gives the room. With an older image the line
+# follows the name of the room. The air conditioner panels read
+# smartlife-exporter (PR 768). The room variable filters the airco
+# units too: name the units after their rooms.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -66,7 +70,7 @@ data:
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "description": "Lists only what needs you now, in every room, whatever the Room filter. CO₂ at 1000 ppm or more: open a window. Humidity at 70 % or more, now and as the average of the last hour: air the room, damp air feeds mould. PM2.5 at 35 µg/m³ or more, now and as the average of the last 15 minutes: smoke or cooking, open a window. Also a filter to replace, a purifier that stopped, a sensor with no reading, and a hub that stopped answering. The numbers are the room tiles' 5-minute averages.",
+          "description": "Lists only what needs you now, in every room, whatever the Room filter. CO\u2082 at 1000 ppm or more: open a window. Humidity at 70 % or more, now and as the average of the last hour: air the room, damp air feeds mould. PM2.5 at 35 \u00b5g/m\u00b3 or more, now and as the average of the last 15 minutes: smoke or cooking, open a window. Also a filter to replace, a purifier that stopped, a sensor with no reading, and a hub that stopped answering. The numbers are the room tiles' 5-minute averages. An air conditioner with no successful poll for 5 minutes shows its offline time.",
           "gridPos": {
             "h": 3,
             "w": 24,
@@ -137,7 +141,7 @@ data:
                 "properties": [
                   {
                     "id": "unit",
-                    "value": "conμgm3"
+                    "value": "con\u03bcgm3"
                   }
                 ]
               },
@@ -253,7 +257,7 @@ data:
               "instant": true,
               "range": false,
               "exemplar": false,
-              "legendFormat": "⚠ {{room}}: stuffy"
+              "legendFormat": "\u26a0 {{room}}: stuffy"
             },
             {
               "datasource": {
@@ -266,7 +270,7 @@ data:
               "instant": true,
               "range": false,
               "exemplar": false,
-              "legendFormat": "⚠ {{room}}: damp"
+              "legendFormat": "\u26a0 {{room}}: damp"
             },
             {
               "datasource": {
@@ -279,7 +283,7 @@ data:
               "instant": true,
               "range": false,
               "exemplar": false,
-              "legendFormat": "⚠ {{room}}: smoky"
+              "legendFormat": "\u26a0 {{room}}: smoky"
             },
             {
               "datasource": {
@@ -292,7 +296,7 @@ data:
               "instant": true,
               "range": false,
               "exemplar": false,
-              "legendFormat": "⚠ Purifier filter"
+              "legendFormat": "\u26a0 Purifier filter"
             },
             {
               "datasource": {
@@ -305,7 +309,7 @@ data:
               "instant": true,
               "range": false,
               "exemplar": false,
-              "legendFormat": "⚠ Purifier"
+              "legendFormat": "\u26a0 Purifier"
             },
             {
               "datasource": {
@@ -318,7 +322,7 @@ data:
               "instant": true,
               "range": false,
               "exemplar": false,
-              "legendFormat": "⚠ {{room}} sensor"
+              "legendFormat": "\u26a0 {{room}} sensor"
             },
             {
               "datasource": {
@@ -331,7 +335,20 @@ data:
               "instant": true,
               "range": false,
               "exemplar": false,
-              "legendFormat": "⚠ No update from the hub for"
+              "legendFormat": "\u26a0 No update from the hub for"
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "round((time() - max by (unit) (max_over_time(smartlife_ac_last_success_timestamp_seconds[1d]))) / 60) >= 5",
+              "refId": "H",
+              "instant": true,
+              "range": false,
+              "exemplar": false,
+              "legendFormat": "\u26a0 {{unit}} airco offline for (min)"
             }
           ]
         },
@@ -339,7 +356,7 @@ data:
           "id": 1,
           "type": "stat",
           "title": "Temperature",
-          "description": "Average of the last 5 minutes in each room. Comfortable: bedroom about 16-19 °C, living room 19-22 °C. The sensors may read about 2 °C high until a correction is set in the exporter.",
+          "description": "Average of the last 5 minutes in each room. Comfortable: bedroom about 16-19 \u00b0C, living room 19-22 \u00b0C. The sensors may read about 2 \u00b0C high until a correction is set in the exporter.",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
@@ -361,7 +378,7 @@ data:
                   "type": "value",
                   "options": {
                     "-1": {
-                      "text": "–",
+                      "text": "\u2013",
                       "color": "text",
                       "index": 0
                     }
@@ -459,7 +476,7 @@ data:
                   "type": "value",
                   "options": {
                     "-1": {
-                      "text": "–",
+                      "text": "\u2013",
                       "color": "text",
                       "index": 0
                     }
@@ -534,7 +551,7 @@ data:
         {
           "id": 3,
           "type": "stat",
-          "title": "CO₂",
+          "title": "CO\u2082",
           "description": "Average of the last 5 minutes in each room. Fresh below 800 ppm, fair up to 1000 ppm. From 1000 ppm the room is stuffy: open a window.",
           "datasource": {
             "type": "prometheus",
@@ -557,7 +574,7 @@ data:
                   "type": "value",
                   "options": {
                     "-1": {
-                      "text": "–",
+                      "text": "\u2013",
                       "color": "text",
                       "index": 0
                     }
@@ -633,7 +650,7 @@ data:
           "id": 4,
           "type": "stat",
           "title": "PM2.5",
-          "description": "Fine dust, average of the last 5 minutes in each room. Clean below 15 µg/m³, the WHO guideline for a 24-hour average. From 35 µg/m³ it is smoky: open a window. Cooking and candles cause short peaks.",
+          "description": "Fine dust, average of the last 5 minutes in each room. Clean below 15 \u00b5g/m\u00b3, the WHO guideline for a 24-hour average. From 35 \u00b5g/m\u00b3 it is smoky: open a window. Cooking and candles cause short peaks.",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
@@ -655,7 +672,7 @@ data:
                   "type": "value",
                   "options": {
                     "-1": {
-                      "text": "–",
+                      "text": "\u2013",
                       "color": "text",
                       "index": 0
                     }
@@ -672,7 +689,7 @@ data:
                   }
                 ]
               },
-              "unit": "conμgm3",
+              "unit": "con\u03bcgm3",
               "decimals": 0,
               "displayName": "${__data.fields.name}"
             },
@@ -731,7 +748,7 @@ data:
           "id": 5,
           "type": "timeseries",
           "title": "Temperature over time",
-          "description": "Average of each time step. Gray band: comfortable, about 16-19 °C in a bedroom and 19-22 °C in other rooms. Pick 1 room in the Room filter to see its comfortable range. The sensors may read about 2 °C high until a correction is set in the exporter. A gap means no reading from the sensor or the hub.",
+          "description": "Average of each time step. Gray band: comfortable, about 16-19 \u00b0C in a bedroom and 19-22 \u00b0C in other rooms. Pick 1 room in the Room filter to see its comfortable range. The sensors may read about 2 \u00b0C high until a correction is set in the exporter. A gap means no reading from the sensor or the hub.",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
@@ -2064,7 +2081,7 @@ data:
         {
           "id": 7,
           "type": "timeseries",
-          "title": "CO₂ over time",
+          "title": "CO\u2082 over time",
           "description": "Highest reading in each time step, so short peaks stay visible. Dashed line: 1000 ppm, time to open a window. A gap means no reading from the sensor or the hub.",
           "datasource": {
             "type": "prometheus",
@@ -2687,7 +2704,7 @@ data:
           "id": 8,
           "type": "timeseries",
           "title": "PM2.5 over time",
-          "description": "Highest reading in each time step. Dashed line: 15 µg/m³, the WHO guideline for a 24-hour average; short cooking peaks above it are normal. The scale is logarithmic above 10 µg/m³, so big peaks do not flatten the everyday level. A gap means no reading from the sensor or the hub.",
+          "description": "Highest reading in each time step. Dashed line: 15 \u00b5g/m\u00b3, the WHO guideline for a 24-hour average; short cooking peaks above it are normal. The scale is logarithmic above 10 \u00b5g/m\u00b3, so big peaks do not flatten the everyday level. A gap means no reading from the sensor or the hub.",
           "datasource": {
             "type": "prometheus",
             "uid": "${datasource}"
@@ -2756,7 +2773,7 @@ data:
                   }
                 ]
               },
-              "unit": "conμgm3",
+              "unit": "con\u03bcgm3",
               "decimals": 0,
               "min": 0
             },
@@ -3385,7 +3402,7 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "–",
+                            "text": "\u2013",
                             "index": 0
                           },
                           "0": {
@@ -3411,7 +3428,7 @@ data:
                         "type": "value",
                         "options": {
                           "-1": {
-                            "text": "–",
+                            "text": "\u2013",
                             "index": 0
                           },
                           "0": {
@@ -3675,6 +3692,544 @@ data:
             }
           ],
           "interval": "1m"
+        },
+        {
+          "id": 20,
+          "type": "row",
+          "title": "Air conditioners",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "gridPos": {
+            "h": 1,
+            "w": 24,
+            "x": 0,
+            "y": 47
+          },
+          "collapsed": false,
+          "panels": []
+        },
+        {
+          "id": 21,
+          "type": "stat",
+          "title": "Airco mode",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "The active mode of each unit. The exporter sets 1 on the active mode label.",
+          "gridPos": {
+            "h": 5,
+            "w": 8,
+            "x": 0,
+            "y": 48
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "text"
+              },
+              "mappings": [],
+              "noValue": "No airco in the selected rooms",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "text",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "none",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "orientation": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "name",
+            "displayName": "${__field.labels.unit} ${__field.labels.mode}",
+            "wideLayout": false
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "max by (unit, mode) (smartlife_ac_mode{unit=~\"$room\"} == 1)",
+              "legendFormat": "{{unit}} {{mode}}"
+            }
+          ]
+        },
+        {
+          "id": 22,
+          "type": "stat",
+          "title": "Airco power",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "The main power state of each unit.",
+          "gridPos": {
+            "h": 5,
+            "w": 8,
+            "x": 8,
+            "y": 48
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "text"
+              },
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "0": {
+                      "text": "off",
+                      "color": "text",
+                      "index": 0
+                    },
+                    "1": {
+                      "text": "on",
+                      "color": "green",
+                      "index": 1
+                    }
+                  }
+                },
+                {
+                  "type": "special",
+                  "options": {
+                    "match": "null",
+                    "result": {
+                      "text": "No airco in the selected rooms",
+                      "color": "transparent",
+                      "index": 2
+                    }
+                  }
+                }
+              ],
+              "noValue": "No airco in the selected rooms",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "text",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "orientation": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "value_and_name",
+            "displayName": "${__field.labels.unit}",
+            "wideLayout": false
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "smartlife_ac_power{unit=~\"$room\"}",
+              "legendFormat": "{{unit}}"
+            }
+          ]
+        },
+        {
+          "id": 23,
+          "type": "stat",
+          "title": "Airco temperature",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "The temperature each unit senses, and the setpoint.",
+          "gridPos": {
+            "h": 5,
+            "w": 8,
+            "x": 16,
+            "y": 48
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "text"
+              },
+              "decimals": 1,
+              "unit": "celsius",
+              "mappings": [],
+              "noValue": "No airco in the selected rooms",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "text",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "none",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "orientation": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "value_and_name",
+            "wideLayout": false
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "smartlife_ac_current_temp_celsius{unit=~\"$room\"}",
+              "legendFormat": "{{unit}} sensed"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "smartlife_ac_setpoint_celsius{unit=~\"$room\"}",
+              "legendFormat": "{{unit}} setpoint"
+            }
+          ]
+        },
+        {
+          "id": 24,
+          "type": "stat",
+          "title": "Airco poll",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "1 while the last poll of the unit succeeded. A 0 means: the unit is off the LAN, the phone app holds the socket, or the local key rotated.",
+          "gridPos": {
+            "h": 4,
+            "w": 24,
+            "x": 0,
+            "y": 53
+          },
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "fixed",
+                "fixedColor": "text"
+              },
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "0": {
+                      "text": "down",
+                      "color": "red",
+                      "index": 0
+                    },
+                    "1": {
+                      "text": "up",
+                      "color": "green",
+                      "index": 1
+                    }
+                  }
+                },
+                {
+                  "type": "special",
+                  "options": {
+                    "match": "null",
+                    "result": {
+                      "text": "No airco in the selected rooms",
+                      "color": "transparent",
+                      "index": 2
+                    }
+                  }
+                }
+              ],
+              "noValue": "No airco in the selected rooms",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "text",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "orientation": "auto",
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            },
+            "textMode": "value_and_name",
+            "displayName": "${__field.labels.unit}",
+            "wideLayout": false
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "smartlife_ac_scrape_success{unit=~\"$room\"}",
+              "legendFormat": "{{unit}}"
+            }
+          ]
+        },
+        {
+          "id": 25,
+          "type": "timeseries",
+          "title": "Air conditioner temperatures over time",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "The temperature each unit senses, the setpoint, and the 16-22 degrees C comfort band.",
+          "gridPos": {
+            "h": 9,
+            "w": 24,
+            "x": 0,
+            "y": 57
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "celsius",
+              "min": 10,
+              "max": 32,
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "lineWidth": 1,
+                "fillOpacity": 0,
+                "showPoints": "never",
+                "spanNulls": true
+              }
+            },
+            "overrides": [
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "comfort low"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#8e8e8e"
+                    }
+                  },
+                  {
+                    "id": "custom.lineStyle",
+                    "value": {
+                      "dash": [
+                        10,
+                        10
+                      ],
+                      "fill": "dash"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byName",
+                  "options": "comfort high"
+                },
+                "properties": [
+                  {
+                    "id": "color",
+                    "value": {
+                      "mode": "fixed",
+                      "fixedColor": "#8e8e8e"
+                    }
+                  },
+                  {
+                    "id": "custom.lineStyle",
+                    "value": {
+                      "dash": [
+                        10,
+                        10
+                      ],
+                      "fill": "dash"
+                    }
+                  }
+                ]
+              },
+              {
+                "matcher": {
+                  "id": "byRegexp",
+                  "options": ".* set"
+                },
+                "properties": [
+                  {
+                    "id": "custom.lineInterpolation",
+                    "value": "stepAfter"
+                  },
+                  {
+                    "id": "custom.lineStyle",
+                    "value": {
+                      "dash": [
+                        4,
+                        4
+                      ],
+                      "fill": "dash"
+                    }
+                  }
+                ]
+              }
+            ]
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "smartlife_ac_current_temp_celsius{unit=~\"$room\"}",
+              "legendFormat": "{{unit}} sensed"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "smartlife_ac_setpoint_celsius{unit=~\"$room\"}",
+              "legendFormat": "{{unit}} setpoint"
+            },
+            {
+              "refId": "C",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "vector(16)",
+              "legendFormat": "comfort low"
+            },
+            {
+              "refId": "D",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "vector(22)",
+              "legendFormat": "comfort high"
+            }
+          ]
+        },
+        {
+          "id": 26,
+          "type": "timeseries",
+          "title": "Raw airco datapoints",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "description": "Every raw Tuya datapoint, as the device reports it. dp20 is tenths of a degree, so it sits near 200, not near 20. Use these to verify the DP map against the OS Home app display. See the smartlife-exporter runbook.",
+          "gridPos": {
+            "h": 7,
+            "w": 24,
+            "x": 0,
+            "y": 66
+          },
+          "fieldConfig": {
+            "defaults": {
+              "custom": {
+                "drawStyle": "line",
+                "lineInterpolation": "linear",
+                "lineWidth": 1,
+                "fillOpacity": 0,
+                "showPoints": "never",
+                "spanNulls": true
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "legend": {
+              "displayMode": "list",
+              "placement": "bottom",
+              "showLegend": true
+            },
+            "tooltip": {
+              "mode": "multi",
+              "sort": "desc"
+            }
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "expr": "smartlife_ac_dp{unit=~\"$room\"}",
+              "legendFormat": "{{unit}} dp{{dp}}"
+            }
+          ]
         }
       ],
       "refresh": "30s",
@@ -3683,7 +4238,8 @@ data:
       "tags": [
         "dirigera",
         "air-quality",
-        "ikea"
+        "ikea",
+        "airco"
       ],
       "templating": {
         "list": [
@@ -3736,9 +4292,9 @@ data:
       },
       "timepicker": {},
       "timezone": "",
-      "title": "DIRIGERA Air Quality",
+      "title": "Home climate",
       "uid": "dirigera-air",
       "version": 1,
       "weekStart": "",
-      "description": "Indoor air at home: what needs you now, each room now and over time, and how the STARKVIND air purifier is doing. Read from the DIRIGERA hub every 30 s."
+      "description": "Air quality from the IKEA DIRIGERA sensors and STARKVIND purifiers, and the state of the Olimpia Splendid air conditioners from smartlife-exporter. The top strip lists what needs you now."
     }

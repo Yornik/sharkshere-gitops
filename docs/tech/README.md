@@ -237,7 +237,7 @@ manifests/      per-app manifests and Kustomize overlays
 | `external-dns` | `external-dns` | DNS automation for `fedishark.eu`, `yornik.eu`, `bokings-driessen.party`, `go-learn.party`, `vesper-labs.org`, `finfra.party` and `cavecafe.party`, plus CronJobs for CAA, DANE TLSA and mail records |
 | `monitoring` | `monitoring` | monitoring namespace, Grafana tailnet Ingress, secrets |
 | `tibber-exporter` | `monitoring` | energy metrics exporter (Tibber API), with 3 alerts on the live data and the price — see [runbook](../runbooks/tibber-exporter.md) |
-| `dirigera-exporter` | `monitoring` | IKEA DIRIGERA metrics exporter: air quality, air purifier, lights, motion and batteries |
+| `dirigera-exporter` | `monitoring` | IKEA DIRIGERA metrics exporter: air quality, air purifier, lights, motion and batteries. Its dashboard is Home Climate: the air quality panels plus the smartlife airco panels, UID `dirigera-air` — see [runbook](../runbooks/smartlife-exporter.md) |
 | `mazda6e-bridge` | `monitoring` | read-only Mazda 6e car metrics exporter (Mazda cloud API) — see [runbook](../runbooks/mazda6e-bridge.md) |
 | `shelly-bridge` | `monitoring` | read-only Shelly relay metrics exporter for the boiler (local device API) — see [runbook](../runbooks/shelly-bridge.md) |
 | `siemens-home-connect-exporter` | `monitoring` | read-only Siemens/Bosch Home Connect metrics exporter: dishwasher, coffee maker and hob state and programs (Home Connect cloud API, signed images) — see [runbook](../runbooks/siemens-home-connect-exporter.md) |

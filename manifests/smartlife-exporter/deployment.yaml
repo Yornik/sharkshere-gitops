@@ -34,9 +34,11 @@ spec:
       containers:
         - name: smartlife-exporter
           # Source + CI: github.com/Yornik/smartlife-exporter
-          # (PR 1, release v1.0.0). House rule for own exporters: pin by
-          # tag, no digest.
-          image: ghcr.io/yornik/smartlife-exporter:v1.0.0
+          # (PR 1 and PR 4, releases v1.0.0 and v1.0.1). House rule for
+          # own exporters: pin by tag, no digest. v1.0.1 ships the same
+          # exporter code as v1.0.0; it changes only the repository
+          # dashboard and the README.
+          image: ghcr.io/yornik/smartlife-exporter:v1.0.1
           imagePullPolicy: IfNotPresent
           env:
             - name: TUYA_DEVICES_JSON

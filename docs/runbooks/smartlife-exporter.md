@@ -14,7 +14,7 @@ The `smartlife-exporter` Application polls the 2 Olimpia Splendid air conditione
 | Alerts | 2 rules in `manifests/monitoring/prometheusrule-smartlife.yaml`. They ship before any history exists; revisit the thresholds after about 30 days. |
 | Rollout | `Recreate`. The exporter holds 1 TCP socket per unit, and a Tuya unit accepts 1 local TCP connection at a time. |
 | Probes | Both read `/healthz`, which answers while the HTTP listener runs. A unit that answers no poll neither restarts the pod nor takes it out of service. The rules watch the data. |
-| Dashboard | "Air conditioners", UID `smartlife-ac`, from `manifests/smartlife-exporter/grafana-dashboard.yaml`. |
+| Dashboard | 2 dashboards. "Air conditioners", UID `smartlife-ac`, from `manifests/smartlife-exporter/grafana-dashboard.yaml`. "Home climate", UID `dirigera-air`, from `manifests/dirigera-exporter/grafana-dashboard.yaml`: the airco panels next to the air quality panels. |
 
 ## Documents
 
@@ -23,6 +23,7 @@ The `smartlife-exporter` Application polls the 2 Olimpia Splendid air conditione
 | [`../tech/monitoring.md`](../tech/monitoring.md) | You need the other exporters, the scrape path or the alert path. |
 | [`Yornik/smartlife-exporter`](https://github.com/Yornik/smartlife-exporter) | You change the exporter. The README lists every metric and every environment variable. |
 | [`tailnet-only-admin-uis.md`](tailnet-only-admin-uis.md) | You need Grafana or Alertmanager, for example to silence an alert. |
+| The "Home climate" dashboard, UID `dirigera-air`, from `manifests/dirigera-exporter/grafana-dashboard.yaml` | You need the airco panels next to the air quality panels. Its source repo is [Yornik/dirigera-grafana-dashboard](https://github.com/Yornik/dirigera-grafana-dashboard). |
 
 ## Decision table
 
