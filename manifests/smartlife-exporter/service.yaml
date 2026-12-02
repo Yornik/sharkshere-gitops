@@ -1,0 +1,16 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: smartlife-exporter
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: smartlife-exporter
+    app.kubernetes.io/instance: smartlife-exporter
+spec:
+  selector:
+    app.kubernetes.io/name: smartlife-exporter
+    app.kubernetes.io/instance: smartlife-exporter
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http

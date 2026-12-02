@@ -1,0 +1,27 @@
+# The device list of the exporter. Not secret: no local keys live here,
+# only names, Tuya device ids, LAN addresses and the Tuya protocol
+# version. The keys sit in smartlife-keys (SOPS secret). The exporter
+# reads this as TUYA_DEVICES_JSON, the keys as TUYA_KEYS_JSON, and
+# joins them by device id.
+#
+# The addresses are DHCP reservations on the UniFi gateway (2026-12-02):
+# 192.168.1.106 woonkamer, 192.168.1.131 slaapkamer. Give a new unit a
+# reservation before you add it here.
+#
+# Do not pair a listed unit again. Pairing rotates the local key, and
+# then the exporter polls fail until the new key is fetched and the
+# secret is updated. See docs/runbooks/smartlife-exporter.md.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: smartlife-devices
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: smartlife-exporter
+    app.kubernetes.io/instance: smartlife-exporter
+data:
+  devices_json: |-
+    [
+      {"name": "woonkamer", "id": "bf61695c618e7bdf36gwkk", "ip": "192.168.1.106", "version": "3.4"},
+      {"name": "slaapkamer", "id": "bf49853d549ff1d0c9uhwf", "ip": "192.168.1.131", "version": "3.4"}
+    ]
