@@ -176,7 +176,7 @@ Pairing a unit again gives it a new local key. The old key in the `smartlife-key
 
 ## Verify the datapoint map
 
-The Unico EVO (product `fzawbjqmucsvttvc`) deviates from the Tuya `kt` standard. The verified map ships in the deployment as `TUYA_DP_JSON`. Live data confirmed it on 2026-12-02, together with the tuya-local device config. The map: power `1`, setpoint `2`, room temperature `3`, mode string `4`, fan string `5`. The mode strings map `dehum` to `dry`; the fan strings map `middle` to `medium`. `dp20` does not exist on this product. A new unit of another product needs the verify steps below.
+The Unico EVO (product `fzawbjqmucsvttvc`) deviates from the Tuya `kt` standard. The verified map ships in the deployment as `TUYA_DP_JSON`. Live data confirmed it on 2026-12-02, together with the tuya-local device config. The map: power `1`, setpoint `2`, room temperature `3`, mode string `4`, fan string `5`. The mode strings of this product are `auto`, `cool`, `dehum`, `fan`, `heat`; `dehum` maps to the common name `dry`. The fan strings are `auto`, `low`, `middle`, `high`; `middle` maps to the common name `medium`. The env REPLACES the default enum of the exporter, so it must carry the full map. A partial map leaves a stale 1 on the previous mode when the unit switches. `dp20` does not exist on this product. A new unit of another product needs the verify steps below.
 
 1. Open the vendor app and read the state of a unit: on or off, mode, setpoint, fan speed, room temperature.
 2. Read the same values from the raw datapoints:

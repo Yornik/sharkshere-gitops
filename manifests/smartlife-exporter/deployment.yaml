@@ -62,12 +62,17 @@ spec:
             # dp15 is the swing (string ON/OFF), dp22 the fault code.
             - name: TUYA_DP_JSON
               value: '{"power": 1, "setpoint": 2, "current_temp": 3, "mode": 4, "fan_speed": 5}'
-            # The mode strings of the vendor: dehum maps to the common
-            # name dry. The fan string middle maps to medium.
+            # The env REPLACES the default enum of the exporter, so it
+            # must carry the full map, not only the delta. A partial map
+            # leaves a stale 1 on the previous mode when the unit
+            # switches. The vendor mode strings are auto, cool, dehum,
+            # fan, heat; dehum maps to the common name dry. The vendor
+            # fan strings are auto, low, middle, high; middle maps to
+            # the common name medium.
             - name: TUYA_MODE_ENUM_JSON
-              value: '{"dehum": "dry"}'
+              value: '{"auto": "auto", "cool": "cool", "dehum": "dry", "fan": "fan", "heat": "heat"}'
             - name: TUYA_FAN_ENUM_JSON
-              value: '{"middle": "medium"}'
+              value: '{"auto": "auto", "low": "low", "middle": "medium", "high": "high"}'
           ports:
             - name: http
               containerPort: 8080
