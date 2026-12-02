@@ -32,6 +32,8 @@ The `smartlife-exporter` Application polls the 2 Olimpia Splendid air conditione
 | Alert `SmartlifeUnitNotReachable` fires for both units. | The router or an access point restarted. | [Network restart](#network-restart) |
 | Alert `SmartlifeUnitNotReachable` fires after the unit moved. | The DHCP address of the unit changed. | [DHCP address changed](#dhcp-address-changed) |
 | Alert `SmartlifeUnitNotReachable` fires after phone setup. | Someone paired the unit again and the local key rotated. | [Key rotation](#key-rotation) |
+| Alert `SmartlifeUnitNotReachable` fires, and the phone app was open for hours on the LAN. | The phone app holds the local TCP connection of the unit. | [SmartlifeUnitNotReachable](#smartlifeunitnotreachable) |
+| Alert `SmartlifeUnitNotReachable` fires after a unit firmware update. | The protocol version in the ConfigMap does not match the unit. | [Verify the datapoint map](#verify-the-datapoint-map) |
 | Alert `SmartlifeExporterNoData` fires. | The exporter pod runs but its poll thread completed no pass. | [Exporter silent](#exporter-silent) |
 | Dashboard values differ from the vendor app display. | The datapoint map does not match this product. | [Verify the datapoint map](#verify-the-datapoint-map) |
 | A new unit must appear in the dashboard. | The owner installed another unit. | [Add a unit](#add-a-unit) |
