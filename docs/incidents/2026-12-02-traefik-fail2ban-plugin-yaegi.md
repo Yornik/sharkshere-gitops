@@ -49,7 +49,7 @@ The user merged PR #764 at 11:06:41 UTC. It moves the pin to v0.11.0, which cont
 ## Prevention
 
 1. Give the plugin pin a release delay. A `minimumReleaseAge` of 2 days on the fail2ban package rule in `renovate.json5` would have kept v0.9.1 out of the grouped PR, because v0.9.2 was out within 6 hours. v0.11.0 was out within a day and passed this cluster.
-2. Add a public canary to the health cron. One `GET` of `https://passwords.yornik.eu/alive` with an expected 200 enters the existing 60-minute gate. This outage would have raised one alert after the hour, instead of none after 45 hours.
+2. Add a public canary to the health cron, [`scripts/cluster-health.py`](../../scripts/cluster-health.py). One `GET` of `https://passwords.yornik.eu/alive` with an expected 200 enters the existing 60-minute gate. This outage would have raised one alert after the hour, instead of none after 45 hours. Gaps G18 and G19 in [`docs/tech/monitoring.md`](../tech/monitoring.md) record the wider gap.
 3. Treat "Plugins are disabled because an error has occurred." in a fresh Traefik startup log as a page-worthy event. The log line is the only output the failure gives, and only a fresh log still holds it.
 
 ## Evidence
