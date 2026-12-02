@@ -2,12 +2,12 @@
 # The air conditioner dashboard. Source: Yornik/smartlife-exporter,
 # dashboards/smartlife.json (release v1.0.0). This copy differs from the
 # source in 4 places: UID smartlife-ac, editable false, a hidden data
-# source variable that is selected to Prometheus (an unselected
-# variable makes Grafana pick the first data source by name, and every
-# panel shows No data), and the data key smartlife.json - the sidecar
-# writes one file per data key, and the source key smartlife.json is
-# unique here. The panels read only smartlife_ac_* metrics; CI in the
-# source repo parses every query with promtool.
+# source variable that is selected to Prometheus (an unselected variable
+# makes Grafana pick the first data source by name, and every panel
+# shows No data), and the data key smartlife.json - the sidecar writes
+# one file per data key, and the source key must stay unique here. The
+# panels read only smartlife_ac_* metrics; CI in the source repo parses
+# every query with promtool.
 apiVersion: v1
 kind: ConfigMap
 metadata:
@@ -32,7 +32,7 @@ data:
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "description": "Live state of every unit. sourced from the datapoints the exporter maps.",
+          "description": "Live state of every unit. The datapoints come from the exporter.",
           "fieldConfig": {
             "defaults": {
               "mappings": [
@@ -181,7 +181,8 @@ data:
               ],
               "fields": "",
               "values": false
-            }
+            },
+            "textMode": "name"
           },
           "targets": [
             {
@@ -202,7 +203,7 @@ data:
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "description": "Poll health per unit. 0 means the last poll failed; the unit is off the LAN or the app holds the socket.",
+          "description": "Poll health per unit. A 0 means the last poll failed: the unit is off the LAN, or the phone app holds the socket.",
           "fieldConfig": {
             "defaults": {
               "mappings": [
@@ -269,7 +270,7 @@ data:
             "type": "prometheus",
             "uid": "${DS_PROMETHEUS}"
           },
-          "description": "Raw datapoints of every unit. used to verify the DP map against the vendor app display.",
+          "description": "Raw datapoints of every unit. Use them to verify the DP map against the vendor app display.",
           "gridPos": {
             "h": 8,
             "w": 18,

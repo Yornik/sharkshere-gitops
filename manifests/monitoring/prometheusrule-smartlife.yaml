@@ -11,11 +11,15 @@
 # standing 60-minute gate applies: no pages for transients.
 #
 # Design facts the rules rest on (verified 2026-12-02, exporter v1.0.0):
-# - The exporter sets smartlife_ac_scrape_duration_seconds on every
-#   completed poll pass, success or failure, from its own background
-#   thread. The pod staying up does not prove this metric updates.
-# - smartlife_ac_last_success_timestamp_seconds carries the Unix time of
-#   the last successful poll per unit.
+# - The exporter serves /metrics from memory. A hung poll thread leaves
+#   the last gauge values in place, so the samples keep arriving and
+#   the gauges read stale. A rule on the data, not on the scrape, is
+#   the only way to see it.
+# - smartlife_ac_scrape_success exists from pod start (initialized to
+#   0) and flips between 0 and 1 with every poll.
+# - smartlife_ac_last_success_timestamp_seconds carries the Unix time
+#   of the last successful poll per unit. The runbook uses it for
+#   diagnosis; no rule reads it.
 # - A unit that is powered off at the wall is a normal state, not a
 #   fault. SmartlifeUnitNotReachable fires during an intentional power
 #   off. The runbook documents this: silence the alert or power the
@@ -31,12 +35,16 @@ spec:
   groups:
     - name: smartlife-exporter
       rules:
-        # No poll pass completed for 10 minutes. The exporter writes
-        # this metric on every pass, so the series stops only when the
-        # pod is down, the scrape is broken or the exporter hangs.
-        # The chart alerts catch a dead pod; this rule catches a silent
-        # one. 10 minutes plus `for: 50m` makes the standing 60-minute
-        # gate.
+        # Prometheus received no scrape of this exporter for 10 minutes.
+        # The rule fires when the scrape itself stops: the pod is down,
+        # the ServiceMonitor is broken, or the poller hung before its
+        # first completed pass. The chart alerts catch a dead pod. A
+        # pod that runs with a hung poll thread does NOT fire this
+        # rule: the exporter serves the last gauge values from memory,
+        # so the samples keep arriving. SmartlifeUnitNotReachable
+        # catches that case: no successful poll means scrape_success
+        # reads 0. 10 minutes plus `for: 50m` makes the standing
+        # 60-minute gate.
         - alert: SmartlifeExporterNoData
           expr: |-
             absent_over_time(smartlife_ac_scrape_duration_seconds{namespace="monitoring", job="smartlife-exporter"}[10m])
@@ -45,24 +53,30 @@ spec:
             severity: warning
           annotations:
             runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/smartlife-exporter.md#smartlifeexporternodata
-            summary: The smartlife exporter has completed no poll pass for 1 hour.
+            summary: Prometheus stored no scrape of the smartlife exporter for 1 hour.
             description: >-
-              No smartlife_ac_scrape_duration_seconds sample in 1 hour. The pod can run
-              while its poll thread hangs. Follow the section "SmartlifeExporterNoData"
-              in docs/runbooks/smartlife-exporter.md.
+              No smartlife_ac_scrape_duration_seconds sample in 1 hour: the pod is down,
+              the scrape is broken, or the exporter hung before its first poll pass. A
+              hung poll thread on a running pod does not fire this rule;
+              SmartlifeUnitNotReachable covers it. Follow the section
+              "SmartlifeExporterNoData" in docs/runbooks/smartlife-exporter.md.
 
-        # One unit answered no poll for 1 hour. scrape_duration updates
-        # on failed polls too, so this reads the last success time
-        # instead. A poll of an unreachable unit needs about 20 s
-        # (tinytuya retries), so a 30 s interval stays ahead of it.
-        # The alert fires on 3 causes that are not faults: the unit is
-        # powered off at the wall, the router or the access point
-        # restarted, or a re-pair rotated the local key. The runbook
-        # separates the causes.
+        # One unit answered no poll for 1 full hour. The exporter
+        # writes scrape_success from pod start, initialized to 0, so
+        # the rule fires for a unit that never answered too: a new
+        # unit with a wrong address, for example. A unit that succeeds
+        # now and then does not fire: short socket contention with the
+        # phone app is a normal state, and the standing rule is no
+        # pages for transients. A poll of an unreachable unit needs
+        # about 20 s (tinytuya retries), so a 30 s interval stays ahead
+        # of it. The alert fires on 3 causes that are not faults: the
+        # unit is powered off at the wall, the router or the access
+        # point restarted, or a re-pair rotated the local key. The
+        # runbook separates the causes.
         - alert: SmartlifeUnitNotReachable
           expr: |-
-            time() - smartlife_ac_last_success_timestamp_seconds{namespace="monitoring", job="smartlife-exporter"} > 3600
-          for: 5m
+            max by (unit) (smartlife_ac_scrape_success{namespace="monitoring", job="smartlife-exporter"}) == 0
+          for: 1h
           labels:
             severity: warning
           annotations:

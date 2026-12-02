@@ -1,6 +1,6 @@
 # smartlife exporter
 
-The `smartlife-exporter` Application polls the 2 Olimpia Splendid air conditioners on the home LAN and serves their state as `smartlife_ac_*` metrics to Prometheus. Grafana shows them on the "Air conditioners" dashboard. This file says what the 2 alerts mean and what to do when one fires.
+The `smartlife-exporter` Application polls the 2 Olimpia Splendid air conditioners on the home LAN and serves their state as `smartlife_ac_*` metrics to Prometheus. Grafana shows them on the "Air conditioners" dashboard. This file says what the 2 alerts mean and what to do when an alert fires.
 
 | Item | Value |
 |---|---|
@@ -28,35 +28,37 @@ The `smartlife-exporter` Application polls the 2 Olimpia Splendid air conditione
 
 | Symptom | Scenario | Section |
 |---|---|---|
-| Alert `SmartlifeUnitNotReachable` fires for one unit. | The unit is powered off at the wall on purpose. | [Unit powered off](#unit-powered-off) |
-| Alert `SmartlifeUnitNotReachable` fires for one or both units. | The router or an access point restarted. | [Network restart](#network-restart) |
+| Alert `SmartlifeUnitNotReachable` fires for 1 unit. | The unit is powered off at the wall on purpose. | [Unit powered off](#unit-powered-off) |
+| Alert `SmartlifeUnitNotReachable` fires for both units. | The router or an access point restarted. | [Network restart](#network-restart) |
 | Alert `SmartlifeUnitNotReachable` fires after the unit moved. | The DHCP address of the unit changed. | [DHCP address changed](#dhcp-address-changed) |
 | Alert `SmartlifeUnitNotReachable` fires after phone setup. | Someone paired the unit again and the local key rotated. | [Key rotation](#key-rotation) |
 | Alert `SmartlifeExporterNoData` fires. | The exporter pod runs but its poll thread completed no pass. | [Exporter silent](#exporter-silent) |
 | Dashboard values differ from the vendor app display. | The datapoint map does not match this product. | [Verify the datapoint map](#verify-the-datapoint-map) |
-| A new unit must appear in the dashboard. | A third air conditioner was installed. | [Add a unit](#add-a-unit) |
+| A new unit must appear in the dashboard. | The owner installed another unit. | [Add a unit](#add-a-unit) |
 | The dashboard shows no data at all. | Planned rollout or scrape problem. | [Health checks](#health-checks) |
 
 ## How the poll works
 
 The exporter reads the device list from the `smartlife-devices` ConfigMap and the keys from the `smartlife-keys` Secret. It joins both by device id. A background thread polls each unit every 30 s over TCP port 6668 and keeps 1 socket per unit open between polls.
 
-A Tuya unit accepts one local TCP connection at a time. The OS Home phone app takes that socket while it is open on the LAN. The exporter then reports `smartlife_ac_scrape_success` 0 for that unit and reconnects on a later poll. Short app sessions do not fire an alert: the 1-hour gate absorbs them.
+A Tuya unit accepts 1 local TCP connection at a time. The OS Home phone app takes that socket while it is open on the LAN. The exporter then reports `smartlife_ac_scrape_success` 0 for that unit and reconnects on a later poll. Short app sessions do not fire an alert: the 1-hour gate absorbs them.
 
 The exporter writes `smartlife_ac_scrape_duration_seconds` on every completed poll, success or failure. It writes `smartlife_ac_last_success_timestamp_seconds` only after a successful poll.
 
 ## SmartlifeExporterNoData
 
-No poll pass completed for 1 hour. The exporter runs but stays silent. Follow [Exporter silent](#exporter-silent).
+Prometheus stored no scrape of the exporter for 1 hour. The pod can still run: a hung poll thread before the first pass also stops the samples. Follow [Exporter silent](#exporter-silent).
 
 ## SmartlifeUnitNotReachable
 
-Unit {{ $labels.unit }} answered no successful poll for over 1 hour. The exporter itself runs. One of 4 causes applies:
+The alert names the unit in its summary. That unit answered no poll for 1 full hour. The exporter itself runs. 1 of these 6 causes applies:
 
 - The unit sits powered off at the wall. Follow [Unit powered off](#unit-powered-off).
 - The router or an access point restarted. Follow [Network restart](#network-restart).
 - The DHCP address of the unit changed. Follow [DHCP address changed](#dhcp-address-changed).
 - Someone paired the unit again. Follow [Key rotation](#key-rotation).
+- The phone app holds the local TCP connection for hours. Close the app on the phone; the exporter takes the socket back on a later poll.
+- The protocol version in the ConfigMap does not match the unit, for example after a firmware update. Follow [Verify the datapoint map](#verify-the-datapoint-map) for the comparison procedure.
 
 ## Health checks
 
@@ -96,46 +98,78 @@ Check that both units are back in the UniFi client list. The exporter needs no a
 
 The exporter addresses each unit by IP. The UniFi gateway holds DHCP reservations for both addresses (2026-12-02): `192.168.1.106` for woonkamer, `192.168.1.131` for slaapkamer. A reservation survives a router restart.
 
-A changed address means the reservation is gone. Find the current address in the UniFi client list (search by MAC), restore the reservation, and confirm the address matches the ConfigMap:
+A changed address means the reservation is gone.
 
-```bash
-kubectl --context yornik-sharkshere -n monitoring get configmap smartlife-devices -o jsonpath='{.data.devices_json}'
-```
+1. Find the current address in the UniFi client list. Search by MAC address.
+2. Restore the reservation for that address.
+3. Read the device list the exporter uses:
 
-Update `manifests/smartlife-exporter/configmap-devices.yaml` when the reservation points to a different address.
+   ```bash
+   kubectl --context yornik-sharkshere -n monitoring get configmap smartlife-devices -o jsonpath='{.data.devices_json}'
+   ```
 
-## Key rotation
-
-Pairing a unit again gives it a new local key. The old key in the `smartlife-keys` Secret then stops working. The exporter reports `poll of <unit> failed` with an error from the device and the alert fires after 1 hour.
-
-To fetch a fresh key, run the tinytuya wizard on a machine in the home network:
-
-```bash
-pip install tinytuya
-python -m tinytuya wizard
-```
-
-The wizard asks for the Tuya IoT platform access id and secret and writes `devices.json` with the new keys. Then edit the decrypted secret and re-encrypt it:
-
-```bash
-sops manifests/smartlife-exporter/smartlife-keys-secret.enc.yaml
-sops encrypt -i manifests/smartlife-exporter/smartlife-keys-secret.enc.yaml
-```
-
-Open a pull request with the re-encrypted file. The values print only in your terminal. Do not paste them in chat or in the pull request.
-
-## Exporter silent
-
-`SmartlifeExporterNoData` means no completed poll pass for 1 hour. The chart alerts cover a dead pod. This alert catches a pod that runs while its poll thread hangs.
-
-1. Read the pod logs. The line `poll pass raised` names an unexpected error.
-2. Restart the pod. The poll thread starts fresh:
+4. Update `manifests/smartlife-exporter/configmap-devices.yaml` when the reservation points to a different address. An env value from a ConfigMap does not reload into a running pod. After the merge, restart the pod:
 
    ```bash
    kubectl --context yornik-sharkshere -n monitoring rollout restart deploy/smartlife-exporter
    ```
 
-3. When the alert fires again, compare the log timestamp of the last poll with the dashboard. An exporter defect is then likely; open an issue in [`Yornik/smartlife-exporter`](https://github.com/Yornik/smartlife-exporter) with the log lines.
+## Key rotation
+
+Pairing a unit again gives it a new local key. The old key in the `smartlife-keys` Secret then stops working. The exporter reports `poll of <unit> failed` with an error from the device and the alert fires after 1 hour.
+
+1. Run the tinytuya wizard on a machine in the home network:
+
+   ```bash
+   pip install tinytuya
+   python -m tinytuya wizard
+   ```
+
+   The wizard asks for the Tuya IoT platform access id and secret and writes `devices.json` with the new keys.
+
+2. Open the encrypted secret with sops. The command decrypts the file for the editor and re-encrypts it on save:
+
+   ```bash
+   sops manifests/smartlife-exporter/smartlife-keys-secret.enc.yaml
+   ```
+
+3. Copy the new key of the unit from `devices.json` into the editor. Save and close. The values print only in your terminal. Do not paste them in chat or in the pull request.
+
+4. Open a pull request with the re-encrypted file. After the merge, restart the pod. An env value from a Secret does not reload into a running pod:
+
+   ```bash
+   kubectl --context yornik-sharkshere -n monitoring rollout restart deploy/smartlife-exporter
+   ```
+
+## Exporter silent
+
+`SmartlifeExporterNoData` means Prometheus stored no scrape of the exporter for 1 hour. Check the pod and the scrape first; a hung poll thread is the last suspect.
+
+1. Check the pod:
+
+   ```bash
+   kubectl --context yornik-sharkshere -n monitoring get pods -l app.kubernetes.io/name=smartlife-exporter
+   ```
+
+   `CrashLoopBackOff` and `ImagePullBackOff` mean a pod problem, not a poll problem. A `CreateContainerConfigError` means a malformed ConfigMap or Secret.
+
+2. Check the scrape:
+
+   ```bash
+   kubectl --context yornik-sharkshere get --raw \
+     "/api/v1/namespaces/monitoring/services/http:kube-prometheus-stack-prometheus:9090/proxy/api/v1/query?query=up%7Bjob%3D%22smartlife-exporter%22%7D"
+   ```
+
+   `up` reading 0 means a scrape problem. `up` reading 1 with this alert firing means the exporter hung before its first poll pass.
+
+3. Read the pod logs. The line `poll pass raised` names an unexpected error.
+4. Restart the pod. The poll thread starts fresh:
+
+   ```bash
+   kubectl --context yornik-sharkshere -n monitoring rollout restart deploy/smartlife-exporter
+   ```
+
+5. When the alert fires again, compare the log timestamp of the last poll with the dashboard. An exporter defect is then likely; open an issue in [`Yornik/smartlife-exporter`](https://github.com/Yornik/smartlife-exporter) with the log lines.
 
 ## Verify the datapoint map
 
@@ -156,8 +190,15 @@ The raw datapoints stay exported, so a later verification needs no exporter chan
 
 ## Add a unit
 
-1. Pair the unit in the vendor app and add it to the Tuya IoT platform (the platform links new devices by itself).
+1. Pair the unit in the vendor app. The Tuya IoT platform links new devices by itself.
 2. Give the unit a DHCP reservation on the UniFi gateway.
 3. Run the tinytuya wizard for the new local key.
-4. Add the unit to `manifests/smartlife-exporter/configmap-devices.yaml`. Add its key to the `smartlife-keys` secret. See [Key rotation](#key-rotation) for the sops commands.
-5. Open a pull request with both changes. The exporter picks the unit up at the next start. The dashboard shows a row for each `unit` label value without an edit.
+4. Add the unit to `manifests/smartlife-exporter/configmap-devices.yaml`.
+5. Add its key to the `smartlife-keys` secret. See [Key rotation](#key-rotation) for the sops commands.
+6. Open a pull request with both changes. An env value does not reload into a running pod. After the merge, restart the pod:
+
+   ```bash
+   kubectl --context yornik-sharkshere -n monitoring rollout restart deploy/smartlife-exporter
+   ```
+
+The dashboard needs no edit: every panel shows both units through the `unit` label.

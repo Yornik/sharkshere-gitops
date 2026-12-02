@@ -620,10 +620,11 @@ apps:
     namespace: monitoring
     path: manifests/dirigera-exporter
 
-  # Tuya air conditioner exporter. Polls the 2 Olimpia Splendid units on
-  # the LAN and serves smartlife_ac_* metrics. Local keys live in the
-  # SOPS secret; the device list lives in the smartlife-devices
-  # ConfigMap. Do not re-pair the units: the keys rotate.
+  # Read-only Olimpia Splendid air conditioner exporter. Polls the 2
+  # units on the LAN (Tuya local protocol) and serves smartlife_ac_*
+  # metrics. Local keys live in the SOPS secret; the device list lives
+  # in the smartlife-devices ConfigMap. Do not re-pair the units: the
+  # keys rotate. See docs/runbooks/smartlife-exporter.md.
   smartlife-exporter:
     namespace: monitoring
     path: manifests/smartlife-exporter
