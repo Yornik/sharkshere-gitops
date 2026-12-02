@@ -53,6 +53,21 @@ spec:
                   key: keys_json
             - name: POLL_SECONDS
               value: '30'
+            # The verified datapoint map of the Unico EVO EVANX
+            # (product fzawbjqmucsvttvc), confirmed live 2026-12-02 and
+            # against the tuya-local device config. The vendor deviates
+            # from the Tuya kt standard: dp2 is the setpoint, dp3 is
+            # the room temperature, dp4 is the mode string, dp5 is the
+            # fan string. dp20 does not exist on this product.
+            # dp15 is the swing (string ON/OFF), dp22 the fault code.
+            - name: TUYA_DP_JSON
+              value: '{"power": 1, "setpoint": 2, "current_temp": 3, "mode": 4, "fan_speed": 5}'
+            # The mode strings of the vendor: dehum maps to the common
+            # name dry. The fan string middle maps to medium.
+            - name: TUYA_MODE_ENUM_JSON
+              value: '{"dehum": "dry"}'
+            - name: TUYA_FAN_ENUM_JSON
+              value: '{"middle": "medium"}'
           ports:
             - name: http
               containerPort: 8080

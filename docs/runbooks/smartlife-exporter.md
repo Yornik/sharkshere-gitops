@@ -176,7 +176,7 @@ Pairing a unit again gives it a new local key. The old key in the `smartlife-key
 
 ## Verify the datapoint map
 
-The exporter maps datapoints by the Tuya `kt` standard: power `1`, mode `2`, setpoint `3`, fan speed `4`, room temperature `20`. The vendor can deviate. Verify after rollout:
+The Unico EVO (product `fzawbjqmucsvttvc`) deviates from the Tuya `kt` standard. The verified map ships in the deployment as `TUYA_DP_JSON`. Live data confirmed it on 2026-12-02, together with the tuya-local device config. The map: power `1`, setpoint `2`, room temperature `3`, mode string `4`, fan string `5`. The mode strings map `dehum` to `dry`; the fan strings map `middle` to `medium`. `dp20` does not exist on this product. A new unit of another product needs the verify steps below.
 
 1. Open the vendor app and read the state of a unit: on or off, mode, setpoint, fan speed, room temperature.
 2. Read the same values from the raw datapoints:
@@ -188,6 +188,11 @@ The exporter maps datapoints by the Tuya `kt` standard: power `1`, mode `2`, set
 
 3. Compare each raw value with the app display. When a value sits on the wrong metric, the datapoint ids differ.
 4. Override the map with `TUYA_DP_JSON` in `manifests/smartlife-exporter/deployment.yaml`. Use `TUYA_MODE_ENUM_JSON` and `TUYA_FAN_ENUM_JSON` for the enum values. The exporter README documents the format. The overrides need no code change.
+5. Restart the pod after the merge. An env value does not reload into a running pod:
+
+   ```bash
+   kubectl --context yornik-sharkshere -n monitoring rollout restart deploy/smartlife-exporter
+   ```
 
 The raw datapoints stay exported, so a later verification needs no exporter change.
 
