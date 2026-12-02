@@ -11,5 +11,6 @@ resources:
   - prometheusrule-tibber.yaml
   - prometheusrule-shelly-control.yaml
   - prometheusrule-siemens-home-connect.yaml
+  - prometheusrule-smartlife.yaml
 generators:
   - secret-generator.yaml

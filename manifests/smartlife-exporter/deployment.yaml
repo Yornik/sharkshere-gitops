@@ -1,0 +1,99 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: smartlife-exporter
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/name: smartlife-exporter
+    app.kubernetes.io/instance: smartlife-exporter
+spec:
+  replicas: 1
+  # The ServiceMonitor below drops the pod and instance labels. With a
+  # rolling update, 2 pods would publish the same series for about 1
+  # scrape. Both pods read the same 2 units, so the values agree, but
+  # Recreate keeps exactly 1 pod, the same shape as tibber-exporter.
+  # The exporter also holds 1 TCP socket per unit: 2 pods would contend
+  # with each other for the single local connection each unit accepts.
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: smartlife-exporter
+      app.kubernetes.io/instance: smartlife-exporter
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: smartlife-exporter
+        app.kubernetes.io/instance: smartlife-exporter
+    spec:
+      # The exporter talks to no Kubernetes API. The read-only root
+      # would otherwise refuse the projected service-account token
+      # mount, because the python:3.15-slim image ships no
+      # /run/secrets/kubernetes.io directory.
+      automountServiceAccountToken: false
+      containers:
+        - name: smartlife-exporter
+          # Source + CI: github.com/Yornik/smartlife-exporter
+          # (PR 1 and PR 4, releases v1.0.0 and v1.0.1). House rule for
+          # own exporters: pin by tag, no digest. v1.0.1 ships the same
+          # exporter code as v1.0.0; it changes only the repository
+          # dashboard and the README.
+          image: ghcr.io/yornik/smartlife-exporter:v1.0.1
+          imagePullPolicy: IfNotPresent
+          env:
+            - name: TUYA_DEVICES_JSON
+              valueFrom:
+                configMapKeyRef:
+                  name: smartlife-devices
+                  key: devices_json
+            - name: TUYA_KEYS_JSON
+              valueFrom:
+                secretKeyRef:
+                  name: smartlife-keys
+                  key: keys_json
+            - name: POLL_SECONDS
+              value: '30'
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          # Both probes read /healthz, which answers while the HTTP
+          # listener runs and does not depend on the units. A unit that
+          # is powered off or unreachable neither restarts the pod nor
+          # takes it out of service. The Prometheus rules watch the
+          # data, the same split as tibber-exporter. /readyz exists and
+          # reports data freshness, but no probe uses it: with both
+          # units powered off for a season, /readyz would answer 503
+          # for months and the pod would sit NotReady with no fault.
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 30
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 10
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 3
+          securityContext:
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65532
+            allowPrivilegeEscalation: false
+          resources:
+            # No cpu limit by design - see fedishark/deployment.yaml for
+            # the full reasoning. Python polls 2 units every 30 s.
+            requests:
+              cpu: 20m
+              memory: 48Mi
+            limits:
+              memory: 128Mi
