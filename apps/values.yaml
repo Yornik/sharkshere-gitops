@@ -968,7 +968,7 @@ apps:
           plugins:
             fail2ban:
               moduleName: github.com/tomMoulard/fail2ban
-              version: v0.9.1
+              version: v0.11.0
         logs:
           general:
             format: json
