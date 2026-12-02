@@ -23,9 +23,10 @@ breaks.
 | [seerr-sonarr.md](seerr-sonarr.md) | 1 | 1 verified | CronJob `recyclarr` exists in ns `jellyfin`; `jelly.yornik.eu` serves with its normal 302 login redirect. |
 | [secure-file-share.md](secure-file-share.md) | 1 | 1 verified | Deployment exists; `secure-share.yornik.eu` answers 200. |
 | [go-practice.md](go-practice.md) | 1 | 1 verified | Both Deployments exist; `vesper-labs.org` answers 200; `go-learn.party` 301-redirects to it. The sandbox design claims stay documented with their own warnings in the runbook; they are not re-proven here. |
+| [smartlife-exporter.md](smartlife-exporter.md) | 8 | 8 verified | Pre-merge sweep of 2026-12-02 with jev-1.14 against the exporter source, the live smoke run against a dead device, and the rendered manifests. The live checks (pod Ready, both units scrape_success 1, DP-map comparison against the vendor app) are the merger's post-merge steps, listed in the PR body. |
 | [foundryvtt.md](foundryvtt.md) | 9 | 9 verified | Plan claims verified by jev-1.13 on 2026-11-29 against the Foundry docs (configuration, audio-video, aws-s3 articles) and the felddy image README + Kubernetes guide; the DS gap and the zone state were read live with dig and the Cloudflare API the same day. The live checks (first boot, the /join ban rule, the S3 browse, the backup run, the dane and caa CronJobs) are the merger's post-merge steps, listed in the PR body. |
 
-Totals: 32 claims, 32 verified, 0 contradicted after rewording, 0 open.
+Totals: 40 claims, 40 verified, 0 contradicted after rewording, 0 open.
 
 ## What verification covers
 
