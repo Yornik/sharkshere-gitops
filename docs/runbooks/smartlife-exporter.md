@@ -6,7 +6,7 @@ The `smartlife-exporter` Application polls the 2 Olimpia Splendid air conditione
 |---|---|
 | Manifests | `manifests/smartlife-exporter/` |
 | Namespace | `monitoring` |
-| Image | `ghcr.io/yornik/smartlife-exporter`, pinned by tag. `v1.0.0` runs from 2026-12-02 ([PR 768](https://github.com/Yornik/sharkshere-gitops/pull/768)). |
+| Image | `ghcr.io/yornik/smartlife-exporter`, pinned by tag. `v1.1.1` runs from 2026-12-03; v1.0.0 shipped 2026-12-02 through [PR 768](https://github.com/Yornik/sharkshere-gitops/pull/768). |
 | Source | [`Yornik/smartlife-exporter`](https://github.com/Yornik/smartlife-exporter). The README lists every metric and every configuration variable. |
 | Devices | `woonkamer` (`bf61695c618e7bdf36gwkk`, `192.168.1.106`) and `slaapkamer` (`bf49853d549ff1d0c9uhwf`, `192.168.1.131`), both protocol 3.4. The list lives in the `smartlife-devices` ConfigMap. |
 | Secret | `smartlife-keys`, from `manifests/smartlife-exporter/smartlife-keys-secret.enc.yaml`. It holds `keys_json`, the Tuya local key of each unit, keyed by device id. |
@@ -30,6 +30,7 @@ The `smartlife-exporter` Application polls the 2 Olimpia Splendid air conditione
 | Symptom | Scenario | Section |
 |---|---|---|
 | Alert `SmartlifeUnitNotReachable` fires for 1 unit. | The unit is powered off at the wall on purpose. | [Unit powered off](#unit-powered-off) |
+| Alert `SmartlifeUnitNotReachable` fires for 1 unit, and the unit is on and controllable in the vendor app. | The local session state of the unit wedged. | [Local session wedge](#local-session-wedge) |
 | Alert `SmartlifeUnitNotReachable` fires for both units. | The router or an access point restarted. | [Network restart](#network-restart) |
 | Alert `SmartlifeUnitNotReachable` fires after the unit moved. | The DHCP address of the unit changed. | [DHCP address changed](#dhcp-address-changed) |
 | Alert `SmartlifeUnitNotReachable` fires after phone setup. | Someone paired the unit again and the local key rotated. | [Key rotation](#key-rotation) |
@@ -42,7 +43,7 @@ The `smartlife-exporter` Application polls the 2 Olimpia Splendid air conditione
 
 ## How the poll works
 
-The exporter reads the device list from the `smartlife-devices` ConfigMap and the keys from the `smartlife-keys` Secret. It joins both by device id. A background thread polls each unit every 30 s over TCP port 6668 and keeps 1 socket per unit open between polls.
+The exporter reads the device list from the `smartlife-devices` ConfigMap and the keys from the `smartlife-keys` Secret. It joins both by device id. A background thread polls each unit every 30 s over TCP port 6668 and keeps 1 socket per unit open between polls. From v1.1.1, a unit that fails consecutive polls waits longer before the next attempt, up to `TUYA_BACKOFF_MAX_SECONDS` (600 s); a success resets the wait. The gauge `smartlife_ac_poll_backoff_seconds` carries the wait.
 
 A Tuya unit accepts 1 local TCP connection at a time. The OS Home phone app takes that socket while it is open on the LAN. The exporter then reports `smartlife_ac_scrape_success` 0 for that unit and reconnects on a later poll. Short app sessions do not fire an alert: the 1-hour gate absorbs them.
 
@@ -62,6 +63,23 @@ The alert names the unit in its summary. That unit answered no poll for 1 full h
 - Someone paired the unit again. Follow [Key rotation](#key-rotation).
 - The phone app holds the local TCP connection for hours. Close the app on the phone; the exporter takes the socket back on a later poll.
 - The protocol version in the ConfigMap does not match the unit, for example after a firmware update. Follow [Verify the datapoint map](#verify-the-datapoint-map) for the comparison procedure.
+- The local session state of the unit wedged, a known flaw of Tuya 3.4 firmware. Follow [Local session wedge](#local-session-wedge).
+
+## Local session wedge
+
+The unit accepts every new TCP connection on port 6668 and then closes it without an answer. The exporter logs `poll of <unit> failed: Check device key or version` on every poll. The message is misleading: the key is correct. The Tuya cloud still sees the unit as online, and the vendor app still controls it through the cloud.
+
+Tuya 3.4 modules can enter this state after a network hiccup. They recover only when the connection attempts stop, or on a power cycle. See [the incident of 2026-12-03](../incidents/2026-12-03-slaapkamer-tuya-session-wedge.md).
+
+Check 3 things before the power cycle, so the runbook stays honest:
+
+1. The vendor app shows the unit on and it answers there. A powered-off unit cannot accept the TCP connection at all.
+2. The unit answers a UDP discovery, and the broadcast key matches the Secret. A probe pod in the cluster can read it; the `tuya-udp-probe` method lives in the incident evidence. A key mismatch points to [Key rotation](#key-rotation) instead.
+3. A fresh TCP connect succeeds and the session negotiation gets no answer. That is the wedge, not a key problem.
+
+Then power the unit off at the wall for 30 seconds and back on. The first poll after it succeeds, and the alert clears itself. An exporter restart, a re-pair or a Secret change help nothing: the wedge sits in the unit.
+
+From exporter v1.1.1, the exporter backs off after consecutive failures and gives the module quiet time, so it can recover on its own. The gauge `smartlife_ac_poll_backoff_seconds` shows the current wait.
 
 ## Health checks
 

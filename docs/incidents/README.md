@@ -39,6 +39,7 @@ The write-ups follow a fixed structure: Date, Effect, Cause, Correction, Prevent
 | 2026-11-29 | [recyclarr-9-removed-sync-config.md](2026-11-29-recyclarr-9-removed-sync-config.md) | A hand-merged major bump to Recyclarr 9 removed `sync --config`, so the CronJob could not sync; every check passed, and the first run after a config change found it |
 | 2026-11-30 | [foundry-readonly-rootfs-mountpoints.md](2026-11-30-foundry-readonly-rootfs-mountpoints.md) | The foundry pod crash-looped at its first start: a read-only rootfs refused the mkdir for the projected token mountpoint, and no CI check can see an image filesystem |
 | 2026-12-02 | [traefik-fail2ban-plugin-yaegi.md](2026-12-02-traefik-fail2ban-plugin-yaegi.md) | The fail2ban plugin v0.9.1 failed to compile in Traefik's interpreter, so Traefik dropped its routes and 8 public hosts answered 404 for about 45 hours, with no alert |
+| 2026-12-03 | [slaapkamer-tuya-session-wedge.md](2026-12-03-slaapkamer-tuya-session-wedge.md) | A wedged Tuya 3.4 module accepted TCP but closed every new local session for 3 hours, with key, IP and protocol all verified correct; only a wall power cycle recovered it |
 
 ## How to add an incident
 
