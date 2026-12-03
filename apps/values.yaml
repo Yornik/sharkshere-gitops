@@ -1482,7 +1482,7 @@ apps:
     helm:
       repoURL: https://charts.gitlab.io
       chart: gitlab-runner
-      targetRevision: 0.95.1
+      targetRevision: 0.95.2
       values: |
         gitlabUrl: https://git.yornik.eu/
         # Allow up to 4 concurrent jobs — homelab cluster has plenty of CPU but
