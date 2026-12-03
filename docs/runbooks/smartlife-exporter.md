@@ -6,7 +6,7 @@ The `smartlife-exporter` Application polls the 2 Olimpia Splendid air conditione
 |---|---|
 | Manifests | `manifests/smartlife-exporter/` |
 | Namespace | `monitoring` |
-| Image | `ghcr.io/yornik/smartlife-exporter`, pinned by tag. `v1.1.0` runs from 2026-12-03; v1.0.0 shipped 2026-12-02 through [PR 768](https://github.com/Yornik/sharkshere-gitops/pull/768). |
+| Image | `ghcr.io/yornik/smartlife-exporter`, pinned by tag. `v1.1.1` runs from 2026-12-03; v1.0.0 shipped 2026-12-02 through [PR 768](https://github.com/Yornik/sharkshere-gitops/pull/768). |
 | Source | [`Yornik/smartlife-exporter`](https://github.com/Yornik/smartlife-exporter). The README lists every metric and every configuration variable. |
 | Devices | `woonkamer` (`bf61695c618e7bdf36gwkk`, `192.168.1.106`) and `slaapkamer` (`bf49853d549ff1d0c9uhwf`, `192.168.1.131`), both protocol 3.4. The list lives in the `smartlife-devices` ConfigMap. |
 | Secret | `smartlife-keys`, from `manifests/smartlife-exporter/smartlife-keys-secret.enc.yaml`. It holds `keys_json`, the Tuya local key of each unit, keyed by device id. |
@@ -43,7 +43,7 @@ The `smartlife-exporter` Application polls the 2 Olimpia Splendid air conditione
 
 ## How the poll works
 
-The exporter reads the device list from the `smartlife-devices` ConfigMap and the keys from the `smartlife-keys` Secret. It joins both by device id. A background thread polls each unit every 30 s over TCP port 6668 and keeps 1 socket per unit open between polls. From v1.1.0, a unit that fails consecutive polls waits longer before the next attempt, up to `TUYA_BACKOFF_MAX_SECONDS` (600 s); a success resets the wait. The gauge `smartlife_ac_poll_backoff_seconds` carries the wait.
+The exporter reads the device list from the `smartlife-devices` ConfigMap and the keys from the `smartlife-keys` Secret. It joins both by device id. A background thread polls each unit every 30 s over TCP port 6668 and keeps 1 socket per unit open between polls. From v1.1.1, a unit that fails consecutive polls waits longer before the next attempt, up to `TUYA_BACKOFF_MAX_SECONDS` (600 s); a success resets the wait. The gauge `smartlife_ac_poll_backoff_seconds` carries the wait.
 
 A Tuya unit accepts 1 local TCP connection at a time. The OS Home phone app takes that socket while it is open on the LAN. The exporter then reports `smartlife_ac_scrape_success` 0 for that unit and reconnects on a later poll. Short app sessions do not fire an alert: the 1-hour gate absorbs them.
 
@@ -79,7 +79,7 @@ Check 3 things before the power cycle, so the runbook stays honest:
 
 Then power the unit off at the wall for 30 seconds and back on. The first poll after it succeeds, and the alert clears itself. An exporter restart, a re-pair or a Secret change help nothing: the wedge sits in the unit.
 
-From exporter v1.1.0, the exporter backs off after consecutive failures and gives the module quiet time, so it can recover on its own. The gauge `smartlife_ac_poll_backoff_seconds` shows the current wait.
+From exporter v1.1.1, the exporter backs off after consecutive failures and gives the module quiet time, so it can recover on its own. The gauge `smartlife_ac_poll_backoff_seconds` shows the current wait.
 
 ## Health checks
 
