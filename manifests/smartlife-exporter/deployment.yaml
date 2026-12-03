@@ -33,12 +33,14 @@ spec:
       automountServiceAccountToken: false
       containers:
         - name: smartlife-exporter
-          # Source + CI: github.com/Yornik/smartlife-exporter
-          # (PR 1 and PR 4, releases v1.0.0 and v1.0.1). House rule for
-          # own exporters: pin by tag, no digest. v1.0.1 ships the same
-          # exporter code as v1.0.0; it changes only the repository
-          # dashboard and the README.
-          image: ghcr.io/yornik/smartlife-exporter:v1.0.1
+          # Source + CI: github.com/Yornik/smartlife-exporter. House rule
+          # for own exporters: pin by tag, no digest. v1.0.1 changed only
+          # the repository dashboard and the README. v1.1.0 (exporter
+          # PR 6) backs off the poll after consecutive failures: a wedged
+          # Tuya 3.4 module accepts TCP but closes every new local
+          # session, and the 30 s retry loop kept it wedged. See
+          # docs/incidents/2026-12-03-slaapkamer-tuya-session-wedge.md.
+          image: ghcr.io/yornik/smartlife-exporter:v1.1.0
           imagePullPolicy: IfNotPresent
           env:
             - name: TUYA_DEVICES_JSON
