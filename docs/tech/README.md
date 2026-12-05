@@ -262,6 +262,7 @@ manifests/      per-app manifests and Kustomize overlays
 | `go-practice` | `go-practice`, `go-practice-runner` | web IDE for the Go practice course (`vesper-labs.org`; `go-learn.party` redirects there) + a sandboxed runner for learner code in its own namespace — see [runbook](../runbooks/go-practice.md) |
 | `matrix` | `matrix` | Tuwunel homeserver + Heisenbridge IRC bridge on `finfra.party` (its own zone, DNSSEC-signed); RocksDB on the ssd iSCSI class, media in the Hetzner `tuwunel-media` bucket, nightly online backup — see [matrix.md](matrix.md) and [runbook](../runbooks/tuwunel.md) |
 | `foundry` | `foundry` | Foundry VTT virtual tabletop (`cavecafe.party`, its own zone); felddy image installs the licensed distribution, worlds in LevelDB on the ssd iSCSI class, assets from the Hetzner `yornik-foundry-assets` bucket, nightly tarball backup to `yornik-foundry-backups` — see [runbook](../runbooks/foundryvtt.md) |
+| `livekit` | `livekit` | MatrixRTC token service `lk-jwt-service` and the host `rtc.finfra.party`; the SFU itself runs on the jump host `jump-eu-central` under Ansible, signalling reaches it through a Tailscale egress Service. See [matrix.md](matrix.md) and [runbook](../runbooks/livekit.md) |
 | `vaultwarden` | `vaultwarden` | password manager (`passwords.yornik.eu`); admin panel on the tailnet only |
 | `vikunja` | `vikunja` | task management (`todo.yornik.eu`) |
 | `asf` | `asf` | ArchiSteamFarm; IPC interface on the tailnet only |

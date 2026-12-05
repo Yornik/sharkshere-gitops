@@ -25,6 +25,7 @@ resources:
   - cronjob-dane-updater-vesper.yaml
   - cronjob-dane-updater-finfra.yaml
   - cronjob-dane-updater-media.yaml
+  - cronjob-dane-updater-rtc.yaml
   - cronjob-dane-updater-secure-share.yaml
   - cronjob-dane-updater-cavecafe.yaml
   - cronjob-mail-sender-vesper.yaml

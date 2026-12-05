@@ -251,6 +251,26 @@ spec:
       port: 80
       targetPort: 80
 ---
+# rtc.finfra.party, the MatrixRTC host (lk-jwt-service and the signalling
+# path of the SFU, manifests/livekit/). Direct A/AAAA like the apex and
+# media: a DANE TLSA record sits on _443._tcp.rtc.finfra.party, and a CNAME
+# would send a validator to the target's records instead.
+apiVersion: v1
+kind: Service
+metadata:
+  name: dns-rtc-finfra-party
+  namespace: external-dns
+  annotations:
+    external-dns.kubernetes.io/hostname: rtc.finfra.party
+    external-dns.kubernetes.io/target: 78.47.240.158,77.42.94.152,2a01:4f8:1c19:60c2::1,2a01:4f9:c014:e6de::1
+    external-dns.kubernetes.io/ttl: "3600"
+spec:
+  type: ClusterIP
+  ports:
+    - name: dummy
+      port: 80
+      targetPort: 80
+---
 # cavecafe.party, the Foundry VTT zone: the apex IS the game host. The
 # same 4 jump-host addresses as the other single-app zones, for the same
 # reason as finfra.party: a CNAME at an apex is invalid and collides

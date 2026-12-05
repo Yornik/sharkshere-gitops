@@ -27,5 +27,12 @@ spec:
       selfHeal: true
     syncOptions:
       - CreateNamespace=true
+      {{- if $app.ignoreDifferences }}
+      - RespectIgnoreDifferences=true
+      {{- end }}
+  {{- with $app.ignoreDifferences }}
+  ignoreDifferences:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
 {{- end }}
 {{- end }}

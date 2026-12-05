@@ -10,6 +10,7 @@ This file describes the Matrix deployment of the cluster. It covers the homeserv
 | [`../runbooks/tuwunel.md`](../runbooks/tuwunel.md) | You deploy, register a user, check, restore or repair the stack. |
 | [`database.md`](database.md) | You need where the shared Hetzner S3 credentials come from. |
 | [`monitoring.md`](monitoring.md) | You touch Prometheus, Grafana or alerts. |
+| [`../runbooks/livekit.md`](../runbooks/livekit.md) | You deploy, check or rotate the keys of the call service. |
 
 ## At a glance
 
@@ -124,6 +125,17 @@ The database backs up nightly, online, through the engine that owns it.
 - Restore: stop the server, start it once with `--restore-backup`, and it replaces the database from the newest generation before opening it. The steps are in the runbook.
 - Media needs no backup step: it lives in the S3 bucket, outside the cluster.
 - The nightly ZFS snapshot of the NAS `ssd_pool` covers both volumes as a second, crash-consistent layer.
+
+## Calls (MatrixRTC)
+
+Calls use LiveKit. The SFU runs on the jump host `jump-eu-central` under Ansible, not in the cluster. The edge forwards TCP only, so an SFU in the cluster has no public UDP path and would advertise the home IP address. The runbook: [`../runbooks/livekit.md`](../runbooks/livekit.md).
+
+- The token service `lk-jwt-service` runs in the namespace `livekit`. Clients reach it on `rtc.finfra.party`.
+- Tuwunel publishes the service URL with `TUWUNEL_WELL_KNOWN__LIVEKIT_URL`. Element X and Element Web read it from `/_matrix/client/v1/rtc/transports`, not from the well-known file.
+- The signalling WebSocket goes `rtc.finfra.party/rtc`, through Traefik and a Tailscale egress Service, to port 7880 of the SFU on the tailnet.
+- The media goes straight to the jump host: UDP 7882 and TCP 7881. It never crosses the home uplink.
+- The SFU advertises 1 IPv4 address. There is no failover to the second jump host.
+- The key pair is in 2 SOPS files: `manifests/livekit/livekit-app.enc.yaml` and the Ansible `secrets.sops.yml`.
 
 ## Monitoring
 
