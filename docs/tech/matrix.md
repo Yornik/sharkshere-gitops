@@ -132,7 +132,7 @@ Calls use LiveKit. The SFU runs on the jump host `jump-eu-central` under Ansible
 
 - The token service `lk-jwt-service` runs in the namespace `livekit`. Clients reach it on `rtc.finfra.party`.
 - Tuwunel publishes the service URL with `TUWUNEL_WELL_KNOWN__LIVEKIT_URL`. Element X and Element Web read it from `/_matrix/client/v1/rtc/transports`, not from the well-known file.
-- The signalling WebSocket goes `rtc.finfra.party/rtc`, through Traefik and a Tailscale egress Service, to port 7880 of the SFU on the tailnet.
+- The signalling WebSocket (`/rtc`) and the admin API (`/twirp/`, which `lk-jwt-service` uses to create the room) go to `rtc.finfra.party`, through Traefik and a Tailscale egress Service, to port 7880 of the SFU on the tailnet.
 - The media goes straight to the jump host: UDP 7882 and TCP 7881. It never crosses the home uplink.
 - The SFU advertises 1 IPv4 address. There is no failover to the second jump host.
 - The key pair is in 2 SOPS files: `manifests/livekit/livekit-app.enc.yaml` and the Ansible `secrets.sops.yml`.
