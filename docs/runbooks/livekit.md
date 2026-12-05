@@ -10,7 +10,7 @@ This runbook covers calls for the Matrix homeserver `finfra.party`: the LiveKit 
 | Signalling port | TCP 7880 on the tailnet address of the jump host only. |
 | Media | UDP 7882 and TCP 7881 on the public address of the jump host. Clients connect there directly. |
 | Token service | `deploy/lk-jwt-service`, port 8080, namespace `livekit`. |
-| Public host | `https://rtc.finfra.party`. `/rtc` goes to the SFU. The token paths go to `lk-jwt-service`. |
+| Public host | `https://rtc.finfra.party`. `/rtc` and `/twirp/` go to the SFU. The token paths go to `lk-jwt-service`. |
 | Egress Service | `svc/livekit-sfu`. The Tailscale operator makes `spec.externalName` point to its proxy. |
 | Shared key | Secret `livekit-app` here and `livekit_api_key` / `livekit_api_secret` in Ansible. |
 
@@ -156,6 +156,8 @@ The key pair exists in 2 places. Rotate both in 1 session.
 Expected result: a new call connects. A call in progress drops.
 
 ## Known limits
+
+- `lk-jwt-service` creates the room through the admin API at `https://rtc.finfra.party/twirp/`. If the route is missing, `/sfu/get` answers 500 and the call stays on "Connecting". The log of `lk-jwt-service` shows `CreateLiveKitRoom: ... twirp error (status 404)`.
 
 - The SFU does not call `/sfu_webhook` of `lk-jwt-service`. That endpoint only matters in the application-service mode of the 0.11 series. The route is not public.
 - `lk-jwt-service` checks the OpenID token over the federation API. The lookup of `finfra.party` leaves the cluster and returns through the edge. It works, and the traffic is small.

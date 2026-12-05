@@ -5,13 +5,16 @@
 #                   lk-jwt-service, in this namespace. The client finds the
 #                   base URL through the livekit_service_url that Tuwunel
 #                   publishes (TUWUNEL_WELL_KNOWN__LIVEKIT_URL).
-#   /rtc            the signalling WebSocket of the SFU on the jump host,
-#                   through the egress Service livekit-sfu.
+#   /rtc, /twirp   the signalling WebSocket and the admin API of the SFU on
+#                   the jump host, through the egress Service livekit-sfu.
 #
-# Nothing else reaches the SFU. Its admin API (/twirp) is not routed: the
-# API needs a signed token, but a closed route is cheaper than a token check.
-# /sfu_webhook of lk-jwt-service is not routed either; the SFU is not set up
-# to call it (see docs/runbooks/livekit.md).
+# /twirp is the admin API of the SFU. lk-jwt-service calls it on the public
+# LIVEKIT_URL to create the room before it hands out a token, so the path
+# must reach the SFU: without it /sfu/get answers 500 and a call stays on
+# "Connecting" (found on 2026-12-05). Every call needs a token signed with
+# the API secret, so the path gives nothing to an anonymous caller. Nothing
+# else reaches the SFU. /sfu_webhook of lk-jwt-service is not routed; the
+# SFU is not set up to call it (see docs/runbooks/livekit.md).
 #
 # No fail2ban and no rate-limit. Every call start makes a handful of 4xx
 # answers legitimately (a token request before the OpenID token is ready, a
@@ -50,7 +53,7 @@ spec:
       services:
         - name: lk-jwt-service
           port: 8080
-    - match: Host(`rtc.finfra.party`) && PathPrefix(`/rtc`)
+    - match: Host(`rtc.finfra.party`) && (PathPrefix(`/rtc`) || PathPrefix(`/twirp/`))
       kind: Rule
       middlewares:
         - name: security-headers
