@@ -135,6 +135,25 @@ spec:
             - name: TUWUNEL_WELL_KNOWN__SERVER
               value: "finfra.party:443"
 
+            # MatrixRTC (Element Call): the URL of lk-jwt-service, which
+            # manifests/livekit/ runs behind rtc.finfra.party. Tuwunel
+            # advertises it as a `livekit` transport on
+            # /_matrix/client/v1/rtc/transports and in the well-known client
+            # file. Element X and Element Web read the endpoint first and the
+            # well-known file only as a fallback.
+            #
+            # Write the full https:// URL. v2.1.0 accepts a host without a
+            # scheme, and a web client then asks the wrong host for the
+            # token and sends it the OpenID token (upstream issue 689).
+            #
+            # Clients cache the transport list for 1 day. A call can fail
+            # until the user signs in again or restarts the app.
+            #
+            # Merge this only after the SFU answers on rtc.finfra.party. See
+            # docs/runbooks/livekit.md.
+            - name: TUWUNEL_WELL_KNOWN__LIVEKIT_URL
+              value: "https://rtc.finfra.party"
+
             # Media lives in Hetzner Object Storage, not on the volume above.
             # Only the S3 provider is listed, so no upload touches the iSCSI
             # volume and the RocksDB directory stays small. The credentials
@@ -239,10 +258,14 @@ spec:
             #                                4 cores of an N150 and stays far
             #                                below the node podPidsLimit of
             #                                4096 (see docs/tech/README.md).
-            #   TUWUNEL_TURN_*               no TURN server exists; voice
-            #                                and video calls will not
-            #                                connect across NATs until one
-            #                                is added.
+            #   TUWUNEL_TURN_*               no TURN server exists. Calls
+            #                                in Element X and Element
+            #                                Web use the LiveKit SFU above.
+            #                                Only a legacy 1:1 call in an
+            #                                old client needs a homeserver
+            #                                TURN server; ICE-TCP on the
+            #                                SFU covers clients without
+            #                                UDP.
             #   TUWUNEL_FEDERATION__ENABLE   federation stays on (the
             #                                default). It leaves over the
             #                                same 443 via the well-known
