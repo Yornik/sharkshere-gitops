@@ -22,6 +22,7 @@ This file describes how the cluster is monitored. It covers metrics, logs, dashb
 | [`Yornik/shelly-bridge`](https://github.com/Yornik/shelly-bridge) | You change the Shelly exporter or its dashboard. |
 | [`Yornik/Shelly-control`](https://github.com/Yornik/Shelly-control) | You change the service that switches the boiler, or its dashboard. |
 | [`Yornik/tibber-exporter`](https://github.com/Yornik/tibber-exporter) | You change the Tibber exporter. |
+| [`Yornik/hermes-ansible`](https://github.com/Yornik/hermes-ansible) | You change the box that probes the public sites from outside. |
 
 ## At a glance
 
@@ -425,6 +426,24 @@ NOTE: `CNPGClusterInstanceNotReady` and `CNPGReplicaNotStreaming` assume 3 insta
 
 CAUTION: Alertmanager has no login. A tailnet device can silence every alert. See [`../runbooks/tailnet-only-admin-uis.md`](../runbooks/tailnet-only-admin-uis.md).
 
+## External monitoring
+
+A box outside the cluster watches the public sites. The box is the Hermes host at netcup. The cluster infrastructure runs at a different provider. The roles in [`Yornik/hermes-ansible`](https://github.com/Yornik/hermes-ansible) install the prober.
+
+| Item | Value |
+|---|---|
+| Vantage point | The netcup Hermes host, tailnet name `hermes`, address 62.83.174.247. |
+| Prober | Uptime Kuma 2.5.13 in one Docker container. One systemd unit runs it. |
+| Access | `http://hermes:3001` on the tailnet only. Plain HTTP inside WireGuard. The public internet cannot reach it. |
+| Monitors | One HTTPS monitor per public domain. The prober checks the response code and the certificate expiry. |
+| Monitor list | A systemd timer on the box reads the live IngressRoutes and the external-dns Services with `kubectl`. It then adds or removes the monitors that carry its tag. Monitors made by hand stay untouched. |
+| Cluster read | The timer uses the kube context `sharkshere-persistent`. The Omni-login context expires. |
+| Metrics | Kuma 2.x exposes `/metrics` behind the login. A scrape job in this repository can show `monitor_status` and `monitor_response_time` in Grafana. The scrape needs a route from Prometheus to the tailnet address. |
+
+Status on 2026-12-05: the roles are green in hermes-ansible PR #12. One playbook run deploys them. The reconciler then seeds the monitors on its first run.
+
+The prober closes the public-domain half of gap G18. The host cron `cluster-health.py` stays: it reads cluster state, and Kuma reads the public sites. For gap G19, the cron remains the second channel. It pages Discord from outside the cluster. Kuma can page Discord too. Wire its notification once the box runs.
+
 ## Coverage
 
 ```mermaid
@@ -491,7 +510,7 @@ NOTE: Gap G1 is closed, because the 12 Postgres alerts are live. Gap G4 is close
 | G14 | Low | The CloudNativePG dashboard is downloaded without any check. | The Grafana init container runs `curl -skf`, and `-k` turns off TLS certificate checks. The chart does not read the `sha256` key in `apps/values.yaml`. The value `292cdeb3…` is not the hash of the file at the pinned commit, which is `89290731…`. | Provision the dashboard from a ConfigMap in git, as the 5 other dashboards. Or remove the unused `sha256` line, so that it does not suggest a check. |
 | G15 | Low | The `tolerations` value for Alloy is ignored. | In `apps/values.yaml` the key sits beside `controller`. The `alloy` chart reads only `controller.tolerations`, and the render has no toleration. All 4 nodes accept pods today, so there is no effect now. | Move `tolerations` under `controller`. A tainted node then keeps a log shipper. |
 | G16 | Low | 2 Alloy stages do nothing: the Traefik probe drop and the `warning` to `warn` replace. | The Traefik expression looks for the field `UserAgent`, and Traefik drops request headers by default. The expression `^warning$` of `stage.replace` has no capture group, and the stage replaces only capture groups. | Match the field that Traefik writes, or remove the stage. Change the expression to `^(warning)$`. The label `level` then reads `warn` instead of `warning` for every app, so check the queries that use `level="warning"` first. The drops of ArgoCD and democratic-csi list both values, so they do not change. |
-| G18 | High | No check outside the cluster watches the cluster or the public sites. Every monitor, rule and probe runs inside the blast radius of the failures it watches. The fail2ban outage of 2026-12-02 proved it: 8 public hosts answered 404 for about 45 hours, while every Application stayed `Healthy` and no alert fired. | Prometheus, its rules and Alertmanager run in `monitoring` inside the cluster. The only outside check is the host cron [`scripts/cluster-health.py`](../../scripts/cluster-health.py), which reads cluster state only: pods, ArgoCD, PVCs, CNPG and the Alertmanager feed. It does not see the public domains. See [the incident write-up](../incidents/2026-12-02-traefik-fail2ban-plugin-yaegi.md). | Add one `GET` of each public domain to the cron output, with the existing 60-minute gate. G8 is the in-cluster version of the same gap: a blackbox exporter with `Probe` objects. |
+| G18 | High | No check outside the cluster watches the cluster or the public sites. Every monitor, rule and probe runs inside the blast radius of the failures it watches. The fail2ban outage of 2026-12-02 proved it: 8 public hosts answered 404 for about 45 hours, while every Application stayed `Healthy` and no alert fired. | Prometheus, its rules and Alertmanager run in `monitoring` inside the cluster. The only outside check is the host cron [`scripts/cluster-health.py`](../../scripts/cluster-health.py), which reads cluster state only: pods, ArgoCD, PVCs, CNPG and the Alertmanager feed. It does not see the public domains. See [the incident write-up](../incidents/2026-12-02-traefik-fail2ban-plugin-yaegi.md). | Add one `GET` of each public domain to the cron output, with the existing 60-minute gate. G8 is the in-cluster version of the same gap: a blackbox exporter with `Probe` objects. The [external prober](#external-monitoring) implements this from outside the cluster. The in-cluster probes of G8 stay a separate item. |
 | G19 | High | Alerting ends inside the cluster. Alertmanager has one receiver type, e-mail through Resend, and the cluster sends it. A failure of the cluster, its egress or the monitoring stack silences every alert, including `Watchdog`. | The running Alertmanager sends `Watchdog` to the receiver `null`, and e-mail is its only receiver type (2026-10-23). The cluster e-mail leaves through the cluster egress to Resend. The incident of 2026-12-02 raised no alert of any type. | Send `Watchdog` to an external heartbeat service, as G3 suggests. Keep the host cron as the second channel: it pages Discord from outside the cluster, and G18 widens its scope to the public domains. |
 
 ## Procedures
