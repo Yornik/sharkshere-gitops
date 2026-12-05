@@ -969,6 +969,10 @@ apps:
           kubernetesCRD:
             enabled: true
             allowCrossNamespace: true
+            # The livekit IngressRoute routes /rtc to an ExternalName Service
+            # (the Tailscale egress for the SFU on the jump host). Traefik
+            # ignores an ExternalName Service without this switch.
+            allowExternalNameServices: true
           kubernetesIngress:
             enabled: true
           file:
@@ -1064,6 +1068,25 @@ apps:
   foundry:
     namespace: foundry
     path: manifests/foundry
+
+  # MatrixRTC for the Matrix homeserver (Element Call): lk-jwt-service, the
+  # token service, and the public host rtc.finfra.party. The SFU itself runs
+  # on the jump host jump-eu-central under Ansible (role livekit in
+  # sharkshere-ansible), because the edge forwards no public UDP. Only its
+  # signalling port comes back here, through a Tailscale egress Service.
+  # First deploy, shared key, restore: docs/runbooks/livekit.md.
+  livekit:
+    namespace: livekit
+    path: manifests/livekit
+    # The Tailscale operator writes the proxy address into the
+    # spec.externalName of this Service. Without the ignore, ArgoCD and the
+    # operator overwrite each other.
+    ignoreDifferences:
+      - group: ""
+        kind: Service
+        name: livekit-sfu
+        jsonPointers:
+          - /spec/externalName
 
   # Thins old backups in object storage by age: the GitLab tarballs and Omni's
   # etcd snapshots, neither of which anything else ever deletes. Live: it

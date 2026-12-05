@@ -1,0 +1,60 @@
+# rtc.finfra.party is the MatrixRTC entry point of the homeserver. One host,
+# two kinds of path, as in the Element reference deployment:
+#
+#   /sfu/get, /get_token, /delegate_delayed_leave, /healthz
+#                   lk-jwt-service, in this namespace. The client finds the
+#                   base URL through the livekit_service_url that Tuwunel
+#                   publishes (TUWUNEL_WELL_KNOWN__LIVEKIT_URL).
+#   /rtc            the signalling WebSocket of the SFU on the jump host,
+#                   through the egress Service livekit-sfu.
+#
+# Nothing else reaches the SFU. Its admin API (/twirp) is not routed: the
+# API needs a signed token, but a closed route is cheaper than a token check.
+# /sfu_webhook of lk-jwt-service is not routed either; the SFU is not set up
+# to call it (see docs/runbooks/livekit.md).
+#
+# No fail2ban and no rate-limit. Every call start makes a handful of 4xx
+# answers legitimately (a token request before the OpenID token is ready, a
+# signalling reconnect), and one NAT address serves the whole household.
+# lk-jwt-service checks the OpenID token itself, and the signalling socket
+# needs a LiveKit token, so a request without credentials goes nowhere.
+#
+# The media never passes here: ICE runs straight to the jump host on UDP
+# 7882 and TCP 7881.
+#
+# Order per REVIEW.md B8: security-headers first.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: livekit
+  namespace: livekit
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: >-
+        Host(`rtc.finfra.party`)
+        && (PathPrefix(`/sfu/get`)
+        || PathPrefix(`/get_token`)
+        || PathPrefix(`/delegate_delayed_leave`)
+        || PathPrefix(`/healthz`))
+      kind: Rule
+      middlewares:
+        - name: security-headers
+          namespace: traefik
+      services:
+        - name: lk-jwt-service
+          port: 8080
+    - match: Host(`rtc.finfra.party`) && PathPrefix(`/rtc`)
+      kind: Rule
+      middlewares:
+        - name: security-headers
+          namespace: traefik
+      services:
+        - name: livekit-sfu
+          port: 7880
+  tls:
+    # The Let's Encrypt HTTP-01 resolver every other public host here uses.
+    # The certificate must cover exactly this host, because the DANE TLSA
+    # record of the dane-updater-rtc CronJob pins its public key.
+    certResolver: letsencrypt

@@ -1,0 +1,83 @@
+# lk-jwt-service: the token service of MatrixRTC (Element Call). A client
+# that wants a call asks it for a LiveKit token. It checks the Matrix OpenID
+# token of the client against the homeserver, then signs a LiveKit token
+# with the shared key and secret.
+#
+# Version 0.10.0 runs standalone and refuses to start without
+# LIVEKIT_FULL_ACCESS_HOMESERVERS. The unreleased 0.11.0 on main describes a
+# different mode (application service only), so do not follow the README of
+# main for this image. Renovate tracks the tag; do not use `latest`.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: lk-jwt-service
+  namespace: livekit
+  labels:
+    app.kubernetes.io/name: lk-jwt-service
+    app.kubernetes.io/instance: livekit
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: lk-jwt-service
+      app.kubernetes.io/instance: livekit
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: lk-jwt-service
+        app.kubernetes.io/instance: livekit
+    spec:
+      containers:
+        - name: lk-jwt-service
+          image: ghcr.io/element-hq/lk-jwt-service:0.10.0
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          env:
+            # The address the CLIENT receives as the SFU to connect to, so it
+            # must be the public name, not an in-cluster one. The IngressRoute
+            # routes /rtc on this host to the SFU on the jump host.
+            - name: LIVEKIT_URL
+              value: wss://rtc.finfra.party
+            # Only users of this homeserver get a token. The default of the
+            # service is none, and `*` would serve any homeserver that
+            # presents a valid OpenID token.
+            - name: LIVEKIT_FULL_ACCESS_HOMESERVERS
+              value: finfra.party
+            - name: LIVEKIT_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: livekit-app
+                  key: LIVEKIT_KEY
+            - name: LIVEKIT_SECRET
+              valueFrom:
+                secretKeyRef:
+                  name: livekit-app
+                  key: LIVEKIT_SECRET
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 20
+            failureThreshold: 3
+          securityContext:
+            capabilities:
+              drop:
+                - ALL
+            readOnlyRootFilesystem: true
+            runAsNonRoot: true
+            runAsUser: 65532
+            allowPrivilegeEscalation: false
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 128Mi

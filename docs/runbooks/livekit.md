@@ -1,0 +1,118 @@
+# LiveKit (MatrixRTC) runbook
+
+This runbook covers calls for the Matrix homeserver `finfra.party`: the LiveKit SFU on the jump host `jump-eu-central` and the token service `lk-jwt-service` in the namespace `livekit`. The homeserver: [`../tech/matrix.md`](../tech/matrix.md).
+
+## What runs where
+
+| Part | Where |
+|---|---|
+| SFU (LiveKit server) | systemd unit `livekit` on `jump-eu-central`. Ansible role `livekit` in `sharkshere-ansible`. |
+| Signalling port | TCP 7880 on the tailnet address of the jump host only. |
+| Media | UDP 7882 and TCP 7881 on the public address of the jump host. Clients connect there directly. |
+| Token service | `deploy/lk-jwt-service`, port 8080, namespace `livekit`. |
+| Public host | `https://rtc.finfra.party`. `/rtc` goes to the SFU. The token paths go to `lk-jwt-service`. |
+| Egress Service | `svc/livekit-sfu`. The Tailscale operator makes `spec.externalName` point to its proxy. |
+| Shared key | Secret `livekit-app` here and `livekit_api_key` / `livekit_api_secret` in Ansible. |
+
+## Why the SFU is on the jump host
+
+The edge forwards TCP only and the Hetzner firewall opens no public UDP. An SFU in the cluster would put 3 layers of NAT between the client and the media, and it would advertise the home IP address. On the jump host, the public address is on the interface. The media never crosses the home uplink.
+
+NOTE: `rtc.node_ip` takes 1 IPv4 address. Media uses `jump-eu-central` only. There is no failover to `jump-eu-north`.
+
+## First deploy
+
+Do the steps in this order. Each step has a check.
+
+1. Apply the firewall rules in `jumpingsharks` (UDP 7882, TCP 7881). Merge and apply the Ansible role from `sharkshere-ansible`. Use the same key and secret as this repository.
+
+2. Check the SFU:
+
+   ```sh
+   ssh ansible@78.47.240.158 'systemctl is-active livekit; ss -lntu | grep -E "7880|7881|7882"'
+   ```
+
+   Expected result: `active`, and 3 listeners.
+
+3. Merge the pull request for this directory. ArgoCD creates the namespace `livekit`.
+
+4. Check the pods and the egress proxy:
+
+   ```sh
+   kubectl -n livekit get pods,svc
+   kubectl -n tailscale get pods | grep livekit
+   ```
+
+   Expected result: `lk-jwt-service` ready, and 1 egress proxy pod for `livekit-sfu`.
+
+5. Check the token service through the edge:
+
+   ```sh
+   curl -s -o /dev/null -w '%{http_code}\n' https://rtc.finfra.party/healthz
+   ```
+
+   Expected result: `200`. If the answer is a certificate error, wait for ACME. Restart Traefik if the DNS name resolved after the route was created.
+
+6. Check the signalling path:
+
+   ```sh
+   curl -s -o /dev/null -w '%{http_code}\n' https://rtc.finfra.party/rtc
+   ```
+
+   Expected result: `401` or `400` from the SFU. A `502` means the tailnet policy blocks `tag:k8s` from `tag:jump-host` on port 7880.
+
+7. Switch the homeserver on. Add this variable to `manifests/matrix/deployment-tuwunel.yaml` in a separate pull request:
+
+   ```yaml
+   - name: TUWUNEL_WELL_KNOWN__LIVEKIT_URL
+     value: "https://rtc.finfra.party"
+   ```
+
+   WARNING: Write the full `https://` URL. Tuwunel v2.1.0 accepts a host without a scheme. Web clients then send the OpenID token to the wrong host.
+
+   CAUTION: The Deployment uses `Recreate`. Matrix is down for the restart of the pod.
+
+8. Check the transports with an access token of a user:
+
+   ```sh
+   curl -s -H "Authorization: Bearer $TOKEN" https://finfra.party/_matrix/client/v1/rtc/transports
+   ```
+
+   Expected result: an entry of type `livekit` with `livekit_service_url` `https://rtc.finfra.party`.
+
+9. Start a call between 2 accounts. Use 1 account on a mobile network.
+
+NOTE: Clients cache the transport list for 1 day. Sign out and in, or restart the app, before you decide that the call does not work.
+
+## Rotate the key
+
+The key pair exists in 2 places. Rotate both in 1 session.
+
+1. Generate a new pair on a machine with the repository:
+
+   ```sh
+   KEY="API$(openssl rand -hex 6)"; SECRET="$(openssl rand -base64 48 | tr -d '/+=\n' | cut -c1-43)"
+   ```
+
+2. Put the pair in the SOPS file of this repository:
+
+   ```sh
+   sops manifests/livekit/livekit-app.enc.yaml
+   ```
+
+3. Put the same pair in `sharkshere-ansible/inventory/group_vars/jump_hosts/secrets.sops.yml` and run the playbook for `jump-eu-central`.
+
+4. Restart the token service after ArgoCD syncs the Secret:
+
+   ```sh
+   kubectl -n livekit rollout restart deploy/lk-jwt-service
+   ```
+
+Expected result: a new call connects. A call in progress drops.
+
+## Known limits
+
+- The SFU does not call `/sfu_webhook` of `lk-jwt-service`. That endpoint only matters in the application-service mode of the 0.11 series. The route is not public.
+- `lk-jwt-service` checks the OpenID token over the federation API. The lookup of `finfra.party` leaves the cluster and returns through the edge. It works, and the traffic is small.
+- Version 0.10.0 of `lk-jwt-service` is the last standalone release. Read its README at the tag before you bump it.
+- Embedded TURN is off. A client that cannot use UDP connects over ICE-TCP on port 7881.

@@ -1,0 +1,21 @@
+# Port 80 redirect, same as every other public host in the repo. The
+# websecure routes in ingressroute.yaml hold all MatrixRTC traffic.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: livekit-web
+  namespace: livekit
+spec:
+  entryPoints:
+    - web
+  routes:
+    - match: Host(`rtc.finfra.party`)
+      kind: Rule
+      middlewares:
+        - name: redirect-https
+          namespace: livekit
+      services:
+        # An IngressRoute needs a service on each route. The redirect answers
+        # every request, so no request reaches it.
+        - name: lk-jwt-service
+          port: 8080
