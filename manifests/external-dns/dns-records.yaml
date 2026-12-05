@@ -271,6 +271,27 @@ spec:
       port: 80
       targetPort: 80
 ---
+# hermes.finfra.party, the Hermes agent host: a netcup VPS outside the
+# cluster edge, so this block takes direct A and AAAA records, not the
+# jump-host list the zone edge uses. No DANE TLSA record: the cluster
+# TLSA tools cannot see this host. The IPv6 address comes from the VPS
+# install; verify it answers after the first login.
+apiVersion: v1
+kind: Service
+metadata:
+  name: dns-hermes-finfra-party
+  namespace: external-dns
+  annotations:
+    external-dns.kubernetes.io/hostname: hermes.finfra.party
+    external-dns.kubernetes.io/target: 62.83.174.247,2a03:4000:24:1b84::1
+    external-dns.kubernetes.io/ttl: "3600"
+spec:
+  type: ClusterIP
+  ports:
+    - name: dummy
+      port: 80
+      targetPort: 80
+---
 # cavecafe.party, the Foundry VTT zone: the apex IS the game host. The
 # same 4 jump-host addresses as the other single-app zones, for the same
 # reason as finfra.party: a CNAME at an apex is invalid and collides
