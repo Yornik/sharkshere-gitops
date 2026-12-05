@@ -23,6 +23,11 @@
 # 7882 and TCP 7881.
 #
 # Order per REVIEW.md B8: security-headers first.
+#
+# A new host can come up with no certificate. Traefik asks Let's Encrypt
+# once, and does not ask again if the DNS record or the pod is not ready.
+# Delete this IngressRoute while Traefik is Ready and ArgoCD recreates it.
+# See docs/incidents/2026-12-05-traefik-acme-race-new-host.md.
 apiVersion: traefik.io/v1alpha1
 kind: IngressRoute
 metadata:
