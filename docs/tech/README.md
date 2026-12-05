@@ -2,7 +2,7 @@
 
 > Moved from the repository root. The root `README.md` is the short operator-facing version; this file keeps the full narrative, diagrams and inventories. Incident write-ups live in [`../incidents/`](../incidents/README.md).
 
-GitOps control plane for the sharkshere homelab platform — a 4-node Talos Kubernetes cluster reconciling 64 ArgoCD Applications that serve 19 public HTTPS domains end-to-end, including self-hosted **GitLab CE** (with container registry on `registry.git.yornik.eu` and git-over-SSH on `:2222`), **OpenProject**, **Vaultwarden**, **Jellyfin**, a Fediverse instance and a **Matrix** homeserver on its own zone.
+GitOps control plane for the sharkshere homelab platform — a 4-node Talos Kubernetes cluster reconciling 65 ArgoCD Applications that serve 19 public HTTPS domains end-to-end, including self-hosted **GitLab CE** (with container registry on `registry.git.yornik.eu` and git-over-SSH on `:2222`), **OpenProject**, **Vaultwarden**, **Jellyfin**, a Fediverse instance and a **Matrix** homeserver on its own zone.
 
 Traffic enters via two Hetzner edge nodes (HAProxy L4 TCP with PROXY v2 preserving real client IPs), tunnels through a Tailscale mesh, and terminates TLS at in-cluster Traefik via ACME (Let's Encrypt HTTP-01).
 
@@ -24,11 +24,11 @@ This repo is one of three:
 | CNI | Flannel (`ghcr.io/siderolabs/flannel`), the Talos default. It does not enforce NetworkPolicy, so the NetworkPolicy objects in `argocd`, `openproject`, `go-practice`, `go-practice-runner` and `shelly-control` have no effect. Checked on 2026-10-17. |
 | Kubelet | `podPidsLimit: 4096` and `seccompDefault: true` on all 4 nodes. Omni manages this configuration, not this repository. The PID limit is an Omni cluster config patch on `machine.kubelet.extraConfig`, applied on 2026-10-21. Talos v1.14 marks `machine.kubelet` deprecated, but this cluster's config uses it: a `KubeletConfig` document next to it fails with "kubelet config is already set in v1alpha1 config". |
 | Memory | 128 GiB cluster total |
-| Workloads | 64 ArgoCD Applications, 19 public HTTPS domains, 12 tailnet-only web interfaces, 1 tailnet-only SMB service |
+| Workloads | 65 ArgoCD Applications, 20 public HTTPS domains, 12 tailnet-only web interfaces, 1 tailnet-only SMB service |
 | Postgres | 4 CloudNativePG Clusters (shared / OpenProject / GitLab / soiree), 3-instance HA each. See [`database.md`](database.md). |
 | Matrix | Tuwunel homeserver + Heisenbridge IRC bridge on `finfra.party`, media in Hetzner S3. See [`matrix.md`](matrix.md). |
 | Object storage | 11 buckets in Hetzner Object Storage (WAL archive + per-app backends + Matrix media + Foundry assets and backups) |
-| Edge | 2 Hetzner jump hosts (Nuremberg + Helsinki) with HAProxy L4 + Tailscale |
+| Edge | 2 Hetzner jump hosts (Nuremberg + Helsinki) with HAProxy L4 + Tailscale. The LiveKit SFU for Matrix calls also runs on the Nuremberg host, with its own public media ports. |
 | Storage backend | TrueNAS SCALE (7-disk raidz1 HDD pool + 2-disk SSD mirror) over NFS + iSCSI + SMB |
 | Logs | Alloy (DaemonSet) → Loki (60-day retention, 30 GiB store) |
 | Metrics | kube-prometheus-stack + Grafana with file-provider dashboards. See [`monitoring.md`](monitoring.md). |
@@ -338,6 +338,7 @@ manifests/      per-app manifests and Kustomize overlays
 | `vesper-labs.org` | go-practice — web IDE for the Go practice course. Served from the **apex** of its own zone, with A/AAAA records straight at the jump hosts like `bokings-driessen.party`; no `www.`, because the app accepts 1 origin, its WebAuthn relying party. Sign-up is by invite only. The runner that executes learner code has no public route. Sends its mail through Resend as `hush@vesper-labs.org`. DNSSEC-signed, with a DANE TLSA record on `_443._tcp`. Moved here from `go-learn.party`; see [the runbook](../runbooks/go-practice.md#how-to-move-the-site-to-vesper-labsorg). |
 | `finfra.party` | matrix — Tuwunel homeserver answering on the **apex** of its own DNSSEC-signed zone: client API, federation (over `:443`, via the well-known file tuwunel serves itself) and discovery. User IDs are `@user:finfra.party`. Registration is token-gated; nightly online RocksDB backup. See [matrix.md](matrix.md). |
 | `media.finfra.party` | matrix — the IRC media links of Heisenbridge. A Traefik rewrite maps the public `/m/<media_id>/<checksum>/<filename>` path onto the bridge's own route; the checksum is an HMAC, so URLs cannot be enumerated. |
+| `rtc.finfra.party` | livekit - MatrixRTC (Element Call) for the Matrix homeserver. `/sfu/get` and the other token paths go to `lk-jwt-service`; `/rtc` goes to the SFU on the jump host `jump-eu-central` through a Tailscale egress Service. The media does not use this host: it goes straight to the jump host on UDP 7882 and TCP 7881. See [matrix.md](matrix.md) and the [runbook](../runbooks/livekit.md). |
 | `cavecafe.party` | foundry — Foundry VTT virtual tabletop. Served from the **apex** of its own zone with A/AAAA records straight at the jump hosts; no `www.`. Worlds stay on the ssd iSCSI class; assets serve from the Hetzner bucket so they do not cross the home uplink; a nightly CronJob tars the data volume to a private bucket. See [the runbook](../runbooks/foundryvtt.md). |
 | `go-learn.party` | Redirect only, the old host of go-practice. Every path goes to the same path and query on `vesper-labs.org`: 301 for GET, 308 for every other method. Old links and the verify links in issued certificates point here, so the name keeps its A/AAAA records, its certificate and its routes on `web` and `websecure`. `/.well-known/security.txt` is served here, not redirected. It sends no mail. |
 

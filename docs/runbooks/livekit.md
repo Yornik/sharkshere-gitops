@@ -32,7 +32,17 @@ Do the steps in this order. Each step has a check.
    ssh ansible@78.47.240.158 'systemctl is-active livekit; ss -lntu | grep -E "7880|7881|7882"'
    ```
 
-   Expected result: `active`, and 3 listeners.
+   Expected result: `active`, and listeners on 7880 (tailnet address only), 7881 (TCP) and 7882 (UDP).
+
+   If the state is `activating`, read the log with `sudo journalctl -u livekit -n 20`. The error `netlinkrib: address family not supported by protocol` means the unit does not allow `AF_NETLINK`.
+
+   Read the buffer limits from `/proc`. A user without root has no `sysctl` in the path:
+
+   ```sh
+   ssh ansible@78.47.240.158 'cat /proc/sys/net/core/rmem_max /proc/sys/net/core/wmem_max'
+   ```
+
+   Expected result: `7500000` twice.
 
 3. Merge the pull request for this directory. ArgoCD creates the namespace `livekit`.
 
@@ -51,15 +61,15 @@ Do the steps in this order. Each step has a check.
    curl -s -o /dev/null -w '%{http_code}\n' https://rtc.finfra.party/healthz
    ```
 
-   Expected result: `200`. If the answer is a certificate error, wait for ACME. Restart Traefik if the DNS name resolved after the route was created.
+   Expected result: `200`. If the answer is `000` or a certificate error, read [A new host has no certificate](#a-new-host-has-no-certificate). Do not restart Traefik.
 
 6. Check the signalling path:
 
    ```sh
-   curl -s -o /dev/null -w '%{http_code}\n' https://rtc.finfra.party/rtc
+   curl -s -o /dev/null -w '%{http_code}\n' https://rtc.finfra.party/rtc/validate
    ```
 
-   Expected result: `401` or `400` from the SFU. A `502` means the tailnet policy blocks `tag:k8s` from `tag:jump-host` on port 7880.
+   Expected result: `401` from the SFU. A plain `GET /rtc` answers `404`. That is the answer of LiveKit to a request that is not a WebSocket upgrade. A `502` means the tailnet policy blocks `tag:k8s` from `tag:jump-host` on port 7880.
 
 7. Switch the homeserver on. Add this variable to `manifests/matrix/deployment-tuwunel.yaml` in a separate pull request:
 
@@ -83,6 +93,41 @@ Do the steps in this order. Each step has a check.
 9. Start a call between 2 accounts. Use 1 account on a mobile network.
 
 NOTE: Clients cache the transport list for 1 day. Sign out and in, or restart the app, before you decide that the call does not work.
+
+## A new host has no certificate
+
+Traefik requests a certificate when it sees a new router. If the request fails, Traefik does not retry it. This happens in 2 cases:
+
+- The DNS record does not exist yet. ExternalDNS runs every 5 minutes.
+- Traefik is not Ready yet. After a restart, the pod is Ready about 27 seconds after it starts, and Traefik requests the certificate about 14 seconds after it starts. Let's Encrypt then fetches the challenge from a Service with no ready endpoint. See [`../incidents/2026-12-05-traefik-acme-race-new-host.md`](../incidents/2026-12-05-traefik-acme-race-new-host.md).
+
+A restart of Traefik does not fix the second case. Make Traefik see a new router while it is Ready:
+
+1. Check that DNS resolves:
+
+   ```sh
+   dig +short @1.1.1.1 rtc.finfra.party A
+   ```
+
+2. Check that Traefik is Ready:
+
+   ```sh
+   kubectl --context yornik-sharkshere -n traefik get pods
+   ```
+
+3. Delete the IngressRoute. ArgoCD creates it again from git within seconds:
+
+   ```sh
+   kubectl --context yornik-sharkshere -n livekit delete ingressroute livekit
+   ```
+
+4. Wait 30 seconds, then check the host:
+
+   ```sh
+   curl -s -o /dev/null -w '%{http_code}\n' https://rtc.finfra.party/healthz
+   ```
+
+   Expected result: `200`. If not, read the cause in the log: `kubectl --context yornik-sharkshere -n traefik logs deploy/traefik | grep rtc.finfra.party`.
 
 ## Rotate the key
 

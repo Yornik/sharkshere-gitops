@@ -4,8 +4,8 @@ This repository holds the desired state of the sharkshere Kubernetes cluster. Ar
 
 ## What this repository does
 
-- It defines 64 ArgoCD Applications for a 4-node Talos Linux cluster.
-- It serves 19 public HTTPS domains. Examples are GitLab CE, OpenProject, Vaultwarden, Jellyfin, a Fediverse instance and a Matrix homeserver.
+- It defines 65 ArgoCD Applications for a 4-node Talos Linux cluster.
+- It serves 20 public HTTPS domains. Examples are GitLab CE, OpenProject, Vaultwarden, Jellyfin, a Fediverse instance and a Matrix homeserver.
 - It keeps all secrets encrypted with SOPS and age. ArgoCD decrypts them in the cluster with KSOPS.
 
 This repository is one of three:
