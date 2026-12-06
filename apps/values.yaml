@@ -44,6 +44,15 @@ apps:
   monitoring:
     namespace: monitoring
     path: manifests/monitoring
+    # The tailscale operator writes the proxy name into the
+    # externalName field of the egress services; git holds a
+    # placeholder.
+    ignoreDifferences:
+      - group: ""
+        kind: Service
+        name: kuma-metrics
+        jsonPointers:
+          - /spec/externalName
 
   kube-prometheus-stack:
     namespace: monitoring
