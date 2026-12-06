@@ -1,0 +1,42 @@
+# The metrics endpoint of the external Uptime Kuma on the netcup Hermes
+# host.
+#
+# Kuma binds its web interface to the loopback interface of that host,
+# and tailscale serve publishes it behind TLS that must present the
+# tailnet name. A cluster workload cannot present that name, so the
+# metrics never pass through serve. Instead, an exporter on the host
+# (github.com/Yornik/uptime-kuma-exporter) reads the metrics over the
+# loopback interface and serves them as plain HTTP on port 9108 of the
+# tailnet address of the primary identity. No TLS is in the path, so no
+# certificate check applies.
+#
+# The Tailscale operator closes the network gap: the annotation below
+# makes it start an egress proxy for this tailnet name, and it writes
+# the Service of that proxy into spec.externalName. The value in git is
+# a placeholder. The Application ignores that field (see
+# ignoreDifferences in apps/values.yaml), or ArgoCD and the operator
+# would overwrite each other without end.
+#
+# CAUTION: The operator maps this port to the same port on the tailnet
+# target. Only port, protocol and name have effect. Without a ports
+# block the egress proxy starts, the transport comes up, and no
+# connection reaches the target.
+#
+# CAUTION: A new egress proxy is a new node under the tailnet lock. The
+# proxy joins locked out until a trusted signing key signs it. A
+# trusted signer on the Hermes host can run: tailscale lock sign
+# nodekey:<key from tailscale lock status>.
+apiVersion: v1
+kind: Service
+metadata:
+  name: kuma-metrics
+  namespace: monitoring
+  annotations:
+    tailscale.com/tailnet-fqdn: hermes.hedgehog-wage.ts.net
+spec:
+  type: ExternalName
+  externalName: placeholder
+  ports:
+    - name: metrics
+      port: 9108
+      protocol: TCP

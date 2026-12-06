@@ -12,5 +12,7 @@ resources:
   - prometheusrule-shelly-control.yaml
   - prometheusrule-siemens-home-connect.yaml
   - prometheusrule-smartlife.yaml
+  - service-kuma-metrics.yaml
+  - grafana-dashboard-kuma.yaml
 generators:
   - secret-generator.yaml
