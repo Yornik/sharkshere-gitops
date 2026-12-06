@@ -144,6 +144,20 @@ apps:
                   resources:
                     requests:
                       storage: 50Gi
+            # The external Uptime Kuma on the Hermes host. An exporter on
+            # that host serves its metrics as plain HTTP on the tailnet
+            # interface, and the egress service of the tailscale operator
+            # carries the scrape through. No credentials ride the
+            # cluster: the exporter holds the Kuma API key.
+            additionalScrapeConfigs:
+              - job_name: kuma-exporter
+                scrape_interval: 60s
+                scrape_timeout: 30s
+                scheme: http
+                metrics_path: /metrics
+                static_configs:
+                  - targets:
+                      - kuma-metrics.monitoring.svc:9108
 
         additionalPrometheusRulesMap:
           downsampling:
@@ -1085,6 +1099,11 @@ apps:
       - group: ""
         kind: Service
         name: livekit-sfu
+        jsonPointers:
+          - /spec/externalName
+      - group: ""
+        kind: Service
+        name: kuma-metrics
         jsonPointers:
           - /spec/externalName
 

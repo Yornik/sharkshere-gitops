@@ -1,0 +1,215 @@
+# The dashboard for the external Uptime Kuma. The sidecar of Grafana
+# loads any ConfigMap that carries the label below.
+#
+# The metrics come from the exporter on the Hermes host: Prometheus
+# scrapes it through the egress service of the tailscale operator. The
+# metric names and labels match the output of Uptime Kuma 2.5 exactly:
+# monitor_status, monitor_response_time and
+# monitor_cert_days_remaining, each labeled with monitor_name.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: grafana-dashboard-kuma
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+data:
+  uptime-kuma.json: |
+    {
+      "title": "Uptime Kuma",
+      "uid": "uptime-kuma",
+      "schemaVersion": 39,
+      "version": 1,
+      "refresh": "1m",
+      "time": { "from": "now-24h", "to": "now" },
+      "templating": {
+        "list": [
+          {
+            "name": "monitor_name",
+            "type": "query",
+            "datasource": { "type": "prometheus", "uid": "prometheus" },
+            "query": "label_values(monitor_status, monitor_name)",
+            "refresh": 2,
+            "includeAll": true,
+            "multi": true,
+            "current": { "selected": true, "text": "All", "value": "$__all" },
+            "allValue": ".*"
+          }
+        ]
+      },
+      "panels": [
+        {
+          "id": 1,
+          "type": "row",
+          "title": "Status",
+          "gridPos": { "h": 1, "w": 24, "x": 0, "y": 0 }
+        },
+        {
+          "id": 2,
+          "type": "stat",
+          "title": "Monitors up",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            { "expr": "sum(monitor_status{monitor_name=~\"$monitor_name\"})" }
+          ],
+          "gridPos": { "h": 4, "w": 6, "x": 0, "y": 1 },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "red", "value": null },
+                  { "color": "yellow", "value": 1 },
+                  { "color": "green", "value": 18 }
+                ]
+              }
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 3,
+          "type": "stat",
+          "title": "Monitors down",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            { "expr": "count(monitor_status{monitor_name=~\"$monitor_name\"} == 0) or on() vector(0)" }
+          ],
+          "gridPos": { "h": 4, "w": 6, "x": 6, "y": 1 },
+          "fieldConfig": {
+            "defaults": {
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "green", "value": null },
+                  { "color": "red", "value": 1 }
+                ]
+              }
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 4,
+          "type": "stat",
+          "title": "Monitors total",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            { "expr": "count(monitor_status{monitor_name=~\"$monitor_name\"})" }
+          ],
+          "gridPos": { "h": 4, "w": 6, "x": 12, "y": 1 }
+        },
+        {
+          "id": 5,
+          "type": "stat",
+          "title": "Lowest certificate days",
+          "description": "The monitor with the least days left on its certificate.",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            { "expr": "min(monitor_cert_days_remaining{monitor_name=~\"$monitor_name\"})" }
+          ],
+          "gridPos": { "h": 4, "w": 6, "x": 18, "y": 1 },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "d",
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  { "color": "red", "value": null },
+                  { "color": "yellow", "value": 14 },
+                  { "color": "green", "value": 30 }
+                ]
+              }
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 6,
+          "type": "row",
+          "title": "Availability",
+          "gridPos": { "h": 1, "w": 24, "x": 0, "y": 5 }
+        },
+        {
+          "id": 7,
+          "type": "state-timeline",
+          "title": "Monitor status",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "monitor_status{monitor_name=~\"$monitor_name\"}",
+              "legendFormat": "{{monitor_name}}"
+            }
+          ],
+          "gridPos": { "h": 9, "w": 24, "x": 0, "y": 6 },
+          "fieldConfig": {
+            "defaults": {
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "0": { "color": "red", "index": 0 },
+                    "1": { "color": "green", "index": 1 }
+                  }
+                }
+              ]
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 8,
+          "type": "row",
+          "title": "Response time",
+          "gridPos": { "h": 1, "w": 24, "x": 0, "y": 15 }
+        },
+        {
+          "id": 9,
+          "type": "timeseries",
+          "title": "Response time per monitor",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "monitor_response_time{monitor_name=~\"$monitor_name\"}",
+              "legendFormat": "{{monitor_name}}"
+            }
+          ],
+          "gridPos": { "h": 9, "w": 24, "x": 0, "y": 16 },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "ms",
+              "custom": { "fillOpacity": 0, "lineWidth": 1 }
+            },
+            "overrides": []
+          }
+        },
+        {
+          "id": 10,
+          "type": "row",
+          "title": "Certificates",
+          "gridPos": { "h": 1, "w": 24, "x": 0, "y": 25 }
+        },
+        {
+          "id": 11,
+          "type": "table",
+          "title": "Days left per certificate",
+          "datasource": { "type": "prometheus", "uid": "prometheus" },
+          "targets": [
+            {
+              "expr": "sort(monitor_cert_days_remaining{monitor_name=~\"$monitor_name\"})",
+              "format": "table",
+              "instant": true
+            }
+          ],
+          "gridPos": { "h": 8, "w": 24, "x": 0, "y": 26 },
+          "transformations": [
+            {
+              "id": "organize",
+              "options": {
+                "excludeByName": { "Time": true, "__name__": true, "job": true, "instance": true, "monitor_id": true, "monitor_type": true, "monitor_url": true, "monitor_hostname": true, "monitor_port": true }
+              }
+            }
+          ]
+        }
+      ]
+    }
