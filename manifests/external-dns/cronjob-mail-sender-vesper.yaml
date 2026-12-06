@@ -21,7 +21,7 @@ spec:
           restartPolicy: OnFailure
           containers:
             - name: mail-sender
-              image: alpine:3.24
+              image: alpine:3.25
               imagePullPolicy: IfNotPresent
               command:
                 - /bin/sh
