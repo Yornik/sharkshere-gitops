@@ -1,5 +1,6 @@
 # ARTEX panel: one Go binary with the Next.js UI embedded. Model-agnostic
-# LLM relay (OpenCode zen, glm-5.3), PostgreSQL on shared-pg.
+# LLM relay (OpenCode Go route, glm-5.3 head + glm-5.3-flash tail in the
+# database profiles), PostgreSQL on shared-pg.
 #
 # ARTEX_SANDBOX is off: the published images (0.7.1) ship no runner that
 # creates per-task worker pods. Upstream's helm chart (deploy/helm/artex
@@ -118,14 +119,24 @@ spec:
               value: artex
             - name: ARTEX_PG_SSLMODE
               value: disable
-            # The OpenCode zen relay is an OpenAI-compatible endpoint, so
-            # provider "openai" plus a base URL routes glm-5.3. The key
-            # bills the OpenCode prepaid balance per token. UI profiles in
-            # System -> LLM can override or extend this.
+            # Two OpenAI-compatible endpoints exist on the OpenCode account:
+            # opencode.ai/zen/v1 bills the prepaid credit balance, and
+            # opencode.ai/inference/go bills the Go Plus plan allowance
+            # (glm-5.3 $400/month, glm-5.3-flash $180/month). The zen balance
+            # drained on 2026-12-07 after 3 tasks billed 58.7 million tokens
+            # on glm-5.3, so the panel now calls the Go route. The real
+            # wiring lives in the database profiles (llm_profiles): a
+            # glm-5.3 head and a glm-5.3-flash tail with the failover pool
+            # on. The env values below are the bootstrap fallback for a
+            # database without profiles. Go rejects chat calls without the
+            # x-opencode-session header (HTTP 400 MissingSessionID), and
+            # only a database profile can carry that header, so a
+            # profile-less database must restore its profiles first (CNPG
+            # backups cover llm_profiles). See docs/runbooks/artex.md.
             - name: ARTEX_LLM_PROVIDER
               value: openai
             - name: ARTEX_LLM_BASE_URL
-              value: https://opencode.ai/zen/v1
+              value: https://opencode.ai/inference/go/openai/v1
             - name: ARTEX_LLM_MODEL
               value: glm-5.3
             - name: OPENAI_API_KEY

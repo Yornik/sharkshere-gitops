@@ -103,29 +103,56 @@ everything after.
 
 ## LLM backend
 
-The panel uses the OpenCode zen relay as its model backend. The relay is
-OpenAI-compatible, so the panel uses provider `openai` with a base URL:
+The OpenCode account exposes 2 OpenAI-compatible endpoints:
+
+| Base URL | Bills | glm-5.3 monthly limit |
+|---|---|---|
+| `https://opencode.ai/zen/v1` | The prepaid credit balance | Per-token, until the balance is empty |
+| `https://opencode.ai/inference/go/openai/v1` | The Go Plus plan allowance | $400/month, 20% per 5 hours, 50% per week |
+
+The zen endpoint drained on 2026-12-07: 3 tasks billed 58.7 million
+tokens on `glm-5.3` (about $25 at list price), and later calls answered
+`402 Insufficient account funds`. The prepaid balance has no recovery
+timer; only a top-up restores it.
+
+The panel now calls the Go route. The real wiring lives in the database
+profiles (`llm_profiles`), not in the environment:
+
+1. `OpenCode Go — GLM-5.3`: the head. `is_default`, priority 100.
+2. `OpenCode Go — GLM-5.3-Flash`: the failover tail. Priority 50.
+3. The setting `llm_pool_enabled` is `true`, so the failover pool
+   switches to flash when the head is unavailable.
+
+Both profiles carry `session_header_key` `x-opencode-session`. Go
+rejects a chat call without that header: `400 MissingSessionID`. The
+panel then sends its per-conversation session id. The environment
+cannot send the header, so the env values in the deployment are only a
+bootstrap for a database without profiles — restore the profiles first
+(the CNPG backups cover `llm_profiles`), then restart the panel. The
+startup log shows the result:
 
 ```text
-ARTEX_LLM_BASE_URL=https://opencode.ai/zen/v1
-ARTEX_LLM_MODEL=glm-5.3
+[engine] built provider for LLM profile 1 (openai / glm-5.3)
+[engine] built provider for LLM profile 2 (openai / glm-5.3-flash)
+[llmpool] LLM pooling enabled count=2 chain="..."
+[engine] LLM configured from DB: openai / glm-5.3
 ```
 
-The key is `OPENAI_API_KEY` in the encrypted Secret `artex-app`. It
-bills the OpenCode prepaid balance per token. The same key runs the
-Hermes agent. A heavy task spends from that balance.
+The key is `OPENAI_API_KEY` in the encrypted Secret `artex-app`. The
+same key works on both endpoints and also runs the Hermes agent. On the
+Go route, a task spends from the Go Plus allowance, not the balance. A
+5-hour window holds $80 of glm-5.3 usage; the 58.7-million-token night
+of 2026-12-07 would have drawn $25 of it.
 
 The deployment caps a task at 15,000,000 tokens through
 `ARTEX_TASK_BUDGET_TOKENS`, planner and workers together. Task 1
 measured 1.2 million tokens for 1 worker wave on 3 hosts. The cap
-allows a full multi-wave pass. The key rides the OpenCode Go plan, so
-the cap is a runaway guard, not a cost cap. Set `0` in the deployment
-to remove the cap, or set a per-task budget in the UI.
+allows a full multi-wave pass. Set `0` in the deployment to remove the
+cap, or set a per-task budget in the UI.
 
 The panel also keeps LLM profiles in the UI, under System, then LLM.
-Create a second profile there for a cheaper model, and set the worker
-count under System, then Settings. The profiles of the UI extend the
-profile of the environment; they do not replace it.
+The profiles of the UI extend the profile of the environment; they do
+not replace it. Set the worker count under System, then Settings.
 
 ## Database
 
@@ -157,7 +184,7 @@ sops -d manifests/shared-pg/role-artex.enc.yaml
 | Key | Meaning |
 |---|---|
 | `POSTGRES_PASSWORD` | The password of the `artex` role on shared-pg. The same value is in `role-artex.enc.yaml`. Rotate the 2 together. |
-| `OPENAI_API_KEY` | The OpenCode zen key. It also runs the Hermes agent. Rotate it in the OpenCode console first, then edit this file. |
+| `OPENAI_API_KEY` | The OpenCode key. The same key works on the zen endpoint (prepaid balance) and on the Go route (plan allowance), and runs the Hermes agent. Rotate it in the OpenCode console first, then edit this file. |
 | `ARTEX_SECRET_KEY` | The key for the secrets ARTEX stores encrypted in its database. Losing it loses the stored secrets. The encrypted copy in this repository is the recovery copy. |
 
 A rotation is complete only after a rollout restart. An env value from
