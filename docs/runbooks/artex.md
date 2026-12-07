@@ -114,10 +114,12 @@ The key is `OPENAI_API_KEY` in the encrypted Secret `artex-app`. It
 bills the OpenCode prepaid balance per token. The same key runs the
 Hermes agent. A heavy task spends from that balance.
 
-The deployment caps a task at 1,000,000 tokens through
-`ARTEX_TASK_BUDGET_TOKENS`, planner and workers together. At the
-measured rate of 2026-12-07 that is about 0.9 EUR per task. Set `0` in
-the deployment to remove the cap, or set a per-task budget in the UI.
+The deployment caps a task at 15,000,000 tokens through
+`ARTEX_TASK_BUDGET_TOKENS`, planner and workers together. Task 1
+measured 1.2 million tokens for 1 worker wave on 3 hosts. The cap
+allows a full multi-wave pass. The key rides the OpenCode Go plan, so
+the cap is a runaway guard, not a cost cap. Set `0` in the deployment
+to remove the cap, or set a per-task budget in the UI.
 
 The panel also keeps LLM profiles in the UI, under System, then LLM.
 Create a second profile there for a cheaper model, and set the worker

@@ -146,13 +146,13 @@ spec:
             # startup warning banner this prints is expected.
             - name: ARTEX_SANDBOX
               value: "off"
-            # 1 task = 1,000,000 tokens at most, planner and workers
-            # together. The zen key is shared with the Hermes agent, so a
-            # runaway task must not drain the balance. 1,000,000 tokens of
-            # glm-5.3 cost about 0.9 EUR at the measured rate of
-            # 2026-12-07. Remove the cap by setting 0 (unlimited).
+            # 1 task = 15,000,000 tokens at most, planner and workers
+            # together. The key rides the OpenCode Go plan, so the cap is
+            # a runaway guard, not a cost cap: task 1 measured 1.2 million
+            # tokens for 1 worker wave on 3 hosts, so the cap allows a
+            # full multi-wave pass. Remove the cap by setting 0.
             - name: ARTEX_TASK_BUDGET_TOKENS
-              value: "1000000"
+              value: "15000000"
             # Unset on purpose: the update check is opt-in, and
             # ARTEX_TRUSTED_PROXIES stays empty so a spoofable
             # X-Forwarded-For header is ignored. The login rate limit
