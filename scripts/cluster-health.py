@@ -65,10 +65,18 @@ def collect_firing_alerts():
             continue
         ns = lb.get("namespace") or ""
         sev = lb.get("severity") or "none"
-        key = (name, ns, sev)
+        # One alert name can fire per instance of a sub-scope, for example
+        # the unit label of SmartlifeUnitNotReachable. The key must carry
+        # that label, or a second unit hides behind the first one: the
+        # output line stays identical and the change-driven delivery stays
+        # silent. See docs/incidents/2026-12-07-slaapkamer-woonkamer-
+        # tuya-wedge-recurrence.md.
+        unit = lb.get("unit", "")
+        key = (name, ns, sev, unit)
         if key not in seen:
             seen.add(key)
-            lines.append(f"firing alert: {name} [{sev}]" + (f" (ns={ns})" if ns else ""))
+            suffix = f" unit={unit}" if unit else ""
+            lines.append(f"firing alert: {name} [{sev}]" + (f" (ns={ns})" if ns else "") + suffix)
     return sorted(lines), None
 
 
