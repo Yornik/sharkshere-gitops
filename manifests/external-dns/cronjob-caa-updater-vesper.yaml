@@ -20,7 +20,7 @@ spec:
           restartPolicy: OnFailure
           containers:
             - name: caa-updater
-              image: alpine:3.24
+              image: alpine:3.25
               imagePullPolicy: IfNotPresent
               command:
                 - /bin/sh
