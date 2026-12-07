@@ -26,7 +26,7 @@ Both units entered the wedge within three hours of each other. The start times (
 
 ## Correction
 
-The operator power-cycled the woonkamer unit at the wall at about 2026-12-07 10:15 UTC. The first successful poll came at 10:23:39 UTC. The slaapkamer unit had already recovered at 09:11:24 UTC, after 23 h 49 m down. The action that recovered slaapkamer is not recorded; a wall power cycle and a self-recovery over the quiet time both fit the telemetry.
+The operator power-cycled both units at the wall on 2026-12-07. The slaapkamer cycle recovered the unit at 09:11:24 UTC. The woonkamer cycle recovered the unit at 10:23:39 UTC. Both wall switches sat for 30 seconds or more between off and on.
 
 After 10:23 UTC both units reported `smartlife_ac_scrape_success` 1 and the exporter logged no failure line. No manifest, secret or configuration change was made.
 
