@@ -23,6 +23,7 @@ This repo is one of three:
 | Nodes | 4× Intel N150 (3 control-plane + 1 worker, all schedulable), Talos Linux |
 | CNI | Flannel (`ghcr.io/siderolabs/flannel`), the Talos default. It does not enforce NetworkPolicy, so the NetworkPolicy objects in `argocd`, `openproject`, `go-practice`, `go-practice-runner`, `shelly-control` and `artex` have no effect. Checked on 2026-10-17 and on 2026-12-07. |
 | Kubelet | `podPidsLimit: 4096` and `seccompDefault: true` on all 4 nodes. Omni manages this configuration, not this repository. The PID limit is an Omni cluster config patch on `machine.kubelet.extraConfig`, applied on 2026-10-21. Talos v1.14 marks `machine.kubelet` deprecated, but this cluster's config uses it: a `KubeletConfig` document next to it fails with "kubelet config is already set in v1alpha1 config". |
+| Conntrack | `nf_conntrack_max` 1048576 on all 4 nodes, an Omni cluster config patch on `machine.sysctls` (id `500-conntrack-max-1m`), applied on 2026-12-07, live without a reboot. The kernel default was 262144; a full-range ARTEX port scan reached 90.4 percent of it and fired `NodeHighNumberConntrackEntriesUsed` for minutes. See the ARTEX runbook. |
 | Memory | 128 GiB cluster total |
 | Workloads | 66 ArgoCD Applications, 20 public HTTPS domains, 15 tailnet-only web interfaces, 1 tailnet-only SMB service |
 | Postgres | 4 CloudNativePG Clusters (shared / OpenProject / GitLab / soiree), 3-instance HA each. See [`database.md`](database.md). |
