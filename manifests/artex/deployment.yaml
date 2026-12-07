@@ -1,5 +1,5 @@
 # ARTEX panel: one Go binary with the Next.js UI embedded. Model-agnostic
-# LLM relay (OpenCode zen, glm-5.3), PostgreSQL on shared-pg.
+# LLM relay (OpenCode zen, glm-5.3-flash), PostgreSQL on shared-pg.
 #
 # ARTEX_SANDBOX is off: the published images (0.7.1) ship no runner that
 # creates per-task worker pods. Upstream's helm chart (deploy/helm/artex
@@ -119,15 +119,19 @@ spec:
             - name: ARTEX_PG_SSLMODE
               value: disable
             # The OpenCode zen relay is an OpenAI-compatible endpoint, so
-            # provider "openai" plus a base URL routes glm-5.3. The key
-            # bills the OpenCode prepaid balance per token. UI profiles in
-            # System -> LLM can override or extend this.
+            # provider "openai" plus a base URL routes glm-5.3-flash. The
+            # model runs on the low-cost tier: the prepaid balance drained
+            # on 2026-12-07 after 3 tasks billed 58.7 million tokens on
+            # glm-5.3, and full-fat glm-5.3 then answered 402. Flash keeps
+            # the panel working until the balance is topped up. UI profiles
+            # in System -> LLM can override or extend this; a glm-5.3 head
+            # with this flash tail is the planned chain when funds return.
             - name: ARTEX_LLM_PROVIDER
               value: openai
             - name: ARTEX_LLM_BASE_URL
               value: https://opencode.ai/zen/v1
             - name: ARTEX_LLM_MODEL
-              value: glm-5.3
+              value: glm-5.3-flash
             - name: OPENAI_API_KEY
               valueFrom:
                 secretKeyRef:

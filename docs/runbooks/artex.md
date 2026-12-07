@@ -108,8 +108,14 @@ OpenAI-compatible, so the panel uses provider `openai` with a base URL:
 
 ```text
 ARTEX_LLM_BASE_URL=https://opencode.ai/zen/v1
-ARTEX_LLM_MODEL=glm-5.3
+ARTEX_LLM_MODEL=glm-5.3-flash
 ```
+
+The model is `glm-5.3-flash` on the low-cost tier. The prepaid balance
+drained on 2026-12-07: 3 tasks billed 58.7 million tokens on `glm-5.3`,
+and later calls answered 402 Account Insufficient. Switch the model
+back to `glm-5.3` after a top-up, or build the failover chain in the
+UI: `glm-5.3` head, `glm-5.3-flash` tail.
 
 The key is `OPENAI_API_KEY` in the encrypted Secret `artex-app`. It
 bills the OpenCode prepaid balance per token. The same key runs the
