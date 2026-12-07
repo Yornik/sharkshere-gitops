@@ -1,7 +1,8 @@
 # Tailnet-only admin interfaces
 
 ArgoCD, Grafana, Alertmanager, ArchiSteamFarm, qBittorrent, Seerr, Sonarr, Radarr, Prowlarr, MeTube, the
-Vaultwarden admin panel, the TrueNAS web interface and the boiler page of shelly-control are reachable on
+Vaultwarden admin panel, the TrueNAS web interface, the boiler page of shelly-control, the
+secure-file-share control page and the ARTEX console are reachable on
 the tailnet only, over HTTPS. This file
 says how to reach them, how to activate a new proxy device, what changed, and
 how to undo the change.
@@ -22,6 +23,7 @@ how to undo the change.
 | TrueNAS | `https://nas.hedgehog-wage.ts.net` | none |
 | Shelly control (boiler) | `https://boiler.hedgehog-wage.ts.net` | none |
 | secure-file-share control | `https://secure-share-control.hedgehog-wage.ts.net` | none |
+| ARTEX | `https://artex.hedgehog-wage.ts.net` | none |
 
 ## How to reach them
 
@@ -91,7 +93,7 @@ keeps syncing in the meantime, so a merge on GitHub still reaches the cluster.
 5. Check the device name:
 
    ```sh
-   tailscale status | grep -E 'grafana|alertmanager|argocd|asf|qbittorrent|requests|sonarr|radarr|prowlarr|metube|vaultwarden-admin|boiler| nas(-[0-9]+)? '
+   tailscale status | grep -E 'grafana|alertmanager|argocd|asf|qbittorrent|requests|sonarr|radarr|prowlarr|metube|vaultwarden-admin|boiler|artex| nas(-[0-9]+)? '
    ```
 
 Expected result: each name is as in the table above, without a suffix.
@@ -182,6 +184,7 @@ Each application keeps its own login, except Alertmanager and Shelly control:
 | Alertmanager | None. The tailnet is the only gate. A tailnet device can read alerts and create silences. |
 | TrueNAS | The TrueNAS login. See [`truenas-ui.md`](truenas-ui.md) for the settings that keep it safe. |
 | Shelly control | None. The tailnet policy grant for `tag:boiler` is the only gate. A device that the grant allows can change the rules and switch the boiler. The service answers only to its ts.net name, so a page from another site in the browser cannot use it. See [`shelly-control.md`](shelly-control.md). |
+| ARTEX | The console login. The first visit claims the instance with the one-time setup token. See [`artex.md`](artex.md). |
 
 CAUTION: Alertmanager has no login. A device on the tailnet can silence every
 alert. Keep the tailnet limited to your own devices. To add a gate, use

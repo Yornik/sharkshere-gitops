@@ -1,0 +1,90 @@
+# NetworkPolicy has an effect only if the CNI plugin of the cluster enforces it.
+# The CNI is Flannel, and Flannel does not enforce NetworkPolicy (checked on
+# 2026-12-07, see docs/tech/README.md). These policies take effect only after a
+# change to a CNI that enforces them. Treat them as defense in depth. Do not
+# depend on them. To check the CNI again, see docs/runbooks/go-practice.md.
+#
+# A pentest platform must reach arbitrary internet targets, so the egress rule
+# opens all ports to the internet. The excluded ranges are the private ranges
+# (10.0.0.0/8 covers the pod CIDR 10.244.0.0/16, 172.16.0.0/12, the service
+# CIDR 10.96.0.0/12 falls under 10.0.0.0/8 too), the home LAN
+# (192.168.0.0/16, which hosts the Talos nodes and the NAS), link-local
+# (169.254.0.0/16) and the tailnet CGNAT range (100.64.0.0/10): an ARTEX agent
+# must not reach other pods, other Services, the nodes, the LAN or any tailnet
+# device by default. To test a private range, remove it from this rule first.
+# DNS and shared-pg keep their own rules.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: artex
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: artex-ingress
+  namespace: artex
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: artex
+  policyTypes:
+    - Ingress
+  ingress:
+    # Only the Tailscale operator proxy reaches the console. The kubelet
+    # probes come from the node, and NetworkPolicy does not block traffic
+    # between a pod and its own node.
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: tailscale
+      ports:
+        - port: 8787
+          protocol: TCP
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: artex-egress
+  namespace: artex
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: artex
+  policyTypes:
+    - Egress
+  egress:
+    # Cluster DNS.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    # The shared-pg cluster.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: shared-pg
+      ports:
+        - port: 5432
+          protocol: TCP
+    # The LLM relay and the pentest targets. All ports, all internet
+    # addresses, except the private, link-local and cluster ranges.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+              - 100.64.0.0/10

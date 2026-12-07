@@ -529,6 +529,28 @@
         '> :warning: **Check the TrueNAS version first.** Upstream says the releases after v1.9.5 need TrueNAS 26 or later and drop all earlier versions. The NAS must already run a supported version, or no volume can be provisioned (existing volumes keep working). See https://github.com/democratic-csi/democratic-csi/issues/509#issuecomment-6019619601 (maintainer, 2026-10-06).',
       ],
     },
+    // ARTEX (BaaRai/ARTEX), manifests/artex. The panel migrates its
+    // database when it starts and runs as root with dropped privileges.
+    // A person reads the release notes before any bump reaches the
+    // cluster, digest bumps included: a re-pushed tag can carry changed
+    // behavior into a root-running offensive tool. Same split as for
+    // Sonarr: a major keeps the `major` label from the rule near the top.
+    {
+      matchPackageNames: [
+        'ghcr.io/baarai/artex',
+      ],
+      matchUpdateTypes: [
+        'patch',
+        'minor',
+        'digest',
+      ],
+      automerge: false,
+      groupName: null,
+      labels: [
+        'renovate',
+        'dependencies',
+      ],
+    },
     // Foundry VTT, manifests/foundry. The image tag names the Foundry
     // build the container installs (14.370.1 installs build 14.370). A
     // build bump can migrate world data at first start, and the image

@@ -1,0 +1,20 @@
+# /app/keys of the ARTEX panel: jwt.key. The keys directory stays out of
+# /app/data, which the panel file manager browses. Block storage for the
+# same reason as artex-data: the init container chowns it to root:root
+# and chmods it to 0700, and ext4 on iSCSI guarantees the chown.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: artex-keys
+  namespace: artex
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: truenas-ssd-iscsi
+  resources:
+    requests:
+      # jwt.key is a few hundred bytes. The class rounds small claims up,
+      # so 1 Gi is the practical floor.
+      storage: 1Gi
