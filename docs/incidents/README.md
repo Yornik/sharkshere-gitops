@@ -42,6 +42,9 @@ The write-ups follow a fixed structure: Date, Effect, Cause, Correction, Prevent
 | 2026-12-03 | [slaapkamer-tuya-session-wedge.md](2026-12-03-slaapkamer-tuya-session-wedge.md) | A wedged Tuya 3.4 module accepted TCP but closed every new local session for 3 hours, with key, IP and protocol all verified correct; only a wall power cycle recovered it |
 | 2026-12-05 | [traefik-acme-race-new-host.md](2026-12-05-traefik-acme-race-new-host.md) | A new host had no certificate for 12 minutes, because Traefik does not retry a failed request and a restart repeats the race |
 | 2026-12-05 | [livekit-twirp-route-missing.md](2026-12-05-livekit-twirp-route-missing.md) | Every call stayed on "Connecting" with `500 Unable to create room on SFU`, because `lk-jwt-service` needs the SFU admin API on the public host and the route did not exist |
+| 2026-12-05 | [hermes-host-migration.md](2026-12-05-hermes-host-migration.md) | The rsync move of the Hermes home to a new netcup image broke kubectl, two Python venvs and the cluster-health cron for about 40 minutes |
+| 2026-12-06 | [hermes-backup-offsite-gap.md](2026-12-06-hermes-backup-offsite-gap.md) | One unreadable WAL salvage file made the backup cron abort before the upload step, so the S3 bucket got no object for two nights, and no check watched the bucket |
+| 2026-12-07 | [slaapkamer-woonkamer-tuya-wedge-recurrence.md](2026-12-07-slaapkamer-woonkamer-tuya-wedge-recurrence.md) | Both Tuya units wedged within three hours despite the poll backoff, and the cron alert dedup hid the second unit from the report for a day |
 
 ## How to add an incident
 
