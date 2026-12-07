@@ -32,6 +32,7 @@ model, the certificate behavior and the login gates of every service.
 | A task makes no progress; tool calls fail | The LLM relay fails | [LLM backend](#llm-backend) |
 | The logs name Postgres | shared-pg is down | [Database](#database) |
 | The panel restarts; the log names the isolation self-test | Volume permissions | [Volumes](#volumes) |
+| The alert `NodeHighNumberConntrackEntriesUsed` fires | A full-range scan fills the conntrack table of the panel node | [Authorized use](#authorized-use) |
 | Renovate proposes a new image digest | Routine upgrade | [Upgrades](#upgrades) |
 | Upstream publishes runner images with the kubernetes backend | Chart migration | [Chart migration](#chart-migration) |
 
@@ -230,7 +231,14 @@ exposure.
 
 The egress rule of the panel opens the internet. It closes the private,
 link-local, cluster and tailnet ranges. The CNI does not enforce the
-rule yet.
-To test a private range, remove the range from the egress rule of
-`manifests/artex/networkpolicy.yaml` first. Treat the panel as a host on
-the internet.
+rule yet. To test a private range, remove the range from the egress rule
+of `manifests/artex/networkpolicy.yaml` first. Treat the panel as a host
+on the internet.
+
+A full-range port scan fills the conntrack table of the node that runs
+the panel. Task 1 reached 90.4 percent of 262,144 entries, and the alert
+`NodeHighNumberConntrackEntriesUsed` fired. The entries drain within
+minutes after the scan ends. The limit is a kernel default on the
+nodes, not a setting of this repository. Raising it is an Omni cluster
+config patch on `machine.sysctls`, the same mechanism as the
+`podPidsLimit` patch that the tech README records.
