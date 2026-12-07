@@ -1,0 +1,8 @@
+# ARTEX: autonomous penetration testing, tailnet only. The panel runs as
+# root and drops every agent process to uid 10001. The house namespaces
+# carry no Pod Security labels (see foundry), so root needs no exception
+# here.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: artex

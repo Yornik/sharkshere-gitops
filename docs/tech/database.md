@@ -42,6 +42,7 @@ flowchart TB
     GitLab["GitLab CE"]
     OP["OpenProject"]
     Soiree["Soirée"]
+    ARTEX["ARTEX"]
   end
 
   subgraph CNPGNS["Namespace cnpg-system"]
@@ -62,6 +63,7 @@ flowchart TB
   Prom["Prometheus<br/>PodMonitor + alerts"]
 
   Prowlarr & Radarr & Sonarr & Seerr -->|"shared-pg-rw:5432"| Shared
+  ARTEX -->|"shared-pg-rw:5432"| Shared
   GitLab -->|"gitlab-pg-rw:5432"| GL
   OP -->|"openproject-pg-rw:5432"| OPpg
   Soiree -->|"soiree-pg-rw:5432"| SO
@@ -77,7 +79,7 @@ flowchart TB
 
 | Cluster | Namespace | Data / WAL | Databases, size on 2026-10-29 | Used by |
 |---|---|---|---|---|
-| `shared-pg` | `shared-pg` | 10 Gi / 5 Gi | `prowlarr-main` 13 MB, `prowlarr-log` 9 MB, `radarr-main` 14 MB, `radarr-log` 9 MB, `sonarr-main` 19 MB, `sonarr-log` 9 MB, `seerr` 9 MB, `app` 8 MB | Prowlarr, Radarr, Sonarr, Seerr |
+| `shared-pg` | `shared-pg` | 10 Gi / 5 Gi | `prowlarr-main` 13 MB, `prowlarr-log` 9 MB, `radarr-main` 14 MB, `radarr-log` 9 MB, `sonarr-main` 19 MB, `sonarr-log` 9 MB, `seerr` 9 MB, `app` 8 MB, `artex` (new 2026-12-07, size not yet read) | Prowlarr, Radarr, Sonarr, Seerr, secure-file-share, ARTEX |
 | `gitlab-pg` | `gitlab` | 20 Gi / 10 Gi | `gitlabhq_production` 152 MB | GitLab CE |
 | `openproject-pg` | `openproject` | 10 Gi / 5 Gi | `openproject` 34 MB | OpenProject |
 | `soiree-pg` | `soiree` | 10 Gi / 5 Gi | `soiree` 10 MB | Soirée |

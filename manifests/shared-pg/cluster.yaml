@@ -84,6 +84,14 @@ spec:
         login: true
         passwordSecret:
           name: shared-pg-role-secure-file-share
+      # Login role of ARTEX, the autonomous penetration testing panel.
+      # Same pattern. ARTEX connects with sslmode=disable from the artex
+      # namespace; see docs/runbooks/artex.md.
+      - name: artex
+        ensure: present
+        login: true
+        passwordSecret:
+          name: shared-pg-role-artex
   monitoring:
     # Deprecated in CNPG; will be removed. We ship our own PodMonitor in
     # podmonitor.yaml so we control the release label Prometheus filters on.

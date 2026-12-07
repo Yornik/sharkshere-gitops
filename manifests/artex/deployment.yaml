@@ -1,0 +1,231 @@
+# ARTEX panel: one Go binary with the Next.js UI embedded. Model-agnostic
+# LLM relay (OpenCode zen, glm-5.3), PostgreSQL on shared-pg.
+#
+# ARTEX_SANDBOX is off: the published images (0.7.1) ship no runner that
+# creates per-task worker pods. Upstream's helm chart (deploy/helm/artex
+# in BaaRai/ARTEX) needs runner images after 0.7.1, not published yet
+# (ghcr latest == 0.7.1, same digest, checked 2026-12-07). With the
+# sandbox off, agent tools run in this pod as uid 10001 and ARTEX logs a
+# loud degraded-mode warning at startup: that line is expected, not an
+# incident. The panel-side gates (tool approvals, argv deny and ask
+# rules, target gate, budgets) stay on. See docs/runbooks/artex.md.
+#
+# The panel never calls the Kubernetes API.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: artex
+  namespace: artex
+  labels:
+    app.kubernetes.io/name: artex
+spec:
+  # The data and keys volumes allow 1 writer. A second pod on an RWO
+  # volume waits on FailedAttachVolume and the rollout stops. See
+  # docs/incidents/grafana-rwo-multi-attach.md.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: artex
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: artex
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        # Provisioners often create the volume root world-writable. Agent
+        # processes (uid 10001) must not create entries at the top of the
+        # data directory or read the keys, and the panel's isolation
+        # self-test refuses to start otherwise. Owner is root, so chown
+        # needs CAP_CHOWN and chmod nothing more. The skills from the
+        # image are copied to a writable volume, root-owned as the
+        # self-test requires.
+        #
+        # The skills volume mounts at /mnt here, not at /skills: a
+        # read-only rootfs refuses every mountpoint the image does not
+        # ship, and the image ships no root-level /skills, only
+        # /app/skills. See
+        # docs/incidents/2026-11-30-foundry-readonly-rootfs-mountpoints.md.
+        # The main container mounts the same volume at /app/skills.
+        - name: volume-permissions
+          image: ghcr.io/baarai/artex:0.7.1@sha256:4ff590c3234af26bfcfe0854456c5a99f19d66b81ba3c8853b3282a41f69c436
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - |
+              set -eu
+              chown 0:0 /app/data /app/keys
+              chmod 0755 /app/data
+              chmod 0700 /app/keys
+              chmod 1777 /tmp
+              cp -Rp /app/skills/. /mnt/
+              chown -R 0:0 /mnt
+              chmod 0755 /mnt
+          securityContext:
+            runAsUser: 0
+            runAsGroup: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+              add: ["CHOWN"]
+          resources:
+            limits:
+              cpu: 100m
+              memory: 64Mi
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+            - name: keys
+              mountPath: /app/keys
+            - name: tmp
+              mountPath: /tmp
+            - name: skills
+              mountPath: /mnt
+      containers:
+        - name: artex
+          # Index digest of the 0.7.1 release (linux/amd64, no CPU
+          # variant). Renovate bumps the tag and the digest together.
+          image: ghcr.io/baarai/artex:0.7.1@sha256:4ff590c3234af26bfcfe0854456c5a99f19d66b81ba3c8853b3282a41f69c436
+          imagePullPolicy: IfNotPresent
+          # The recording proxy stays on loopback: the Service exposes
+          # 8787 only. The Entrypoint is /app/start.sh, which forwards
+          # these arguments to the artex binary.
+          args: ["-addr", ":8787", "-proxy", "127.0.0.1:8788"]
+          env:
+            # Parts, not a pasted URL: the panel percent-encodes the
+            # password into the DSN. sslmode=disable is the house pattern
+            # for in-cluster CNPG clients. See docs/tech/database.md.
+            - name: ARTEX_PG_HOST
+              value: shared-pg-rw.shared-pg.svc.cluster.local
+            - name: ARTEX_PG_PORT
+              value: "5432"
+            - name: ARTEX_PG_USER
+              value: artex
+            - name: ARTEX_PG_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: artex-app
+                  key: POSTGRES_PASSWORD
+            - name: ARTEX_PG_DBNAME
+              value: artex
+            - name: ARTEX_PG_SSLMODE
+              value: disable
+            # The OpenCode zen relay is an OpenAI-compatible endpoint, so
+            # provider "openai" plus a base URL routes glm-5.3. The key
+            # bills the OpenCode prepaid balance per token. UI profiles in
+            # System -> LLM can override or extend this.
+            - name: ARTEX_LLM_PROVIDER
+              value: openai
+            - name: ARTEX_LLM_BASE_URL
+              value: https://opencode.ai/zen/v1
+            - name: ARTEX_LLM_MODEL
+              value: glm-5.3
+            - name: OPENAI_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: artex-app
+                  key: OPENAI_API_KEY
+            # Key for the secrets ARTEX stores encrypted in the database.
+            # Losing it loses the stored secrets; see the runbook.
+            - name: ARTEX_SECRET_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: artex-app
+                  key: ARTEX_SECRET_KEY
+            - name: ARTEX_JWT_KEY_DIR
+              value: /app/keys
+            # Degraded mode on purpose: no runner images exist yet. The
+            # startup warning banner this prints is expected.
+            - name: ARTEX_SANDBOX
+              value: "off"
+            # 1 task = 1,000,000 tokens at most, planner and workers
+            # together. The zen key is shared with the Hermes agent, so a
+            # runaway task must not drain the balance. 1,000,000 tokens of
+            # glm-5.3 cost about 0.9 EUR at the measured rate of
+            # 2026-12-07. Remove the cap by setting 0 (unlimited).
+            - name: ARTEX_TASK_BUDGET_TOKENS
+              value: "1000000"
+            # Unset on purpose: the update check is opt-in, and
+            # ARTEX_TRUSTED_PROXIES stays empty so a spoofable
+            # X-Forwarded-For header is ignored. The login rate limit
+            # then buckets by proxy address, which the single-user tailnet
+            # shares: acceptable.
+          ports:
+            - name: http
+              containerPort: 8787
+          # Database migrations run before the API answers, so the
+          # startup probe waits up to 60 x 5 s. The 5 s probe timeouts
+          # leave room for the 1 s database ping inside /api/ready under
+          # load. See docs/incidents/2026-11-01-jellyfin-health-probe-timeout.md.
+          startupProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /api/ready
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 5
+          # The panel starts as root and runs every agent process as
+          # uid/gid 10001 (-exec-uid); its startup self-test refuses to
+          # run when that drop cannot isolate agents, so it cannot use
+          # runAsNonRoot. It keeps only the capabilities the drop and its
+          # run directories need.
+          securityContext:
+            runAsUser: 0
+            runAsGroup: 0
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+              add: ["CHOWN", "DAC_OVERRIDE", "FOWNER", "SETUID", "SETGID", "KILL"]
+          # Memory limit only, the house pattern (see
+          # secure-file-share): scanner tools burst on CPU, and a CPU
+          # limit throttles them mid-run without protecting the node
+          # from anything the memory limit does not already cover.
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              memory: 4Gi
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+            - name: keys
+              mountPath: /app/keys
+            - name: tmp
+              mountPath: /tmp
+            - name: skills
+              mountPath: /app/skills
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: artex-data
+        - name: keys
+          persistentVolumeClaim:
+            claimName: artex-keys
+        - name: tmp
+          emptyDir:
+            sizeLimit: 4Gi
+        - name: skills
+          emptyDir:
+            sizeLimit: 256Mi

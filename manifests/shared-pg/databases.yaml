@@ -103,3 +103,17 @@ spec:
   name: secure-file-share
   owner: secure-file-share
   databaseReclaimPolicy: retain
+---
+# One database of ARTEX. Holds the asset graph, the exploration graphs,
+# traffic evidence and the LLM usage records of the panel.
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: artex
+  namespace: shared-pg
+spec:
+  cluster:
+    name: shared-pg
+  name: artex
+  owner: artex
+  databaseReclaimPolicy: retain

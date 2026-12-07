@@ -1,0 +1,24 @@
+apiVersion: ENC[AES256_GCM,data:Sxc=,iv:PHow7nfRob2GFLJWsobCb4SJsUfB4hJNp/ONCnVRfiE=,tag:bKmIxTQvL3QJeWEtYLZjbA==,type:str]
+kind: ENC[AES256_GCM,data:i2Jh/EUR,iv:tPRP4FUu691+BD5xlCQ4WDHa4K4TWCZeqHH5bbPyOpc=,tag:BDNS2ayeGE2G6BuAGr4nyA==,type:str]
+metadata:
+    name: ENC[AES256_GCM,data:IKTVJBJmSsrZ,iv:uHNfZ27kDb0SH6xAdBk+T3orJeeeQ4CxPa6NldD4BZA=,tag:jRF54WvK6Bfa3UqSRtLdGQ==,type:str]
+    namespace: ENC[AES256_GCM,data:384U/Rc=,iv:/4JWURoIR61SpHa16lbfiIJAtVuXLXWR9dd3tcd6wpk=,tag:4PeM8+OJqn6aP4LEunpmuQ==,type:str]
+stringData:
+    POSTGRES_PASSWORD: ENC[AES256_GCM,data:8Btg0b2VJm5PZ11/b+/F9sOKSibVV/aKYk5B5dwNUp2Td40/HgTekqzpdvKwp0ZT,iv:aGxV3fta2HId1nGsId8aD5KyPw2ZQBUHqTcRyShoV3I=,tag:vZfU/u+LRq/ugTGXOFadVA==,type:str]
+    OPENAI_API_KEY: ENC[AES256_GCM,data:Du4c5oljE0RcbH5sl/dV1o3h2PaRrK1pihdwmrIGb5gvuuholkgZT0SXhcc8ukHcJ0KU,iv:Gi/MmxsAtHOWEveRHsi7h2NIiOtMwbFbw5tABj3/fWs=,tag:d0hvsLaLHvMLYrhRMupTvg==,type:str]
+    ARTEX_SECRET_KEY: ENC[AES256_GCM,data:x+jQH5NHF18NZZhYtn0HmT/6oCpAexC/6Wt0L9eIHYMwZln2wVFMDur012c=,iv:4uhRkc7a1G5ggt17MR+Nl/Tr0qJFaTb2IYYxCLeYc/c=,tag:1HR6yDHhhg3an2QcfjZ60g==,type:str]
+sops:
+    age:
+        - enc: |
+            -----BEGIN AGE ENCRYPTED FILE-----
+            YWdlLWVuY3J5cHRpb24ub3JnL3YxCi0+IFgyNTUxOSBCM05DVWRnQmlXQktHbWJu
+            Q0Rwc0tzckh0dDdlWmNRTEdESFB1b3prUldrCjdJZFpBZW80Q2FPeTdqL2g5SzA4
+            Q1cvMThudGRoVlJQUzEzR1FJY21LUDgKLS0tIFNFZ1h3ZWYrNDRqSHB6blFOeWRZ
+            NzhXZWtqNDJKV2F0RTljRitIMTJqc3cKjYSS4qnHO669ZIgA1YiYfbOx/yPBXekQ
+            YeCjTTK/z1z10ioW20LeHuVBbypc4/wunjWbYo31XWUG4KXX575KGQ==
+            -----END AGE ENCRYPTED FILE-----
+          recipient: age1uhgqfcm3tfuzv3tq8d62medf04g977zas2hr9wmntc8wjn2e3asqvp7adp
+    lastmodified: "2026-12-07T15:18:55Z"
+    mac: ENC[AES256_GCM,data:3oLPtoarjdeaKfdotGA219xJb0J62Gz+GcAHkiOAH99EGAiHwlfRA3K5AZa4X82llF4L5tGbpyAAuoX3pDqmTCl8Pylyu5At0M06SVXwGpcMvVFZDl55nIlG/XvtGKlsttVJTYCqOEWLlc1uP9YCVigPijYmnn7Cq4uJ4AQpsVs=,iv:/qb82dqm5dBma9Zx8J/zFL0sldi6V/+B8YMi5muRHW4=,tag:nYlrPxlA0fk9BuJpXjyGPA==,type:str]
+    unencrypted_suffix: _unencrypted
+    version: 3.13.3

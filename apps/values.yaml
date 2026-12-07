@@ -1060,6 +1060,15 @@ apps:
     namespace: secure-file-share
     path: manifests/secure-file-share
 
+  # ARTEX: autonomous penetration testing (AGPL, BaaRai/ARTEX). Tailnet
+  # only at https://artex.hedgehog-wage.ts.net; no public route and no
+  # public DNS record. The panel runs without the per-task worker sandbox
+  # until upstream publishes runner images for it (ARTEX_SANDBOX=off).
+  # First deploy, setup token and LLM wiring: docs/runbooks/artex.md.
+  artex:
+    namespace: artex
+    path: manifests/artex
+
   # Go practice course on vesper-labs.org (go-learn.party, the old host,
   # redirects there): a web IDE, and a runner that runs the Go code of a
   # learner. The runner is in its own namespace, go-practice-runner, away from

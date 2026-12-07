@@ -1,0 +1,27 @@
+# /app/data of the ARTEX panel: task workspaces, traffic recordings,
+# reports, exports and the built-in wordlists the scanner tools use.
+#
+# Block storage: the init container chowns the volume root to root:root,
+# and the panel's isolation self-test refuses a volume root that stays
+# world-writable. ext4 on iSCSI guarantees the chown: no ID mapping
+# between the client and the server. See the storage-class table in
+# docs/tech/README.md.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: artex-data
+  namespace: artex
+  annotations:
+    # Keep the volume when the Application goes. ArgoCD prunes what git
+    # does not hold. See foundry-data, which carries the same annotation
+    # for the same reason.
+    argocd.argoproj.io/sync-options: Prune=false
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: truenas-ssd-iscsi
+  resources:
+    requests:
+      # Task workspaces and recorded traffic grow with use. The class
+      # allows volume expansion if the estimate is wrong.
+      storage: 20Gi
