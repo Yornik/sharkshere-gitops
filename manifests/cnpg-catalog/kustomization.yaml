@@ -13,7 +13,7 @@ kind: Kustomization
 # NOTE: no `namespace:` here. ClusterImageCatalog is cluster-scoped, and
 # kustomize would add the namespace to a kind it does not know.
 resources:
-  - https://raw.githubusercontent.com/cloudnative-pg/artifacts/6dcb9a09e0651f9e1a6ef80d68eec943b2fbd850/image-catalogs/catalog-system-trixie.yaml
+  - https://raw.githubusercontent.com/cloudnative-pg/artifacts/c92e79d3987b0becd74370feba49015c6b141504/image-catalogs/catalog-system-trixie.yaml
 # Never let a pruned Application take the catalog with it: every cluster
 # would lose its image source. The same guard as on the clusters.
 commonAnnotations:
