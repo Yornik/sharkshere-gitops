@@ -2,6 +2,10 @@
 
 This repository holds the desired state of the sharkshere Kubernetes cluster. ArgoCD reads this repository and makes the cluster agree with it.
 
+[![sharkshere: 66 apps, 20 domains, 1 house. Select to play the video on YouTube.](https://img.youtube.com/vi/NLyAEgoGobs/maxresdefault.jpg)](https://youtu.be/NLyAEgoGobs)
+
+The 2-minute video shows the cluster, the change flow and the incident write-ups.
+
 ## What this repository does
 
 - It defines 66 ArgoCD Applications for a 4-node Talos Linux cluster.
