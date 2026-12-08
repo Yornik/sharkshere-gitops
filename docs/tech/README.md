@@ -172,7 +172,7 @@ flowchart LR
   JFM -->|"1st choice"| TMDB
   JFM -->|"2nd choice"| OMDb
   JFS -->|"1st choice"| TVDB
-  JFS -->|"2nd choice, anime posters"| AniList
+  JFS -->|"2nd choice, fills gaps"| AniList
   JFS -->|"seasons fallback"| TMDB
   JFS -->|"fallback"| OMDb
   Sonarr -->|images| TVDB
@@ -188,13 +188,15 @@ flowchart LR
 | Radarr | Radarr metadata server (TMDB data), TMDB | Film titles, years and release dates; images from `image.tmdb.org`. |
 | Sonarr | Sonarr SkyHook (TVDB data), TVDB | Seasons, episode numbers and air dates; images from `artworks.thetvdb.com`. |
 | Jellyfin, Movies library | TMDB, then OMDb | Film metadata and images. |
-| Jellyfin, Shows library | TheTVDB plugin, AniList plugin, TMDB, OMDb | Series metadata from TVDB, then AniList, then OMDb. Season metadata from TVDB, then TMDB. Episode metadata from AniList, then TVDB, TMDB and OMDb. Posters from AniList first. TVDB comes first for series and seasons, so the season numbers match Sonarr. AniList only answers for anime. |
+| Jellyfin, Shows library | TheTVDB plugin, AniList plugin, TMDB, OMDb | Series metadata from TVDB, then AniList, then OMDb. Season metadata from TVDB, then TMDB. Episode metadata from TVDB, then AniList, TMDB and OMDb. Series and season images from TVDB, then AniList, then TMDB. TVDB comes first everywhere, so the season numbers match Sonarr and AniList only fills gaps. |
 | Recyclarr | TRaSH Guides on GitHub | Quality profiles, custom formats and release group tiers. It writes them into Sonarr and Radarr, which then score the releases from Prowlarr. No title metadata. |
 | Intro Skipper | none | Finds intros and credits from the audio of the local files. |
 
 NOTE: Seerr counts seasons as TMDB does, and Sonarr counts them as TVDB does. For an anime with a long break, TMDB can list a later season as more episodes of season 1. A request for "season 1" in Seerr then monitors only TVDB season 1 in Sonarr. Monitor the other seasons in Sonarr.
 
-NOTE: AniList has a separate entry for each anime season. It gives the anime posters and fills in series data that TVDB does not have. It does not decide the season numbers, because TVDB comes first.
+NOTE: AniList has a separate entry for each anime season. It fills in series data that TVDB does not have. It does not decide the season numbers, because TVDB comes first.
+
+WARNING: The AniList plugin searches by title for each series that has no AniList ID, also for a live-action series. It can attach the ID of an unrelated animated title, and that title's tags. On 2026-12-08 Mr. Robot showed the poster of a Korean CGI film. See [`../incidents/2026-12-08-jellyfin-anilist-matches-live-action.md`](../incidents/2026-12-08-jellyfin-anilist-matches-live-action.md). To clean a series: remove the AniList ID in Edit Metadata, empty Tags, and lock the Tags field.
 
 NOTE: Sonarr numbers anime episodes by absolute number only when the series type is Anime. Set the Anime Series Type to Anime in the Sonarr settings of Seerr, so new anime requests get it.
 

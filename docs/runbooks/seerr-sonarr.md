@@ -118,7 +118,7 @@ flowchart LR
 | Radarr | Radarr metadata server (TMDB data), TMDB | Film titles, years and release dates; images from `image.tmdb.org`. |
 | Sonarr | Sonarr SkyHook (TVDB data), TVDB | Seasons, episode numbers and air dates; images from `artworks.thetvdb.com`. |
 | Jellyfin, Movies library | TMDB, then OMDb | Film metadata and images. |
-| Jellyfin, Shows library | TheTVDB plugin, then TMDB and OMDb | Series, season and episode metadata and images. TVDB comes first, so the season numbers match Sonarr. |
+| Jellyfin, Shows library | TheTVDB plugin, then AniList, TMDB and OMDb | Series, season and episode metadata and images. TVDB comes first, so the season numbers match Sonarr. AniList fills gaps for anime, see [`../tech/README.md`](../tech/README.md). |
 | Intro Skipper | none | Finds intros and credits from the audio of the local files. |
 
 NOTE: Seerr counts seasons as TMDB does, and Sonarr counts them as TVDB does. For an anime with a long break, TMDB can list a later season as more episodes of season 1. A request for "season 1" in Seerr then monitors only TVDB season 1 in Sonarr. Monitor the other seasons in Sonarr.
