@@ -1225,7 +1225,7 @@ apps:
     helm:
       repoURL: https://cloudnative-pg.github.io/charts
       chart: cloudnative-pg
-      targetRevision: 0.29.2
+      targetRevision: 0.30.0
       values: |
         crds:
           create: true
