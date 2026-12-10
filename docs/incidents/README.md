@@ -46,6 +46,7 @@ The write-ups follow a fixed structure: Date, Effect, Cause, Correction, Prevent
 | 2026-12-05 | [hermes-host-migration.md](2026-12-05-hermes-host-migration.md) | The rsync move of the Hermes home to a new netcup image broke kubectl, two Python venvs and the cluster-health cron for about 40 minutes |
 | 2026-12-06 | [hermes-backup-offsite-gap.md](2026-12-06-hermes-backup-offsite-gap.md) | One unreadable WAL salvage file made the backup cron abort before the upload step, so the S3 bucket got no object for two nights, and no check watched the bucket |
 | 2026-12-07 | [slaapkamer-woonkamer-tuya-wedge-recurrence.md](2026-12-07-slaapkamer-woonkamer-tuya-wedge-recurrence.md) | Both Tuya units wedged within three hours despite the poll backoff, and the cron alert dedup hid the second unit from the report for a day |
+| 2026-12-10 | [lk-jwt-automerged-breaking-minor.md](2026-12-10-lk-jwt-automerged-breaking-minor.md) | An automerged minor removed the standalone mode of the MatrixRTC token service, so the pod crash-looped for about an hour; the runbook had warned in prose, no rule enforced it, and the merge sat 12 hours before the sync applied it |
 
 ## How to add an incident
 

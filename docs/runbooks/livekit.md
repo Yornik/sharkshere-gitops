@@ -72,8 +72,11 @@ from env values, not from a file mount. See the header comment of
 The SFU reports dropped participants to
 `https://rtc.finfra.party/sfu_webhook`, signed with the shared API
 key. The SFU-side webhook setting lives in `sharkshere-ansible`.
-Until that setting lands, `LIVEKIT_SANITY_CHECK_INTERVAL_SECONDS=60`
-in the deployment polls the SFU as the fallback.
+Verified live on 2026-12-10: a real call published audio. The SFU
+journal shows 4 event types delivered with status 200:
+track_published, track_unpublished, participant_left and
+room_finished. The LIVEKIT_SANITY_CHECK_INTERVAL_SECONDS fallback
+poll is gone since then. The webhook is the only channel.
 
 ## Why the SFU is on the jump host
 
@@ -220,7 +223,7 @@ Expected result: a new call connects. A call in progress drops.
 
 - `lk-jwt-service` creates the room through the admin API at `https://rtc.finfra.party/twirp/`. If the route is missing, `/sfu/get` answers 500 and the call stays on "Connecting". The log of `lk-jwt-service` shows `CreateLiveKitRoom: ... twirp error (status 404)`.
 
-- The IngressRoute serves `/sfu_webhook` on the public host. The SFU signs each call with the shared API key. The SFU-side webhook setting lives in `sharkshere-ansible`. Until that setting lands, the sanity check of the deployment is the fallback.
+- The IngressRoute serves `/sfu_webhook` on the public host. The SFU signs each call with the shared API key. The SFU-side webhook setting lives in `sharkshere-ansible`. Verified live on 2026-12-10: each event type answered 200.
 - Membership checks go to the in-cluster Tuwunel Service through `LIVEKIT_CS_API_URL_OVERRIDES`. They do not leave the cluster. The legacy endpoints still serve clients that call the public host directly.
 - Upstream ships breaking changes in minor bumps. Read the README at the tag before every bump. The 0.11.0 minor removed the standalone mode.
 - Embedded TURN is off. A client that cannot use UDP connects over ICE-TCP on port 7881.

@@ -12,12 +12,18 @@
 # here (lk-jwt-as.enc.yaml). Rotate the 2 together. See
 # docs/runbooks/livekit.md.
 #
+# The SFU webhook (sharkshere-ansible) delivers the room events since
+# 2026-12-10, verified live with status 200 on every event type. The
+# LIVEKIT_SANITY_CHECK_INTERVAL_SECONDS fallback poll is gone for that
+# reason.
+#
 # The 0.11.0 image ships no directories (read from the image: only the
 # 2 static binaries), so a registration-file mount has no mountpoint
 # under a read-only rootfs. The env tokens are the upstream-documented
 # alternative. Renovate tracks the tag; do not use `latest`. Upstream
 # ships breaking changes in minor bumps, so read the README at the tag
-# before a bump.
+# before a bump. See
+# docs/incidents/2026-12-10-lk-jwt-automerged-breaking-minor.md.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -77,13 +83,6 @@ spec:
             # internal shortcut (docs/configuration.md of the 0.11.0 tag).
             - name: LIVEKIT_CS_API_URL_OVERRIDES
               value: finfra.party=http://tuwunel.matrix.svc.cluster.local:8008
-            # Fallback for missed SFU webhooks: re-check with the SFU every
-            # 60 s whether a participant with a delegated leave is still
-            # connected. The webhook itself is an SFU-side setting in
-            # sharkshere-ansible (webhook.api_key and urls); see the
-            # runbook.
-            - name: LIVEKIT_SANITY_CHECK_INTERVAL_SECONDS
-              value: "60"
             - name: LIVEKIT_KEY
               valueFrom:
                 secretKeyRef:
