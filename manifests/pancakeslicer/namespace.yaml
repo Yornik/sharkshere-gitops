@@ -1,0 +1,6 @@
+# PancakeSlicer: self-hosted OrcaSlicer-engine web slicer, tailnet only.
+# The container runs as non-root 65532 (see deployment.yaml).
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: pancakeslicer

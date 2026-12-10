@@ -1,0 +1,30 @@
+# /data of PancakeSlicer: projects, model blobs, filament and printer
+# definitions, preferences and finished G-code. All server state lives
+# here. The engine stage cache under /data/jobs/stage-cache is capped
+# at 1 GiB by PANCAKE_STAGE_CACHE_MAX_MB in the deployment.
+#
+# The NFS-ssd class: the container UID 65532 writes through fsGroup
+# 65532, the same arrangement as secure-file-share. The class allows
+# volume expansion, so 20 Gi is a start, not a ceiling.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: pancakeslicer-data
+  namespace: pancakeslicer
+  annotations:
+    # truenas-ssd has reclaimPolicy Delete, so a deleted PVC deletes its
+    # NAS dataset. Projects and printer profiles exist only here, so a
+    # PVC that leaves git by mistake stays on the cluster.
+    # secure-file-share uses the same option.
+    argocd.argoproj.io/sync-options: Prune=false
+  labels:
+    app.kubernetes.io/name: pancakeslicer
+    app.kubernetes.io/instance: pancakeslicer
+spec:
+  # 1 pod at a time. deployment.yaml uses Recreate for this reason.
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: truenas-ssd
+  resources:
+    requests:
+      storage: 20Gi

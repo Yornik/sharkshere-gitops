@@ -1,0 +1,48 @@
+# Moonraker of the Troodon 2.0 printer, through a Tailscale egress
+# proxy, in the house pattern of
+# manifests/monitoring/service-kuma-metrics.yaml.
+#
+# The Tailscale operator closes the network gap: the annotation below
+# makes it start an egress proxy for this tailnet name, and it writes
+# the Service of that proxy into spec.externalName. The value in git is
+# a placeholder. The Application ignores that field (see
+# ignoreDifferences in apps/values.yaml), or ArgoCD and the operator
+# overwrite each other without end.
+#
+# CAUTION: The operator maps this port to the same port on the tailnet
+# target. Moonraker on troodon listens on 7125 on all interfaces (its
+# [server] block binds 0.0.0.0), so the port maps 1:1. Only port,
+# protocol and name have effect. Without a ports block the egress proxy
+# starts, the transport comes up, and no connection reaches the target.
+#
+# CAUTION: A new egress proxy is a new node under the tailnet lock. The
+# proxy joins locked out until a trusted key signs it: on the Hermes
+# host run `sudo tailscale lock sign nodekey:<key from
+# tailscale lock status>`. See the runbook. The proxy joins as
+# `pancakeslicer-troodon-moonraker`: the operator names an egress
+# proxy after its namespace and its Service.
+#
+# CAUTION: This Service sets no tag, so the proxy carries the default
+# `tag:k8s`. Before the merge, make sure the tailnet policy lets
+# `tag:k8s` devices connect to troodon on port 7125. See
+# docs/runbooks/pancakeslicer.md.
+#
+# Moonraker authorizes the proxy itself: the tailnet range is not in
+# trusted_clients of moonraker.conf on the printer, so the printer
+# connection in PancakeSlicer carries the Moonraker API key. Read it on
+# the printer with: ssh troodon 'curl -s
+# http://127.0.0.1:7125/access/api_key' (loopback is trusted).
+apiVersion: v1
+kind: Service
+metadata:
+  name: troodon-moonraker
+  namespace: pancakeslicer
+  annotations:
+    tailscale.com/tailnet-fqdn: troodon.hedgehog-wage.ts.net
+spec:
+  type: ExternalName
+  externalName: placeholder
+  ports:
+    - name: moonraker
+      port: 7125
+      protocol: TCP

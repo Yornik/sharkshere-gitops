@@ -1,0 +1,146 @@
+# PancakeSlicer (github.com/ZimengXiong/PancakeSlicer): a web UI plus a
+# Go server that spawns the OrcaSlicer C++ engine headless, one child
+# process per slice. The image is FROM scratch: no shell, no package
+# manager, UID/GID 65532, port 6868. Tailnet only at
+# https://pancakeslicer.hedgehog-wage.ts.net (ingress-tailnet.yaml):
+# no public IngressRoute and no public DNS record.
+#
+# The slicer pushes finished G-code to the Troodon 2.0 printer through
+# the Moonraker egress Service (service-troodon-moonraker.yaml).
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: pancakeslicer
+  namespace: pancakeslicer
+  labels:
+    app.kubernetes.io/name: pancakeslicer
+    app.kubernetes.io/instance: pancakeslicer
+spec:
+  # The data PVC is ReadWriteOnce with 1 writer: the update stops with
+  # Multi-Attach on RollingUpdate. See pvc-data.yaml and
+  # docs/incidents/grafana-rwo-multi-attach.md.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: pancakeslicer
+      app.kubernetes.io/instance: pancakeslicer
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: pancakeslicer
+        app.kubernetes.io/instance: pancakeslicer
+    spec:
+      # The app talks to no Kubernetes API.
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        # The image runs as 65532:65532 (read from the registry config
+        # blob of 0.5.14 before writing this spec). fsGroup gives 65532
+        # write access to the NFS volume, the secure-file-share
+        # arrangement.
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: pancakeslicer
+          # Index digest of the 0.5.14 release (linux/amd64, no CPU
+          # variant; the N150 nodes are x86-64-v3, so the baseline
+          # variant is safe to run). Renovate bumps the tag and the
+          # digest together. Upstream ships the same builds to
+          # ghcr.io/zimengxiong/pancakeslicer as a mirror.
+          image: zimengxiong/pancakeslicer:0.5.14@sha256:d5a43d1d51b0a7ede0d3a14c563a917827117bcb764894156c8bd41e3b24c727
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 6868
+              protocol: TCP
+          env:
+            # Shared bearer token: every mutating request requires it.
+            # There are no user accounts; the tailnet proxy is the only
+            # route in, and the token is the change guard. Read it with
+            # the sops command in secret-generator.yaml. An env value
+            # from a Secret does not reload into a running pod: a
+            # rotation needs the rollout restart in the runbook.
+            - name: ORCA_WEB_BEARER_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: pancakeslicer-app
+                  key: ORCA_WEB_BEARER_TOKEN
+            # The printer destinations this server can connect to and
+            # send to: only the Moonraker egress Service of the Troodon.
+            # The pods have no other route to a printer. A second
+            # printer means adding its Service here plus the rollout
+            # restart.
+            - name: ORCA_WEB_PRINTER_NETWORK
+              value: "troodon-moonraker.pancakeslicer.svc,troodon-moonraker.pancakeslicer.svc.cluster.local"
+            # The Tailscale Ingress proxy is the only HTTP client. With
+            # the pod CIDR trusted, the access log shows the tailnet
+            # address of the client instead of the proxy pod IP. Only
+            # cluster pods can spoof X-Forwarded-For at that point.
+            - name: ORCA_WEB_TRUSTED_PROXIES
+              value: "10.244.0.0/16"
+            # 2 C++ engine jobs at once, the upstream default. Extra
+            # slice requests wait in a fair queue.
+            - name: ORCA_WEB_MAX_JOBS
+              value: "2"
+            # Disposable non-planar stage cache under
+            # /data/jobs/stage-cache: capped so it cannot eat the PVC.
+            - name: PANCAKE_STAGE_CACHE_MAX_MB
+              value: "1024"
+          startupProbe:
+            httpGet:
+              path: /api/healthz
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            httpGet:
+              path: /api/healthz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /api/healthz
+              port: http
+            periodSeconds: 20
+            timeoutSeconds: 5
+          securityContext:
+            allowPrivilegeEscalation: false
+            # The image ships /tmp mode 1777 (Dockerfile stage: mkdir
+            # /runtime/tmp; chmod 1777), so the emptyDir mount below is
+            # allowed on a read-only rootfs. The engine writes its
+            # scratch files there (os.TempDir in the server source).
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          # Memory limit only, the house pattern: the engine bursts on
+          # CPU, and a CPU limit throttles a slice mid-run without
+          # protecting the node from anything the memory limit does not
+          # already cover. 6 GiB covers 2 engine jobs plus the 1 GiB
+          # stage cache with room for a large mesh. The upstream compose
+          # file caps at 8g; the nodes report 32 Gi allocatable each.
+          resources:
+            requests:
+              cpu: 250m
+              memory: 512Mi
+            limits:
+              memory: 6Gi
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: pancakeslicer-data
+        - name: tmp
+          emptyDir:
+            sizeLimit: 4Gi

@@ -1,0 +1,41 @@
+# Tailnet-only route for PancakeSlicer, in the house pattern of
+# manifests/secure-file-share/ingress-tailnet.yaml and
+# manifests/artex/ingress-tailnet.yaml. The Tailscale operator runs 1
+# proxy device for this Ingress. The proxy ends TLS with a certificate
+# for the ts.net name and sends plain HTTP to the server on :6868.
+# No public IngressRoute and no external-dns Service, so no public DNS
+# record exists. The library holds model files and the printer
+# credentials sit in the server state; the bearer token guards every
+# change on top of the tailnet boundary.
+#
+# The first label is the device name:
+# pancakeslicer.hedgehog-wage.ts.net. Tailnet Lock blocks the new
+# device until a trusted key signs it. See docs/runbooks/pancakeslicer.md
+# and docs/runbooks/tailnet-only-admin-uis.md.
+apiVersion: networking.k8s.io/v1
+kind: Ingress
+metadata:
+  name: pancakeslicer-tailnet
+  namespace: pancakeslicer
+  annotations:
+    # The proxy serves port 443 only. Without the redirect, an http://
+    # address times out instead of reaching the HTTPS one.
+    tailscale.com/http-redirect: "true"
+    # A tag of its own, not the default tag:k8s: the 2 internet-facing
+    # jump hosts can reach tag:k8s proxies. Add tag:pancakeslicer to
+    # tagOwners and to the tags the operator's OAuth client can assign
+    # in the Tailscale admin console BEFORE merging: the operator sets
+    # the tag only when it creates the device, and a change later costs
+    # a device replacement and a new signature. See
+    # docs/incidents/2026-10-23-truenas-smb-proxy-default-tag.md.
+    tailscale.com/tags: "tag:pancakeslicer"
+spec:
+  ingressClassName: tailscale
+  defaultBackend:
+    service:
+      name: pancakeslicer
+      port:
+        number: 6868
+  tls:
+    - hosts:
+        - pancakeslicer
