@@ -18,8 +18,9 @@ This runbook covers calls for the Matrix homeserver `finfra.party`: the LiveKit 
 
 Since 0.11.0, the token service runs as an application service of
 Tuwunel. Tuwunel forwards the `rtc/livekit` client and federation
-endpoints to it (MSC4512). It checks the room membership of every
-caller through Tuwunel (MSC4502) before it signs a token.
+endpoints to it (MSC4512). The token service checks the room
+membership of every caller through Tuwunel (MSC4502) before it signs
+a token.
 
 The trust rests on 2 tokens. They live in 2 SOPS files with the same
 values:
@@ -31,12 +32,28 @@ values:
 
 Rotate the tokens:
 
-1. Generate 2 values, 1 `openssl rand -hex 32` for each.
-2. Write both files with `sops`.
-3. Merge. ArgoCD restarts both Deployments.
+1. Generate 2 values:
 
-CAUTION: The Tuwunel Deployment uses `Recreate`. Matrix is down for
-the restart of the pod.
+   ```sh
+   openssl rand -hex 32
+   ```
+
+   Run the command twice. Use 1 value for each token.
+
+2. Write both files with `sops`.
+3. Merge. ArgoCD updates both Secrets.
+
+CAUTION: No reloader watches the Secrets. Neither pod restarts on
+its own. Restart both Deployments after the sync. The Tuwunel
+Deployment uses `Recreate`. Matrix is down for the restart of the
+pod.
+
+4. Restart both Deployments:
+
+   ```sh
+   kubectl --context yornik-sharkshere -n matrix rollout restart deploy/tuwunel
+   kubectl --context yornik-sharkshere -n livekit rollout restart deploy/lk-jwt-service
+   ```
 
 Check after the restart:
 
@@ -53,10 +70,10 @@ from env values, not from a file mount. See the header comment of
 `manifests/livekit/deployment-lk-jwt.yaml`.
 
 The SFU reports dropped participants to
-`https://rtc.finfra.party/sfu_webhook`, signed with the shared API key.
-The SFU-side webhook setting lives in `sharkshere-ansible`. Until it
-is set, `LIVEKIT_SANITY_CHECK_INTERVAL_SECONDS=60` in the deployment
-polls the SFU as the fallback.
+`https://rtc.finfra.party/sfu_webhook`, signed with the shared API
+key. The SFU-side webhook setting lives in `sharkshere-ansible`.
+Until that setting lands, `LIVEKIT_SANITY_CHECK_INTERVAL_SECONDS=60`
+in the deployment polls the SFU as the fallback.
 
 ## Why the SFU is on the jump host
 
@@ -203,7 +220,7 @@ Expected result: a new call connects. A call in progress drops.
 
 - `lk-jwt-service` creates the room through the admin API at `https://rtc.finfra.party/twirp/`. If the route is missing, `/sfu/get` answers 500 and the call stays on "Connecting". The log of `lk-jwt-service` shows `CreateLiveKitRoom: ... twirp error (status 404)`.
 
-- `/sfu_webhook` is routed on the public host. The SFU signs each call with the shared API key. The SFU-side webhook setting lives in `sharkshere-ansible`; until it is set, the sanity check of the deployment is the fallback.
-- Membership checks go to the in-cluster Tuwunel Service through `LIVEKIT_CS_API_URL_OVERRIDES`. They leave no cluster. The legacy endpoints still serve clients that call the public host directly.
+- The IngressRoute serves `/sfu_webhook` on the public host. The SFU signs each call with the shared API key. The SFU-side webhook setting lives in `sharkshere-ansible`. Until that setting lands, the sanity check of the deployment is the fallback.
+- Membership checks go to the in-cluster Tuwunel Service through `LIVEKIT_CS_API_URL_OVERRIDES`. They do not leave the cluster. The legacy endpoints still serve clients that call the public host directly.
 - Upstream ships breaking changes in minor bumps. Read the README at the tag before every bump. The 0.11.0 minor removed the standalone mode.
 - Embedded TURN is off. A client that cannot use UDP connects over ICE-TCP on port 7881.

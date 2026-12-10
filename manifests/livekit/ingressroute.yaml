@@ -16,7 +16,8 @@
 # the API secret, so the path gives nothing to an anonymous caller. Nothing
 # else reaches the SFU. /sfu_webhook takes the room events of the SFU:
 # the participant-left reports that drive the delegated leaves. The SFU
-# signs each call with the shared API key, so the path gives nothing to an
+# signs each call with the shared API key and secret, so the path gives
+# nothing to an
 # anonymous caller. The SFU-side webhook setting lives in
 # sharkshere-ansible (see docs/runbooks/livekit.md).
 #
