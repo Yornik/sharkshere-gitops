@@ -1307,7 +1307,7 @@ apps:
     helm:
       repoURL: https://valkey.io/valkey-helm/
       chart: valkey
-      targetRevision: 1.1.0
+      targetRevision: 1.1.1
       values: |
         replica:
           enabled: false
