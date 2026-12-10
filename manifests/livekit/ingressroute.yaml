@@ -1,7 +1,8 @@
 # rtc.finfra.party is the MatrixRTC entry point of the homeserver. One host,
 # two kinds of path, as in the Element reference deployment:
 #
-#   /sfu/get, /get_token, /delegate_delayed_leave, /healthz
+#   /sfu/get, /get_token, /delegate_delayed_leave, /healthz,
+#   /sfu_webhook
 #                   lk-jwt-service, in this namespace. The client finds the
 #                   base URL through the livekit_service_url that Tuwunel
 #                   publishes (TUWUNEL_WELL_KNOWN__LIVEKIT_URL).
@@ -13,8 +14,11 @@
 # must reach the SFU: without it /sfu/get answers 500 and a call stays on
 # "Connecting" (found on 2026-12-05). Every call needs a token signed with
 # the API secret, so the path gives nothing to an anonymous caller. Nothing
-# else reaches the SFU. /sfu_webhook of lk-jwt-service is not routed; the
-# SFU is not set up to call it (see docs/runbooks/livekit.md).
+# else reaches the SFU. /sfu_webhook takes the room events of the SFU:
+# the participant-left reports that drive the delegated leaves. The SFU
+# signs each call with the shared API key, so the path gives nothing to an
+# anonymous caller. The SFU-side webhook setting lives in
+# sharkshere-ansible (see docs/runbooks/livekit.md).
 #
 # No fail2ban and no rate-limit. Every call start makes a handful of 4xx
 # answers legitimately (a token request before the OpenID token is ready, a
@@ -45,7 +49,8 @@ spec:
         && (PathPrefix(`/sfu/get`)
         || PathPrefix(`/get_token`)
         || PathPrefix(`/delegate_delayed_leave`)
-        || PathPrefix(`/healthz`))
+        || PathPrefix(`/healthz`)
+        || PathPrefix(`/sfu_webhook`))
       kind: Rule
       middlewares:
         - name: security-headers

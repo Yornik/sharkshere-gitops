@@ -1,12 +1,23 @@
-# lk-jwt-service: the token service of MatrixRTC (Element Call). A client
-# that wants a call asks it for a LiveKit token. It checks the Matrix OpenID
-# token of the client against the homeserver, then signs a LiveKit token
-# with the shared key and secret.
+# lk-jwt-service: the token service of MatrixRTC (Element Call). It runs
+# as an application service of the homeserver: Tuwunel forwards the
+# rtc/livekit client and federation endpoints to it (MSC4512), and it
+# checks the room membership of every caller through the homeserver
+# (MSC4502) before it signs a LiveKit token.
 #
-# Version 0.10.0 runs standalone and refuses to start without
-# LIVEKIT_FULL_ACCESS_HOMESERVERS. The unreleased 0.11.0 on main describes a
-# different mode (application service only), so do not follow the README of
-# main for this image. Renovate tracks the tag; do not use `latest`.
+# Since 0.11.0 the standalone mode is gone: without the application
+# service tokens and LIVEKIT_HS_SERVER_NAME the binary exits at startup
+# (2026-12-10, the automerged minor of PR #813). The tokens live in 2
+# SOPS files with the same values: the registration file of Tuwunel
+# (manifests/matrix/lk-jwt-registration.enc.yaml) and the env Secret
+# here (lk-jwt-as.enc.yaml). Rotate the 2 together. See
+# docs/runbooks/livekit.md.
+#
+# The 0.11.0 image ships no directories (read from the image: only the
+# 2 static binaries), so a registration-file mount has no mountpoint
+# under a read-only rootfs. The env tokens are the upstream-documented
+# alternative. Renovate tracks the tag; do not use `latest`. Upstream
+# ships breaking changes in minor bumps, so read the README at the tag
+# before a bump.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -41,11 +52,38 @@ spec:
             # routes /rtc on this host to the SFU on the jump host.
             - name: LIVEKIT_URL
               value: wss://rtc.finfra.party
-            # Only users of this homeserver get a token. The default of the
-            # service is none, and `*` would serve any homeserver that
-            # presents a valid OpenID token.
-            - name: LIVEKIT_FULL_ACCESS_HOMESERVERS
+            # The homeserver this service is registered with: the domain part
+            # of every user ID, the same value as TUWUNEL_SERVER_NAME.
+            - name: LIVEKIT_HS_SERVER_NAME
               value: finfra.party
+            # The application service tokens, the same values the
+            # registration file of Tuwunel holds. AS_TOKEN: this service
+            # authenticates its membership checks to Tuwunel. HS_TOKEN:
+            # Tuwunel authenticates its proxied rtc/livekit requests to
+            # this service.
+            - name: LIVEKIT_AS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: lk-jwt-as
+                  key: AS_TOKEN
+            - name: LIVEKIT_HS_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: lk-jwt-as
+                  key: HS_TOKEN
+            # Membership checks go straight to the in-cluster Service. The
+            # default path leaves the cluster over the edge and comes back
+            # on the public name; this override is the upstream-recommended
+            # internal shortcut (docs/configuration.md of the 0.11.0 tag).
+            - name: LIVEKIT_CS_API_URL_OVERRIDES
+              value: finfra.party=http://tuwunel.matrix.svc.cluster.local:8008
+            # Fallback for missed SFU webhooks: re-check with the SFU every
+            # 60 s whether a participant with a delegated leave is still
+            # connected. The webhook itself is an SFU-side setting in
+            # sharkshere-ansible (webhook.api_key and urls); see the
+            # runbook.
+            - name: LIVEKIT_SANITY_CHECK_INTERVAL_SECONDS
+              value: "60"
             - name: LIVEKIT_KEY
               valueFrom:
                 secretKeyRef:
@@ -56,6 +94,13 @@ spec:
                 secretKeyRef:
                   name: livekit-app
                   key: LIVEKIT_SECRET
+            # No env entry for LIVEKIT_REMOTE_CAN_PUBLISH_HOMESERVERS,
+            # on purpose. The 0.11.0 default is empty: users of other
+            # homeservers can watch and listen but not publish. This
+            # keeps the stance of the removed
+            # LIVEKIT_FULL_ACCESS_HOMESERVERS=finfra.party. Set a
+            # comma-separated list of server names to open publishing
+            # for federated partners.
           readinessProbe:
             httpGet:
               path: /healthz
@@ -80,4 +125,7 @@ spec:
               cpu: 10m
               memory: 32Mi
             limits:
+              # 0.11.0 keeps delegated leave events in memory without a
+              # Redis, one small record per call participant. 128 Mi
+              # stays ample.
               memory: 128Mi
