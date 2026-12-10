@@ -29,7 +29,12 @@ spec:
     spec:
       containers:
         - name: lk-jwt-service
-          image: ghcr.io/element-hq/lk-jwt-service:0.11.0
+          # 0.11.0 refuses to start without application-service tokens
+          # (LIVEKIT_AS_TOKEN/LIVEKIT_HS_TOKEN and LIVEKIT_HS_SERVER_NAME);
+          # the pod crash-looped on it on 2026-12-10. 0.10.0 is the last
+          # standalone release. See the Known limits of
+          # docs/runbooks/livekit.md before any bump.
+          image: ghcr.io/element-hq/lk-jwt-service:0.10.0
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
