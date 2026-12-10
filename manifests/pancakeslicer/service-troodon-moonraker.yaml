@@ -18,7 +18,14 @@
 # CAUTION: A new egress proxy is a new node under the tailnet lock. The
 # proxy joins locked out until a trusted key signs it: on the Hermes
 # host run `sudo tailscale lock sign nodekey:<key from
-# tailscale lock status>`. See the runbook.
+# tailscale lock status>`. See the runbook. The proxy joins as
+# `pancakeslicer-troodon-moonraker`: the operator names an egress
+# proxy after its namespace and its Service.
+#
+# CAUTION: This Service sets no tag, so the proxy carries the default
+# `tag:k8s`. Before the merge, make sure the tailnet policy lets
+# `tag:k8s` devices connect to troodon on port 7125. See
+# docs/runbooks/pancakeslicer.md.
 #
 # Moonraker authorizes the proxy itself: the tailnet range is not in
 # trusted_clients of moonraker.conf on the printer, so the printer

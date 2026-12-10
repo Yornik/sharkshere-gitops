@@ -23,7 +23,7 @@ metadata:
     tailscale.com/http-redirect: "true"
     # A tag of its own, not the default tag:k8s: the 2 internet-facing
     # jump hosts can reach tag:k8s proxies. Add tag:pancakeslicer to
-    # tagOwners and to the tags the operator's OAuth client may assign
+    # tagOwners and to the tags the operator's OAuth client can assign
     # in the Tailscale admin console BEFORE merging: the operator sets
     # the tag only when it creates the device, and a change later costs
     # a device replacement and a new signature. See

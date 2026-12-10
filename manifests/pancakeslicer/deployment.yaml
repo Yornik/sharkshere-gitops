@@ -71,7 +71,7 @@ spec:
                 secretKeyRef:
                   name: pancakeslicer-app
                   key: ORCA_WEB_BEARER_TOKEN
-            # The printer destinations this server may connect to and
+            # The printer destinations this server can connect to and
             # send to: only the Moonraker egress Service of the Troodon.
             # The pods have no other route to a printer. A second
             # printer means adding its Service here plus the rollout
@@ -84,7 +84,7 @@ spec:
             # cluster pods can spoof X-Forwarded-For at that point.
             - name: ORCA_WEB_TRUSTED_PROXIES
               value: "10.244.0.0/16"
-            # Two C++ engine jobs at once, the upstream default. Extra
+            # 2 C++ engine jobs at once, the upstream default. Extra
             # slice requests wait in a fair queue.
             - name: ORCA_WEB_MAX_JOBS
               value: "2"
@@ -123,7 +123,7 @@ spec:
           # Memory limit only, the house pattern: the engine bursts on
           # CPU, and a CPU limit throttles a slice mid-run without
           # protecting the node from anything the memory limit does not
-          # already cover. 6 Gi covers two engine jobs plus the 1 GiB
+          # already cover. 6 GiB covers 2 engine jobs plus the 1 GiB
           # stage cache with room for a large mesh. The upstream compose
           # file caps at 8g; the nodes report 32 Gi allocatable each.
           resources:

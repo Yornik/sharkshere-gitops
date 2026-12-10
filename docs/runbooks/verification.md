@@ -28,7 +28,7 @@ breaks.
 | [foundryvtt.md](foundryvtt.md) | 9 | 9 verified | Plan claims verified by jev-1.13 on 2026-11-29 against the Foundry docs (configuration, audio-video, aws-s3 articles) and the felddy image README + Kubernetes guide; the DS gap and the zone state were read live with dig and the Cloudflare API the same day. The live checks (first boot, the /join ban rule, the S3 browse, the backup run, the dane and caa CronJobs) are the merger's post-merge steps, listed in the PR body. |
 | [pancakeslicer.md](pancakeslicer.md) | 8 | design verified, live checks pending | Pre-merge sweep of 2026-12-10: the 0.5.14 amd64 digest, UID 65532 and the /tmp mode 1777 read from the registry config blob; the /api/healthz probe route and the engine temp use read from the server source; Moonraker on troodon read live (binds 0.0.0.0:7125, loopback reads the API key, tailnet range not trusted); the troodon tailnet name and the free `pancakeslicer` device name checked on the tailnet; the pod CIDR 10.244.0.0/16 and the truenas-ssd class read from the cluster. The live checks (rollout, device signing, healthz 200, a real slice, connection test, test send) are the merger's post-merge steps, listed in the PR body. |
 
-Totals: 48 claims, 48 verified, 0 contradicted after rewording, 0 open.
+Totals: 40 claims, 40 verified, 15 claims pending live checks (artex 7, pancakeslicer 8), 0 contradicted after rewording, 0 open.
 
 ## What verification covers
 

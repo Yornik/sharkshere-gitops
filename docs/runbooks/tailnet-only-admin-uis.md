@@ -2,7 +2,7 @@
 
 ArgoCD, Grafana, Alertmanager, ArchiSteamFarm, qBittorrent, Seerr, Sonarr, Radarr, Prowlarr, MeTube, the
 Vaultwarden admin panel, the TrueNAS web interface, the boiler page of shelly-control, the
-secure-file-share control page and the ARTEX console are reachable on
+secure-file-share control page, the ARTEX console and PancakeSlicer are reachable on
 the tailnet only, over HTTPS. This file
 says how to reach them, how to activate a new proxy device, what changed, and
 how to undo the change.
@@ -24,6 +24,7 @@ how to undo the change.
 | Shelly control (boiler) | `https://boiler.hedgehog-wage.ts.net` | none |
 | secure-file-share control | `https://secure-share-control.hedgehog-wage.ts.net` | none |
 | ARTEX | `https://artex.hedgehog-wage.ts.net` | none |
+| PancakeSlicer | `https://pancakeslicer.hedgehog-wage.ts.net` | none |
 
 ## How to reach them
 
@@ -93,7 +94,7 @@ keeps syncing in the meantime, so a merge on GitHub still reaches the cluster.
 5. Check the device name:
 
    ```sh
-   tailscale status | grep -E 'grafana|alertmanager|argocd|asf|qbittorrent|requests|sonarr|radarr|prowlarr|metube|vaultwarden-admin|boiler|artex| nas(-[0-9]+)? '
+   tailscale status | grep -E 'grafana|alertmanager|argocd|asf|qbittorrent|requests|sonarr|radarr|prowlarr|metube|vaultwarden-admin|boiler|artex|pancakeslicer| nas(-[0-9]+)? '
    ```
 
 Expected result: each name is as in the table above, without a suffix.
@@ -185,6 +186,7 @@ Each application keeps its own login, except Alertmanager and Shelly control:
 | TrueNAS | The TrueNAS login. See [`truenas-ui.md`](truenas-ui.md) for the settings that keep it safe. |
 | Shelly control | None. The tailnet policy grant for `tag:boiler` is the only gate. A device that the grant allows can change the rules and switch the boiler. The service answers only to its ts.net name, so a page from another site in the browser cannot use it. See [`shelly-control.md`](shelly-control.md). |
 | ARTEX | The console login. The first visit claims the instance with the one-time setup token. See [`artex.md`](artex.md). |
+| PancakeSlicer | The shared bearer token from the SOPS secret. See [`pancakeslicer.md`](pancakeslicer.md). |
 
 CAUTION: Alertmanager has no login. A device on the tailnet can silence every
 alert. Keep the tailnet limited to your own devices. To add a gate, use
@@ -249,13 +251,15 @@ Use this to get in at once, before or instead of a revert.
    kubectl --context yornik-sharkshere -n asf port-forward svc/asf 1242:1242
    kubectl --context yornik-sharkshere -n jellyfin port-forward svc/qbittorrent 8081:8080
    kubectl --context yornik-sharkshere -n truenas-ui port-forward svc/truenas-ui 8443:443
+   kubectl --context yornik-sharkshere -n pancakeslicer port-forward svc/pancakeslicer 6868:6868
    ```
 
 2. Open the local address: `http://localhost:8080` for ArgoCD,
    `http://localhost:3000` for Grafana, `http://localhost:9093` for
    Alertmanager, `http://localhost:1242` for
    ArchiSteamFarm, `http://localhost:8081` for qBittorrent or
-   `https://localhost:8443` for TrueNAS. The browser warns about the
+   `https://localhost:8443` for TrueNAS or `http://localhost:6868` for
+   PancakeSlicer. The browser warns about the
    self-signed certificate of the NAS. At home, open `https://192.168.1.42`
    without the port-forward.
 
@@ -328,6 +332,7 @@ curl -sSI https://radarr.hedgehog-wage.ts.net/ | head -1
 curl -sSI https://prowlarr.hedgehog-wage.ts.net/ | head -1
 curl -sSI https://nas.hedgehog-wage.ts.net/ | head -1
 curl -sSI https://boiler.hedgehog-wage.ts.net/ | head -1
+curl -sSI https://pancakeslicer.hedgehog-wage.ts.net/ | head -1
 ```
 
 Each command returns `200`, or a redirect to a login page. The first request after a new device can take
