@@ -189,11 +189,12 @@ spec:
                   name: cnpg-s3-wal
                   key: ACCESS_SECRET_KEY
 
-            # Heisenbridge registers as an appservice through the YAML file
-            # this directory holds. Both sides share one registration file
-            # (mounted from Secret/heisenbridge-registration) with the same
-            # as_token and hs_token, which is the whole of the
-            # homeserver-to-bridge trust.
+            # Each appservice registers through a YAML file in this
+            # directory: heisenbridge and lk-jwt-service. The volume
+            # below is a projection of both registration Secrets. The
+            # lk-jwt file claims the rtc/livekit proxy prefix (MSC4512)
+            # and the is_joined scope (MSC4502). Tuwunel loads every
+            # YAML at each start, so a file change needs a restart.
             - name: TUWUNEL_APPSERVICE_DIR
               value: "/appservices"
 
@@ -383,11 +384,24 @@ spec:
         - name: backups
           persistentVolumeClaim:
             claimName: tuwunel-backup-ssd
-        # The registration file reaches both containers from one Secret, so
-        # the tokens cannot drift between the two sides of the bridge.
+        # Both registration files in 1 directory. Tuwunel loads every
+        # .yaml and .yml in TUWUNEL_APPSERVICE_DIR at each start. A
+        # projected volume merges the 2 Secrets into it; 1 Secret volume
+        # cannot hold both apps. Each app keeps its own trust: the
+        # bridge reads its file, and lk-jwt-service reads the same
+        # tokens from the env Secret in its namespace. The 2 SOPS files
+        # hold the same values. Rotate them together. See
+        # docs/runbooks/livekit.md.
         - name: appservices
-          secret:
-            secretName: heisenbridge-registration
-            items:
-              - key: heisenbridge-registration.yaml
-                path: heisenbridge.yaml
+          projected:
+            sources:
+              - secret:
+                  name: heisenbridge-registration
+                  items:
+                    - key: heisenbridge-registration.yaml
+                      path: heisenbridge.yaml
+              - secret:
+                  name: lk-jwt-registration
+                  items:
+                    - key: lk-jwt-registration.yaml
+                      path: lk-jwt-service.yaml

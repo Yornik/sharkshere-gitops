@@ -14,9 +14,70 @@ This runbook covers calls for the Matrix homeserver `finfra.party`: the LiveKit 
 | Egress Service | `svc/livekit-sfu`. The Tailscale operator makes `spec.externalName` point to its proxy. |
 | Shared key | Secret `livekit-app` here and `livekit_api_key` / `livekit_api_secret` in Ansible. |
 
+## Application service mode
+
+Since 0.11.0, the token service runs as an application service of
+Tuwunel. Tuwunel forwards the `rtc/livekit` client and federation
+endpoints to it (MSC4512). The token service checks the room
+membership of every caller through Tuwunel (MSC4502) before it signs
+a token.
+
+The trust rests on 2 tokens. They live in 2 SOPS files with the same
+values:
+
+| File | Who reads it |
+|---|---|
+| `manifests/matrix/lk-jwt-registration.enc.yaml` | Tuwunel, as the registration file in `/appservices` |
+| `manifests/livekit/lk-jwt-as.enc.yaml` | The token service, as the env values `LIVEKIT_AS_TOKEN` and `LIVEKIT_HS_TOKEN` |
+
+Rotate the tokens:
+
+1. Generate 2 values:
+
+   ```sh
+   openssl rand -hex 32
+   ```
+
+   Run the command twice. Use 1 value for each token.
+
+2. Write both files with `sops`.
+3. Merge. ArgoCD updates both Secrets.
+
+CAUTION: No reloader watches the Secrets. Neither pod restarts on
+its own. Restart both Deployments after the sync. The Tuwunel
+Deployment uses `Recreate`. Matrix is down for the restart of the
+pod.
+
+4. Restart both Deployments:
+
+   ```sh
+   kubectl --context yornik-sharkshere -n matrix rollout restart deploy/tuwunel
+   kubectl --context yornik-sharkshere -n livekit rollout restart deploy/lk-jwt-service
+   ```
+
+Check after the restart:
+
+```sh
+kubectl --context yornik-sharkshere -n livekit get pods
+kubectl --context yornik-sharkshere -n matrix get pods
+```
+
+Expected result: both pods Ready. Then send `!admin appservices list`
+in the admin room. Expected result: the list names `lk-jwt-service`.
+
+The image ships no directories, so the token service takes its tokens
+from env values, not from a file mount. See the header comment of
+`manifests/livekit/deployment-lk-jwt.yaml`.
+
+The SFU reports dropped participants to
+`https://rtc.finfra.party/sfu_webhook`, signed with the shared API
+key. The SFU-side webhook setting lives in `sharkshere-ansible`.
+Until that setting lands, `LIVEKIT_SANITY_CHECK_INTERVAL_SECONDS=60`
+in the deployment polls the SFU as the fallback.
+
 ## Why the SFU is on the jump host
 
-The edge forwards TCP only and the Hetzner firewall opens no public UDP. An SFU in the cluster would put 3 layers of NAT between the client and the media, and it would advertise the home IP address. On the jump host, the public address is on the interface. The media never crosses the home uplink.
+The edge forwards TCP only and the Hetzner firewall opens no public UDP. An SFU in the cluster would put 3 layers of NAT between the client and the media, and it would advertise the home IP address. On the jump host, the public address is on the interface. The media does not cross the home uplink.
 
 NOTE: `rtc.node_ip` takes 1 IPv4 address. Media uses `jump-eu-central` only. There is no failover to `jump-eu-north`.
 
@@ -99,7 +160,7 @@ NOTE: Clients cache the transport list for 1 day. Sign out and in, or restart th
 Traefik requests a certificate when it sees a new router. If the request fails, Traefik does not retry it. This happens in 2 cases:
 
 - The DNS record does not exist yet. ExternalDNS runs every 5 minutes.
-- Traefik is not Ready yet. After a restart, the pod is Ready about 27 seconds after it starts, and Traefik requests the certificate about 14 seconds after it starts. Let's Encrypt then fetches the challenge from a Service with no ready endpoint. See [`../incidents/2026-12-05-traefik-acme-race-new-host.md`](../incidents/2026-12-05-traefik-acme-race-new-host.md).
+- Traefik is not Ready yet. After a restart, the pod is Ready about 27 seconds after it starts, and Traefik requests the certificate about 14 seconds after it starts. The CA then fetches the challenge from a Service with no ready endpoint. See [`../incidents/2026-12-05-traefik-acme-race-new-host.md`](../incidents/2026-12-05-traefik-acme-race-new-host.md).
 
 A restart of Traefik does not fix the second case. Make Traefik see a new router while it is Ready:
 
@@ -159,7 +220,7 @@ Expected result: a new call connects. A call in progress drops.
 
 - `lk-jwt-service` creates the room through the admin API at `https://rtc.finfra.party/twirp/`. If the route is missing, `/sfu/get` answers 500 and the call stays on "Connecting". The log of `lk-jwt-service` shows `CreateLiveKitRoom: ... twirp error (status 404)`.
 
-- The SFU does not call `/sfu_webhook` of `lk-jwt-service`. That endpoint only matters in the application-service mode of the 0.11 series. The route is not public.
-- `lk-jwt-service` checks the OpenID token over the federation API. The lookup of `finfra.party` leaves the cluster and returns through the edge. It works, and the traffic is small.
-- Version 0.10.0 of `lk-jwt-service` is the last standalone release. Read its README at the tag before you bump it.
+- The IngressRoute serves `/sfu_webhook` on the public host. The SFU signs each call with the shared API key. The SFU-side webhook setting lives in `sharkshere-ansible`. Until that setting lands, the sanity check of the deployment is the fallback.
+- Membership checks go to the in-cluster Tuwunel Service through `LIVEKIT_CS_API_URL_OVERRIDES`. They do not leave the cluster. The legacy endpoints still serve clients that call the public host directly.
+- Upstream ships breaking changes in minor bumps. Read the README at the tag before every bump. The 0.11.0 minor removed the standalone mode.
 - Embedded TURN is off. A client that cannot use UDP connects over ICE-TCP on port 7881.

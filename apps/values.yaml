@@ -1090,6 +1090,19 @@ apps:
   matrix:
     namespace: matrix
     path: manifests/matrix
+    # ArgoCD computes diffs with a server-side dry-run apply
+    # (controller.diff.server.side). The dry run merges list items by
+    # key: volumes by name. The lk-jwt-service migration turns the
+    # volume `appservices` of the Tuwunel Deployment from 1 Secret
+    # into a projection of 2 Secrets. The dry run keeps the old
+    # `secret:` source next to the new `projected:` source on the same
+    # volume name, the API server rejects a volume with 2 sources, and
+    # the Application stays in a ComparisonError. The client-side diff
+    # uses the last applied configuration and drops the old source.
+    # Same class as the qbittorrent incident: see
+    # docs/incidents/2026-11-29-qbittorrent-started-before-vpn.md.
+    annotations:
+      argocd.argoproj.io/compare-options: ServerSideDiff=false
 
   # Foundry VTT (virtual tabletop) on its own zone cavecafe.party: the
   # felddy image installs the licensed distribution with the account

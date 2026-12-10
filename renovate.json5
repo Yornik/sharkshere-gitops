@@ -133,6 +133,31 @@
         'dependencies',
       ],
     },
+    // lk-jwt-service of manifests/livekit ships breaking changes in
+    // minor bumps: 0.11.0 removed the standalone mode in a minor, and
+    // the automerge of that minor crash-looped the token service
+    // (2026-12-10, PR #813). The deployment runs the application
+    // service mode now, but a future minor can change the required
+    // env or the registration shape again. A person reads each bump
+    // against the README of the tag. This rule turns automerge off
+    // for that image only. Its labels leave out `automerge`, as for
+    // the rules above. It comes before the major rule, so a major
+    // bump still gets the `major` label.
+    {
+      matchPackageNames: [
+        'ghcr.io/element-hq/lk-jwt-service',
+      ],
+      // The note lands on every bump PR, at the point of action.
+      prBodyNotes: [
+        'Read the release notes and the README at the new tag before merging. Upstream ships breaking changes in minor bumps: 0.11.0 removed the standalone mode. Check the application-service env and the registration file against docs/runbooks/livekit.md before you merge.',
+      ],
+      groupName: null,
+      automerge: false,
+      labels: [
+        'renovate',
+        'dependencies',
+      ],
+    },
     {
       matchUpdateTypes: [
         'major',
