@@ -1137,6 +1137,27 @@ apps:
     namespace: privatebin
     path: manifests/privatebin
 
+  # PancakeSlicer: self-hosted OrcaSlicer-engine web slicer
+  # (ZimengXiong/PancakeSlicer), tailnet only at
+  # https://pancakeslicer.hedgehog-wage.ts.net. It slices on the
+  # cluster and pushes G-code to the Troodon 2.0 printer through the
+  # Moonraker egress Service. Bearer token:
+  # manifests/pancakeslicer/pancakeslicer-app.enc.yaml. First deploy,
+  # printer tuning from printer.cfg, restore:
+  # docs/runbooks/pancakeslicer.md.
+  pancakeslicer:
+    namespace: pancakeslicer
+    path: manifests/pancakeslicer
+    # The Tailscale operator writes the proxy address into the
+    # spec.externalName of the Moonraker egress Service. Without the
+    # ignore, ArgoCD and the operator overwrite each other.
+    ignoreDifferences:
+      - group: ""
+        kind: Service
+        name: troodon-moonraker
+        jsonPointers:
+          - /spec/externalName
+
   argocd-config:
     namespace: argocd
     path: manifests/argocd-config

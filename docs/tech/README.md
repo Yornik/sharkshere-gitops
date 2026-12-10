@@ -2,11 +2,11 @@
 
 > Moved from the repository root. The root `README.md` is the short operator-facing version; this file keeps the full narrative, diagrams and inventories. Incident write-ups live in [`../incidents/`](../incidents/README.md).
 
-GitOps control plane for the sharkshere homelab platform — a 4-node Talos Kubernetes cluster reconciling 66 ArgoCD Applications that serve 20 public HTTPS domains end-to-end, including self-hosted **GitLab CE** (with container registry on `registry.git.yornik.eu` and git-over-SSH on `:2222`), **OpenProject**, **Vaultwarden**, **Jellyfin**, a Fediverse instance and a **Matrix** homeserver on its own zone.
+GitOps control plane for the sharkshere homelab platform — a 4-node Talos Kubernetes cluster reconciling 67 ArgoCD Applications that serve 20 public HTTPS domains end-to-end, including self-hosted **GitLab CE** (with container registry on `registry.git.yornik.eu` and git-over-SSH on `:2222`), **OpenProject**, **Vaultwarden**, **Jellyfin**, a Fediverse instance and a **Matrix** homeserver on its own zone.
 
 Traffic enters via two Hetzner edge nodes (HAProxy L4 TCP with PROXY v2 preserving real client IPs), tunnels through a Tailscale mesh, and terminates TLS at in-cluster Traefik via ACME (Let's Encrypt HTTP-01).
 
-The admin interfaces do not take that path. The ArgoCD UI, Grafana, Alertmanager, ArchiSteamFarm, qBittorrent, Seerr, Sonarr, Radarr, Prowlarr, MeTube, the Vaultwarden admin panel, the TrueNAS web interface, the boiler page of shelly-control, the secure-share control page and the ARTEX console are reachable from a tailnet device only, through Tailscale Ingress proxies that terminate TLS with a `ts.net` certificate. See [Tailnet only](#tailnet-only).
+The admin interfaces do not take that path. The ArgoCD UI, Grafana, Alertmanager, ArchiSteamFarm, qBittorrent, Seerr, Sonarr, Radarr, Prowlarr, MeTube, the Vaultwarden admin panel, the TrueNAS web interface, the boiler page of shelly-control, the secure-share control page, the ARTEX console and PancakeSlicer are reachable from a tailnet device only, through Tailscale Ingress proxies that terminate TLS with a `ts.net` certificate. See [Tailnet only](#tailnet-only).
 
 This repo is one of three:
 
@@ -25,7 +25,7 @@ This repo is one of three:
 | Kubelet | `podPidsLimit: 4096` and `seccompDefault: true` on all 4 nodes. Omni manages this configuration, not this repository. The PID limit is an Omni cluster config patch on `machine.kubelet.extraConfig`, applied on 2026-10-21. Talos v1.14 marks `machine.kubelet` deprecated, but this cluster's config uses it: a `KubeletConfig` document next to it fails with "kubelet config is already set in v1alpha1 config". |
 | Conntrack | `nf_conntrack_max` 1048576 on all 4 nodes, an Omni cluster config patch on `machine.sysctls` (id `500-conntrack-max-1m`), applied on 2026-12-07, live without a reboot. The kernel default was 262144; a full-range ARTEX port scan reached 90.4 percent of it and fired `NodeHighNumberConntrackEntriesUsed` for minutes. See the ARTEX runbook. |
 | Memory | 128 GiB cluster total |
-| Workloads | 66 ArgoCD Applications, 20 public HTTPS domains, 15 tailnet-only web interfaces, 1 tailnet-only SMB service |
+| Workloads | 67 ArgoCD Applications, 20 public HTTPS domains, 16 tailnet-only web interfaces, 1 tailnet-only SMB service |
 | Postgres | 4 CloudNativePG Clusters (shared / OpenProject / GitLab / soiree), 3-instance HA each. See [`database.md`](database.md). |
 | Matrix | Tuwunel homeserver + Heisenbridge IRC bridge on `finfra.party`, media in Hetzner S3. See [`matrix.md`](matrix.md). |
 | Object storage | 11 buckets in Hetzner Object Storage (WAL archive + per-app backends + Matrix media + Foundry assets and backups) |
@@ -274,6 +274,7 @@ manifests/      per-app manifests and Kustomize overlays
 | `privatebin` | `privatebin` | secure paste service (`secrets.yornik.eu`) |
 | `secure-file-share` | `secure-file-share` | zero-knowledge file sharing (`secure-share.yornik.eu`) — see [runbook](../runbooks/secure-file-share.md) |
 | `artex` | `artex` | autonomous penetration testing, tailnet only (`artex.hedgehog-wage.ts.net`), database on shared-pg — see [runbook](../runbooks/artex.md) |
+| `pancakeslicer` | `pancakeslicer` | OrcaSlicer-engine web slicer for the Troodon 2.0 printer, tailnet only (`pancakeslicer.hedgehog-wage.ts.net`); pushes G-code through the Moonraker egress Service `troodon-moonraker` — see [runbook](../runbooks/pancakeslicer.md) |
 | `traefik-config` | `traefik` | shared edge middleware and `security.txt` |
 | `tailscale` | `tailscale` | cluster-side tailscale resources |
 | `backup-prune` | `backup-prune` | thins old backups in object storage by age (GitLab tarballs, Omni etcd snapshots) |
@@ -369,6 +370,7 @@ See [`../runbooks/tailnet-only-admin-uis.md`](../runbooks/tailnet-only-admin-uis
 | `boiler.hedgehog-wage.ts.net` | shelly-control, the page that sets the rules that switch the boiler. No login: the tailnet policy grant for `tag:boiler` is the only gate. See [`../runbooks/shelly-control.md`](../runbooks/shelly-control.md) |
 | `secure-share-control.hedgehog-wage.ts.net` | secure-file-share control, the share-deletion door of the file share — see [`../runbooks/secure-file-share.md`](../runbooks/secure-file-share.md) |
 | `artex.hedgehog-wage.ts.net` | ARTEX console; the first visit claims the instance with the setup token — see [`../runbooks/artex.md`](../runbooks/artex.md) |
+| `pancakeslicer.hedgehog-wage.ts.net` | PancakeSlicer, the web slicer for the Troodon 2.0; the bearer token from the SOPS secret guards every change — see [`../runbooks/pancakeslicer.md`](../runbooks/pancakeslicer.md) |
 
 ExternalDNS manages all subdomains for `fedishark.eu`, `yornik.eu`, `bokings-driessen.party`, `go-learn.party`, `vesper-labs.org`, `finfra.party` and `cavecafe.party` — the last 5 are zones of their own, so each needs its own `--domain-filter` and a Cloudflare token that reaches it. Apex records are managed via dummy Services in `manifests/external-dns/dns-records.yaml`, pointing directly at the jump host IPs (Cloudflare CNAME flattening conflicts with DANE TLSA, which is selectively applied where it provides practical value).
 

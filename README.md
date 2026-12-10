@@ -8,7 +8,7 @@ The 2-minute video shows the cluster, the change flow and the incident write-ups
 
 ## What this repository does
 
-- It defines 66 ArgoCD Applications for a 4-node Talos Linux cluster.
+- It defines 67 ArgoCD Applications for a 4-node Talos Linux cluster.
 - It serves 20 public HTTPS domains. Examples are GitLab CE, OpenProject, Vaultwarden, Jellyfin, a Fediverse instance and a Matrix homeserver.
 - It keeps all secrets encrypted with SOPS and age. ArgoCD decrypts them in the cluster with KSOPS.
 
