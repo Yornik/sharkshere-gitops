@@ -162,16 +162,18 @@ Machine limits, from the `[printer]` block:
 
 - Build volume: 350 x 350 x 310 mm.
 - Travel: 300 mm/s at most.
-- Acceleration: 7000 mm/s² at most.
+- Acceleration: 3300 mm/s² at most (max_accel).
 - Z axis: 15 mm/s and 350 mm/s².
 - Square corner velocity: 5 mm/s.
 
-The input shaper sets the practical ceiling. X runs 2hump EI at
-78.6 Hz. Y runs EI at 46.8 Hz, the lower frequency. Keep outer
-perimeters at 4000 mm/s². Let the other moves use up to the 7000
-ceiling. Klipper selects max acceleration from a test print, not from
-a formula. See `docs/Resonance_Compensation.md` in the Klipper git.
-The 7000 value on this machine is the tested limit.
+The input shaper sets the ceiling. SHAPER_CALIBRATE measured the
+values on 2026-12-10 with an ADXL345 on the PIS board. X runs MZV at
+47.2 Hz. Y runs EI at 42.8 Hz, the lower frequency. The measurement
+recommends 3300 mm/s² at most. printer.cfg sets max_accel to 3300.
+Keep outer perimeters at 2500 mm/s². Let the other moves use up to
+the 3300 ceiling. If SHAPER_CALIBRATE runs again, update this
+section with the new values. See `docs/Resonance_Compensation.md`
+in the Klipper git.
 
 Extruder, from the `[extruder]` block:
 
