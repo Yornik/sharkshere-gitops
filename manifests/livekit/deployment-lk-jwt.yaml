@@ -22,7 +22,8 @@
 # under a read-only rootfs. The env tokens are the upstream-documented
 # alternative. Renovate tracks the tag; do not use `latest`. Upstream
 # ships breaking changes in minor bumps, so read the README at the tag
-# before a bump.
+# before a bump. See
+# docs/incidents/2026-12-10-lk-jwt-automerged-breaking-minor.md.
 apiVersion: apps/v1
 kind: Deployment
 metadata:
