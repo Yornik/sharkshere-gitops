@@ -121,6 +121,25 @@ The slicer reaches Moonraker through the egress Service
 printer. `ORCA_WEB_PRINTER_NETWORK` in the deployment lists that 1
 Service.
 
+```mermaid
+flowchart LR
+    U["Browser on the tailnet"] -->|"HTTPS, bearer token"| P
+    subgraph cluster["Cluster yornik-sharkshere"]
+        P["PancakeSlicer pod, port 6868"]
+        P -->|"in-cluster"| E["Service troodon-moonraker, port 7125"]
+    end
+    E -->|"egress proxy, tag k8s"| M
+    M["Moonraker on troodon, port 7125"] --> K["Klipper, unix socket"]
+```
+
+The diagram shows the only route the slicer has to the printer. The
+pod holds no printer route outside the egress Service.
+
+NOTE: A change of the connection kind deletes the stored key. Enter
+the Moonraker key again after a kind change. In the API, the `key`
+field carries the secret. The `auth` field does not write the key
+file.
+
 Moonraker on troodon does not trust the tailnet range. The printer
 connection carries the Moonraker API key. Loopback is a trusted client
 of Moonraker, so no login is needed.
