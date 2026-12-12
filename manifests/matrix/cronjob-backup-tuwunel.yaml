@@ -52,7 +52,7 @@ spec:
               # the job passes args to the entrypoint and runs no shell
               # of its own. Verified from the image config of the
               # v1.37.3 amd64 manifest.
-              image: registry.k8s.io/kubectl:v1.37.3
+              image: registry.k8s.io/kubectl:v1.37.4
               imagePullPolicy: IfNotPresent
               args:
                 - -n
