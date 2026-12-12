@@ -64,7 +64,7 @@ spec:
               # tag matches the running cluster. Renovate tracks it. No
               # Docker Hub image on the nightly path - see the reason in
               # manifests/matrix/cronjob-backup-tuwunel.yaml.
-              image: registry.k8s.io/kubectl:v1.37.3
+              image: registry.k8s.io/kubectl:v1.37.4
               imagePullPolicy: IfNotPresent
               # One exec with static args. The script prints its own
               # progress, which lands in this job's logs.
