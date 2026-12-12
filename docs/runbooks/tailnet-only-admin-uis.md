@@ -186,7 +186,7 @@ Each application keeps its own login, except Alertmanager and Shelly control:
 | TrueNAS | The TrueNAS login. See [`truenas-ui.md`](truenas-ui.md) for the settings that keep it safe. |
 | Shelly control | None. The tailnet policy grant for `tag:boiler` is the only gate. A device that the grant allows can change the rules and switch the boiler. The service answers only to its ts.net name, so a page from another site in the browser cannot use it. See [`shelly-control.md`](shelly-control.md). |
 | ARTEX | The console login. The first visit claims the instance with the one-time setup token. See [`artex.md`](artex.md). |
-| PancakeSlicer | The shared bearer token from the SOPS secret. See [`pancakeslicer.md`](pancakeslicer.md). |
+| PancakeSlicer | None. The tailnet policy grant for `tag:pancakeslicer` is the only gate. The app serves no login; the token store stays empty. See [`pancakeslicer.md`](pancakeslicer.md). |
 
 CAUTION: Alertmanager has no login. A device on the tailnet can silence every
 alert. Keep the tailnet limited to your own devices. To add a gate, use

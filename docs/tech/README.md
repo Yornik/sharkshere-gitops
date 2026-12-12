@@ -370,7 +370,7 @@ See [`../runbooks/tailnet-only-admin-uis.md`](../runbooks/tailnet-only-admin-uis
 | `boiler.hedgehog-wage.ts.net` | shelly-control, the page that sets the rules that switch the boiler. No login: the tailnet policy grant for `tag:boiler` is the only gate. See [`../runbooks/shelly-control.md`](../runbooks/shelly-control.md) |
 | `secure-share-control.hedgehog-wage.ts.net` | secure-file-share control, the share-deletion door of the file share — see [`../runbooks/secure-file-share.md`](../runbooks/secure-file-share.md) |
 | `artex.hedgehog-wage.ts.net` | ARTEX console; the first visit claims the instance with the setup token — see [`../runbooks/artex.md`](../runbooks/artex.md) |
-| `pancakeslicer.hedgehog-wage.ts.net` | PancakeSlicer, the web slicer for the Troodon 2.0; the bearer token from the SOPS secret guards every change — see [`../runbooks/pancakeslicer.md`](../runbooks/pancakeslicer.md) |
+| `pancakeslicer.hedgehog-wage.ts.net` | PancakeSlicer, the web slicer for the Troodon 2.0; no login, the tailnet policy grant for `tag:pancakeslicer` is the only gate — see [`../runbooks/pancakeslicer.md`](../runbooks/pancakeslicer.md) |
 
 ExternalDNS manages all subdomains for `fedishark.eu`, `yornik.eu`, `bokings-driessen.party`, `go-learn.party`, `vesper-labs.org`, `finfra.party` and `cavecafe.party` — the last 5 are zones of their own, so each needs its own `--domain-filter` and a Cloudflare token that reaches it. Apex records are managed via dummy Services in `manifests/external-dns/dns-records.yaml`, pointing directly at the jump host IPs (Cloudflare CNAME flattening conflicts with DANE TLSA, which is selectively applied where it provides practical value).
 
