@@ -60,17 +60,12 @@ spec:
               containerPort: 6868
               protocol: TCP
           env:
-            # Shared bearer token: every mutating request requires it.
-            # There are no user accounts; the tailnet proxy is the only
-            # route in, and the token is the change guard. Read it with
-            # the sops command in secret-generator.yaml. An env value
-            # from a Secret does not reload into a running pod: a
-            # rotation needs the rollout restart in the runbook.
-            - name: ORCA_WEB_BEARER_TOKEN
-              valueFrom:
-                secretKeyRef:
-                  name: pancakeslicer-app
-                  key: ORCA_WEB_BEARER_TOKEN
+            # No ORCA_WEB_BEARER_TOKEN: the token store starts empty, so
+            # the app serves the UI and API without a login (v0.5.14
+            # server/tokens.go: auth is on only when the store holds a
+            # token). The tailnet proxy and its policy grant are the
+            # only gate, the same trust level as Mainsail. Do not set
+            # the env again: that re-enables the token store.
             # The printer destinations this server can connect to and
             # send to: only the Moonraker egress Service of the Troodon.
             # The pods have no other route to a printer. A second

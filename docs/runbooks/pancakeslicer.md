@@ -21,7 +21,6 @@ github.com/ZimengXiong/PancakeSlicer (AGPL-3.0).
 | Symptom | Scenario | Section |
 |---|---|---|
 | The web UI does not answer | tailnet proxy not signed, or app down | [Devices and signing](#devices-and-signing) |
-| The UI answers, changes return 401 | bearer token wrong or rotated | [Bearer token](#bearer-token) |
 | Send fails; Mainsail works on the tailnet | egress proxy or Moonraker auth | [Printer connection](#printer-connection) |
 | Send fails; Mainsail also fails | printer or its tailnet link down | [Printer connection](#printer-connection) |
 | Slice jobs stay queued | engine stuck or memory limit | [Engine and memory](#engine-and-memory) |
@@ -84,35 +83,16 @@ stale state and re-provisions half-built proxies. If a rebuild is
 needed, list the proxy objects in the namespace first. Then delete the
 full set in 1 command.
 
-## Bearer token
+## Access
 
-The token guards every change. The browser trades it once for a signed
-cookie. There are no user accounts.
+The app serves no login. The deployment sets no `ORCA_WEB_BEARER_TOKEN`,
+so the server token store stays empty and the app serves the UI and API
+to every request. The tailnet proxy and its policy grant for
+`tag:pancakeslicer` are the only gate. The trust level is the same as
+Mainsail on `troodon`.
 
-Read the token:
-
-```sh
-sops -d manifests/pancakeslicer/pancakeslicer-app.enc.yaml
-```
-
-Rotate the token:
-
-1. Generate a value:
-
-   ```sh
-   openssl rand -base64 24
-   ```
-
-2. Write the value into the Secret with `sops`.
-3. Open the pull request. Merge it.
-4. Restart the pod:
-
-   ```sh
-   kubectl --context yornik-sharkshere -n pancakeslicer rollout restart deploy/pancakeslicer
-   ```
-
-NOTE: A Secret change does not reach a running pod. The restart is
-part of the rotation, not an extra step.
+Do not set `ORCA_WEB_BEARER_TOKEN` again: an env value turns the token
+store on, and the web UI then demands a token again.
 
 ## Printer connection
 
@@ -123,7 +103,7 @@ Service.
 
 ```mermaid
 flowchart LR
-    U["Browser on the tailnet"] -->|"HTTPS, bearer token"| P
+    U["Browser on the tailnet"] -->|"HTTPS"| P
     subgraph cluster["Cluster yornik-sharkshere"]
         P["PancakeSlicer pod, port 6868"]
         P -->|"in-cluster"| E["Service troodon-moonraker, port 7125"]
@@ -275,13 +255,12 @@ is the TrueNAS dataset of the PVC.
 2. Sign both proxy devices. See
    [Devices and signing](#devices-and-signing).
 3. Open https://pancakeslicer.hedgehog-wage.ts.net.
-4. Enter the bearer token.
-5. Read the Moonraker API key. See
+4. Read the Moonraker API key. See
    [Printer connection](#printer-connection).
-6. Add the printer connection with the URL and the key.
-7. Test the connection.
-8. Set the printer profile values. See
+5. Add the printer connection with the URL and the key.
+6. Test the connection.
+7. Set the printer profile values. See
    [Printer profile](#printer-profile).
-9. Slice 1 small model. Expected result: the job finishes.
-10. Send the G-code. Expected result: Mainsail on troodon lists the
-    file.
+8. Slice 1 small model. Expected result: the job finishes.
+9. Send the G-code. Expected result: Mainsail on troodon lists the
+   file.

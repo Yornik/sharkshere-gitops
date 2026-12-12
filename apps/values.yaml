@@ -1154,8 +1154,8 @@ apps:
   # (ZimengXiong/PancakeSlicer), tailnet only at
   # https://pancakeslicer.hedgehog-wage.ts.net. It slices on the
   # cluster and pushes G-code to the Troodon 2.0 printer through the
-  # Moonraker egress Service. Bearer token:
-  # manifests/pancakeslicer/pancakeslicer-app.enc.yaml. First deploy,
+  # Moonraker egress Service. No login: the app runs without a bearer
+  # token, the tailnet policy grant is the only gate. First deploy,
   # printer tuning from printer.cfg, restore:
   # docs/runbooks/pancakeslicer.md.
   pancakeslicer:

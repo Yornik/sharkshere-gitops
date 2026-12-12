@@ -5,8 +5,8 @@
 # for the ts.net name and sends plain HTTP to the server on :6868.
 # No public IngressRoute and no external-dns Service, so no public DNS
 # record exists. The library holds model files and the printer
-# credentials sit in the server state; the bearer token guards every
-# change on top of the tailnet boundary.
+# credentials sit in the server state. The app serves no login (no
+# ORCA_WEB_BEARER_TOKEN): the tailnet boundary is the only gate.
 #
 # The first label is the device name:
 # pancakeslicer.hedgehog-wage.ts.net. Tailnet Lock blocks the new
