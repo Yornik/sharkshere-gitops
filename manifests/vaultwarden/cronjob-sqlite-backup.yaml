@@ -44,7 +44,7 @@ spec:
             - name: sqlite-backup
               # Statically-linked sqlite3 CLI at /usr/bin/sqlite3 (Alpine base,
               # no runtime package installs needed).
-              image: keinos/sqlite3:3.54.1
+              image: keinos/sqlite3:3.55.0
               imagePullPolicy: IfNotPresent
               command:
                 - /bin/sh
