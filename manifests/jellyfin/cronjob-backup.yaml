@@ -42,7 +42,7 @@ spec:
             - name: backup
               # Statically linked sqlite3 CLI on Alpine, with busybox tar and
               # gzip. The same image as the Vaultwarden backup.
-              image: keinos/sqlite3:3.54.1
+              image: keinos/sqlite3:3.55.0
               imagePullPolicy: IfNotPresent
               command:
                 - /bin/sh
