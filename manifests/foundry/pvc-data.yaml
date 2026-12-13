@@ -20,7 +20,9 @@ spec:
   storageClassName: truenas-ssd-iscsi
   resources:
     requests:
-      # Worlds, systems, modules and the release cache. The cache keeps
-      # one zip per Foundry build, about 500 MB each. The class allows
-      # volume expansion if the estimate is wrong.
-      storage: 10Gi
+      # Worlds, systems, modules, the release cache, and the DM tile
+      # library under Data/assets (10.5 GB, Forgotten Adventures packs,
+      # 2026-12-13). The cache keeps one zip per Foundry build, about
+      # 500 MB each. The class allows volume expansion if the estimate
+      # is wrong.
+      storage: 25Gi
