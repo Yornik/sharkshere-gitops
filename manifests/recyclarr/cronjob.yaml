@@ -34,7 +34,7 @@ spec:
             fsGroup: 1000
           containers:
             - name: recyclarr
-              image: ghcr.io/recyclarr/recyclarr:9.0.0
+              image: ghcr.io/recyclarr/recyclarr:9.1.0
               # The image runs a long-lived Recyclarr server by default. The
               # CronJob is the schedule here, so run 1 sync and exit.
               #
