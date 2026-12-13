@@ -14,6 +14,9 @@ This runbook covers calls for the Matrix homeserver `finfra.party`: the LiveKit 
 | Egress Service | `svc/livekit-sfu`. The Tailscale operator makes `spec.externalName` point to its proxy. |
 | Shared key | Secret `livekit-app` here and `livekit_api_key` / `livekit_api_secret` in Ansible. |
 
+The Foundry VTT module `avclient-livekit` can use this SFU too. The
+wiring lives in [`foundryvtt.md`](foundryvtt.md#g-audio-and-video).
+
 ## Application service mode
 
 Since 0.11.0, the token service runs as an application service of
