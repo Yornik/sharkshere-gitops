@@ -209,9 +209,26 @@ volume.
 - Browsers open a microphone or camera on https only. Traefik provides
   the certificate, and `FOUNDRY_PROXY_SSL` makes Foundry speak https
   links. No certificate work exists on the pod.
-- The media flows peer to peer between the browsers. The server
-  signals; it carries no voice bytes. A player's own upload speed
-  limits the call, not the cluster.
-- A player behind a hard NAT can fail to connect. Foundry falls back
-  to its hosted TURN service for license holders. Configure that in
-  the world's A/V settings when it happens; the estate runs no coturn.
+- Without a relay module, the media flows peer to peer between the
+  browsers. The server signals; it carries no voice bytes. A player's
+  own upload speed limits the call, not the cluster.
+- The estate runs a LiveKit SFU for the Matrix calls. Foundry can use
+  the same SFU through the `avclient-livekit` module. The module
+  replaces the built-in peer-to-peer client: each player sends their
+  audio and video once to the SFU, and a player behind a hard NAT
+  connects over ICE-TCP on port 7881. Install the module in each
+  Foundry installation with the manifest URL:
+  `https://github.com/bekriebel/fvtt-module-avclient-livekit/releases/latest/download/module.json`
+  Then enable it in the world.
+- Configure the module in the world's A/V settings. LiveKit Server:
+  `Custom`. LiveKit Server Address: `rtc.finfra.party`. API key and
+  secret: the shared pair in `manifests/livekit/livekit-app.enc.yaml`
+  (read with `sops -d`). The module signs its own tokens with the
+  pair, so the Matrix token service `lk-jwt-service` stays out of the
+  path. The SFU runs livekit-server 1.13.11, newer than the server
+  version the module README names as tested. Test 1 call with 2
+  players before a session that needs it.
+- The module stores the key pair in the world settings and reads no
+  secret from the cluster. After a key rotation (see
+  [livekit.md](livekit.md)), update the A/V settings of every world
+  that uses the module.
