@@ -1,0 +1,71 @@
+# Alerts for the network interfaces of the 4 Talos nodes. The evidence is
+# docs/incidents/2026-12-14-talos-ako-s53-nic-link-flap.md.
+#
+# The chart alerts see the node state, not the physical link. On
+# 2026-12-14 the link of talos-ako-s53 flapped 3 times in 40 seconds. The
+# iSCSI sessions and the etcd health check failed. Talos removed the
+# control-plane static pods, and the API server was down for 3 minutes.
+# No alert fired: the episode lasted 5 minutes, under the 60-minute gate.
+#
+# The release label is required. Prometheus ignores a PrometheusRule
+# without it and gives no error. See
+# docs/incidents/2026-09-09-prometheus-release-label-selector.md.
+#
+# Each expression ran against all data in Prometheus at 2026-12-14 22:30
+# UTC: 30 days back. The comment of each rule says what it would have done.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: node-nic-alerts
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: node-nic
+      rules:
+        # The kernel counts a carrier change on every link down and link up.
+        # A manual reseat of one cable gives 2 changes and stays silent.
+        # The burst of 2026-12-14 gave 6 changes in 40 seconds. The 30-day
+        # backtest shows 6 episodes above the threshold, on talos-ako-s53
+        # only: 11-25, 11-26, 11-28, and the 3 events of 2026-12-14. The
+        # kernel log confirms a real link drop in every episode. The
+        # episodes of 11-25 to 11-28 show that the fault on this node is
+        # chronic.
+        - alert: NodeNICCarrierFlapping
+          expr: |-
+            increase(node_network_carrier_changes_total{device="enp3s0"}[10m]) > 3
+          for: 1m
+          labels:
+            severity: warning
+          annotations:
+            summary: The physical link of enp3s0 has changed state more than 3 times in 10 minutes.
+            description: >-
+              The network interface flaps. A flap can drop the iSCSI sessions and fail
+              the etcd health check, and Talos then removes the control-plane static
+              pods. Follow the correction and prevention steps in
+              docs/incidents/2026-12-14-talos-ako-s53-nic-link-flap.md. Reseat the cable
+              first. If the flaps repeat, force 1 Gbit/s on the interface or turn off
+              energy-efficient ethernet.
+
+        # The link can renegotiate down and stay there. After the burst of
+        # 2026-12-14 the link sat at 100 Mbit/s for 27 minutes with no
+        # further flap. That state gives no carrier change, so rule 1
+        # misses it. The threshold is 1 Gbit/s, so a deliberate 1 Gbit/s
+        # link stays silent. The 30-day backtest fires 1 time, for the
+        # 100 Mbit/s state of 2026-12-14 from 21:38 to 22:05 UTC. No other
+        # sample sits below 1 Gbit/s in 30 days.
+        - alert: NodeNICSpeedDegraded
+          expr: |-
+            node_network_speed_bytes{device="enp3s0"} < 125000000
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: The physical link of enp3s0 negotiated below 1 Gbit/s.
+            description: >-
+              The link renegotiated in degraded mode. Read the negotiated speed with
+              `talosctl -n <node-ip> read /sys/class/net/enp3s0/speed`. Reseat the cable
+              on both ends. If the link stays degraded, force 1 Gbit/s on the interface
+              or turn off energy-efficient ethernet. See
+              docs/incidents/2026-12-14-talos-ako-s53-nic-link-flap.md.

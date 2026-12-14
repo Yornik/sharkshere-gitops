@@ -493,7 +493,7 @@ The Blind group is not complete. Other applications have no monitor either, amon
 
 Each gap has evidence. A gap is not always a missing signal. It can also be a lost signal or a comment in the repository that says something untrue. "Live" means a read-only query of the running cluster on 2026-10-23.
 
-NOTE: Gap G1 is closed, because the 12 Postgres alerts are live. Gap G4 is closed, because the logs of ArgoCD and democratic-csi reach Loki since 2026-10-24. Gap G11 is closed, because the DIRIGERA dashboard hides the readings when the hub has not answered for 5 minutes. Gap G17 is closed, because 8 alerts in `manifests/monitoring/prometheusrule-shelly-control.yaml` watch the switches, the relay, the prices, the decisions, the volume and the mode of `shelly-control`. The gaps keep their IDs, because other text refers to them.
+NOTE: Gap G1 is closed, because the 12 Postgres alerts are live. Gap G4 is closed, because the logs of ArgoCD and democratic-csi reach Loki since 2026-10-24. Gap G11 is closed, because the DIRIGERA dashboard hides the readings when the hub has not answered for 5 minutes. Gap G17 is closed, because 8 alerts in `manifests/monitoring/prometheusrule-shelly-control.yaml` watch the switches, the relay, the prices, the decisions, the volume and the mode of `shelly-control`. Gap G21 is closed, because 2 alerts in `manifests/monitoring/prometheusrule-nodes.yaml` watch the physical links of the nodes. The gaps keep their IDs, because other text refers to them.
 
 | ID | Priority | Gap | Evidence | Suggested correction |
 |---|---|---|---|---|
