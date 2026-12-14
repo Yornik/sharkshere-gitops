@@ -48,6 +48,7 @@ The write-ups follow a fixed structure: Date, Effect, Cause, Correction, Prevent
 | 2026-12-07 | [slaapkamer-woonkamer-tuya-wedge-recurrence.md](2026-12-07-slaapkamer-woonkamer-tuya-wedge-recurrence.md) | Both Tuya units wedged within three hours despite the poll backoff, and the cron alert dedup hid the second unit from the report for a day |
 | 2026-12-10 | [lk-jwt-automerged-breaking-minor.md](2026-12-10-lk-jwt-automerged-breaking-minor.md) | An automerged minor removed the standalone mode of the MatrixRTC token service, so the pod crash-looped for about an hour; the runbook had warned in prose, no rule enforced it, and the merge sat 12 hours before the sync applied it |
 | 2026-12-14 | [foundry-backup-oversized-put.md](2026-12-14-foundry-backup-oversized-put.md) | The nightly tarball grew past the 5 GB single-PUT limit of the object storage, so the upload failed at HTTP 400 with the reason discarded, and the stranded tarball held the data volume at 92 percent |
+| 2026-12-14 | [talos-ako-s53-nic-link-flap.md](2026-12-14-talos-ako-s53-nic-link-flap.md) | A flapping 2.5GbE interface dropped the iSCSI sessions, failed the etcd health check, and Talos removed the control-plane static pods; the API server outage force-stopped both Postgres primaries cluster-wide for 3 minutes |
 
 ## How to add an incident
 
