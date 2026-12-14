@@ -30,7 +30,7 @@ The `request()` helper rejects with the status code alone. It drops the response
 
 1. The operator removed the stranded `/data/foundry-backup.tgz`. The volume returned to 12 GB of 25 GB, 49 percent.
 2. PR #832 expands `foundry-data` to 35 Gi. The nightly staging window stays under 70 percent.
-3. `backup.js` still needs multipart upload. Until that lands, the nightly run fails at the same limit.
+3. PR #834 adds multipart upload to `backup.js`. A live run of the new code uploaded 11.4 GB in 43 parts and passed the offsite check.
 
 ## Prevention
 
