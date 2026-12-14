@@ -25,4 +25,10 @@ spec:
       # 2026-12-13). The cache keeps one zip per Foundry build, about
       # 500 MB each. The class allows volume expansion if the estimate
       # is wrong.
-      storage: 25Gi
+      # The nightly backup tars this volume to foundry-backup.tgz on
+      # this volume before the upload: about 12 GB data plus 11 GB
+      # staging. That peak held 92 percent of 25 Gi. 35 Gi keeps the
+      # backup window under 70 percent.
+      # The upload limit is separate from this size: see
+      # docs/incidents/2026-12-14-foundry-backup-oversized-put.md.
+      storage: 35Gi
