@@ -11,30 +11,40 @@ enforcement check and the rollback. The Application `cilium` in
 | [`../tech/README.md`](../tech/README.md) | You need the cluster inventory or the CNI row. |
 | [`../tech/database.md`](../tech/database.md) | You hibernate or resume a CNPG cluster. |
 | [`go-practice.md`](go-practice.md) | You need the runner view of the enforcement check. |
+| [`tailnet-only-admin-uis.md`](tailnet-only-admin-uis.md) | You need the Alertmanager or Uptime Kuma UI. |
+| [`nas.md`](nas.md) | A pod on an iSCSI volume does not come back. |
 | [`../incidents/README.md`](../incidents/README.md) | You record an action that git cannot express. |
 
 ## Current state
 
 - The chart source is `helm.cilium.io`. The entry `cilium` in
   `apps/values.yaml` holds the values. Renovate bumps the pin and opens
-  one pull request per bump.
+  1 pull request per bump.
 - IPAM mode is `kubernetes`. Each Node object carries its own `/24` pod
   range (`10.244.x.0/24`). No Cilium IP pool exists.
 - kube-proxy stays. Cilium kube-proxy replacement is a later change. Make
   it on its own pull request.
-- Hubble Relay runs in `kube-system`. Port-forward the Service
-  `hubble-relay` and run `hubble observe`.
+- The chart ships no CRDs. The operator registers the `cilium.io` CRDs at
+  runtime. ArgoCD does not manage them.
+- A ServiceMonitor reports the agent metrics to Prometheus.
+- Hubble Relay runs in `kube-system`. Port-forward and observe:
+
+  ```sh
+  kubectl --context yornik-sharkshere -n kube-system port-forward svc/hubble-relay 4245:80
+  hubble observe --server localhost:4245
+  ```
+
 - Omni, not this repository, owns the config patch
   `500-disable-default-cni`. See the section "Omni config patch".
 
 ## What enforcement changes
 
-WARNING: Cilium enforces every NetworkPolicy object in the cluster. No CNI
-enforced them before 2026-12-16. The objects in `argocd` come from
-upstream charts. The objects in `artex`, `go-practice`,
-`go-practice-runner` and `shelly-control` were written by hand. When a
-service cannot reach a service after the migration, read these objects
-first.
+WARNING: Cilium enforces every NetworkPolicy object in the cluster. No
+CNI enforced them before 2026-12-16. The objects in `argocd` come from
+the vendored ArgoCD chart in `bootstrap/argocd/install.yaml`. A person
+wrote the objects in `artex`, `go-practice`, `go-practice-runner` and
+`shelly-control`. If a pod cannot reach a Service after the migration,
+read these objects first.
 
 ## How to check that the CNI enforces NetworkPolicy
 
@@ -44,42 +54,66 @@ first.
    kubectl --context yornik-sharkshere get daemonsets -A
    ```
 
-2. Call the runner from a pod in another namespace:
+2. Call the runner from a pod in the `default` namespace:
 
    ```sh
    kubectl --context yornik-sharkshere -n default run np-test --rm -it --restart=Never --image=alpine:3.24 -- \
      wget -qO- -T 5 http://runner.go-practice-runner.svc.cluster.local:8081/healthz
    ```
 
-3. Call the runner from a pod inside the `artex` namespace:
+3. Call the runner from a labeled pod in the `artex` namespace:
 
    ```sh
-   kubectl --context yornik-sharkshere -n artex run np-test --rm -it --restart=Never --image=alpine:3.24 -- \
+   kubectl --context yornik-sharkshere -n artex run np-test --rm -it --restart=Never --labels=app.kubernetes.io/name=artex --image=alpine:3.24 -- \
      wget -qO- -T 5 http://runner.go-practice-runner.svc.cluster.local:8081/healthz
    ```
 
-4. Record the result in `docs/tech/README.md`.
+   NOTE: The label makes the pod match the `artex-egress` rule, not only
+   the default-deny. The probe then proves that the rule blocks the
+   cluster ranges.
 
-Expected result: step 1 shows `cilium` and no `kube-flannel`. Step 2 gets
-no answer within 5 seconds. Step 3 gets no answer within 5 seconds. If a
-step gets an answer, the CNI does not enforce the objects. Read
-[`go-practice.md`](go-practice.md) for the full procedure.
+4. Spot-check the paths that the policies must keep open:
+
+| Path | Check |
+|---|---|
+| Traefik to `go-practice-web:8080` | Open the public URL of go-practice. |
+| `go-practice-web` to the runner `:8081` | Run 1 learner build. |
+| The tailscale proxy to `shelly-control:9123` | Read the metrics endpoint over the tailnet. |
+| `shelly-control` to `192.168.1.25:80` | Read the boiler page. |
+| `artex` to `shared-pg:5432` | Start 1 artex task that reads the database. |
+| Prometheus to each fenced namespace | Check `up` in Grafana. |
+
+5. Record the result in `docs/tech/README.md`.
+
+Expected result: step 1 shows `cilium` and no `kube-flannel`. Steps 2 and
+3 get no answer within 5 seconds. Every path in the table works. If a
+step gets an unexpected answer, the CNI does not enforce the objects.
+Read [`go-practice.md`](go-practice.md) for the full procedure.
 
 ## Migration window
 
-The window replaces the CNI. Two facts drive the order. First, a CNI swap
-recreates every pod, so the databases must close first. Second, Cilium
-must run before Flannel leaves.
+The window replaces the CNI. 2 facts drive the order. First, only a
+reboot or a restart recreates a pod. A pod keeps the interface of the
+CNI that created it. This is why the databases close first. Second, the
+cluster must not install its own CNI. When no CNI runs, the pods of
+ArgoCD have no network, so ArgoCD cannot sync. Install Cilium from a
+workstation while no CNI runs. Merge after the install. ArgoCD then
+adopts the release.
 
 WARNING: The window interrupts every service in the cluster. Public
-domains stay down for the full window. Plan for about 1 hour.
+domains stay down for about 1 hour. Matrix goes down too. Move the
+coordination chat to Discord before the window starts.
 
-1. Pause the cluster-health job.
+1. Confirm the backups. The last CNPG backup of each cluster must show no
+   error. Read [`../tech/database.md`](../tech/database.md) for the check.
 
-   NOTE: Hermes runs the job. Pause and resume it through Hermes. The
-   window exceeds the 60-minute alert gate of the job.
+2. Silence the alerting:
 
-2. Hibernate each CNPG cluster:
+   - Ask Hermes to pause the cluster-health job (id `b7cecc592ec5`).
+   - Silence Alertmanager for 2 hours.
+   - Set a maintenance window in Uptime Kuma for the public domains.
+
+3. Hibernate each CNPG cluster:
 
    ```sh
    kubectl --context yornik-sharkshere cnpg hibernate on gitlab-pg -n gitlab
@@ -88,14 +122,66 @@ domains stay down for the full window. Plan for about 1 hour.
    kubectl --context yornik-sharkshere cnpg hibernate on soiree-pg -n soiree
    ```
 
-   The operator drains each cluster for about 5 minutes. Do not retry when
-   the plugin reports the requested state. Confirm that each namespace
-   holds 0 cluster pods before the next step.
-
-3. Merge the pull request. ArgoCD syncs the Application `cilium` within
-   seconds.
+   The operator drains each cluster for about 5 minutes. Do not retry
+   when the plugin reports the requested state. Confirm the drain:
 
    ```sh
+   for ns in gitlab openproject shared-pg soiree; do kubectl --context yornik-sharkshere get pods -n $ns; done
+   ```
+
+   Expected result: each namespace holds 0 cluster pods. Do not start
+   the next step before all 4 clusters drain.
+
+4. Read the machine config of 1 node. Open the machine page in the Omni
+   web interface, or run `talosctl --talosconfig <admin> -n <node> read
+   /system/config.yaml`. Choose the patch form that matches the config:
+
+   - The config holds a `KubeFlannelCNIConfig` document. Use patch form A.
+   - The config holds `cluster.network.cni` instead. Use patch form B.
+
+   Both forms live in the section "Omni config patch".
+
+5. Apply the Omni config patch. Use the form that step 4 selected.
+
+6. Delete the Flannel objects. Talos does not prune manifests that it
+   applied before:
+
+   ```sh
+   kubectl --context yornik-sharkshere -n kube-system get ds,cm,sa,clusterrole,clusterrolebinding | grep -i flannel
+   ```
+
+   ```sh
+   kubectl --context yornik-sharkshere -n kube-system delete ds kube-flannel cm kube-flannel-cfg sa flannel clusterrole flannel clusterrolebinding flannel
+   ```
+
+   Record the deletion in `docs/incidents/`. A `NotFound` error for an
+   object on the list is fine.
+
+7. Reboot the nodes, 1 at a time. Reboot the control-plane nodes first.
+   Use the admin talosconfig and the node address:
+
+   ```sh
+   talosctl --talosconfig <path-to-admin-talosconfig> -n <node-address> reboot
+   ```
+
+   Wait for the node to report `Ready` before you reboot the next node.
+
+   NOTE: The reboots also restart single-replica workloads that sit on
+   iSCSI volumes: tuwunel, valkey, gitaly. They come back on their own
+   after step 12. A client that does not come back needs a pod delete.
+   See [`nas.md`](nas.md).
+
+8. Confirm the cluster state. The workload pods report `NotReady`. This
+   is expected: no CNI runs. The API server still answers, because it is
+   a static pod. Do not merge the pull request yet.
+
+9. Install Cilium from the workstation. Copy the values block of the
+   entry `cilium` from `apps/values.yaml` into `cilium-values.yaml`.
+   Use the same version and the same values, or ArgoCD shows a diff
+   after the merge:
+
+   ```sh
+   helm --kube-context yornik-sharkshere upgrade --install cilium cilium/cilium --version 1.20.5 -n kube-system -f cilium-values.yaml
    kubectl --context yornik-sharkshere -n kube-system get ds cilium
    kubectl --context yornik-sharkshere -n kube-system get deploy cilium-operator
    ```
@@ -103,65 +189,65 @@ domains stay down for the full window. Plan for about 1 hour.
    Expected result: 4 of 4 cilium agents are ready. The operator reports
    2 of 2 replicas ready.
 
-4. Apply the Omni config patch. See the section "Omni config patch". Omni
-   reboots one node at a time. Control plane nodes go first. Omni waits
-   for etcd health between nodes. Expect about 5 minutes per node.
+10. Restart the infrastructure that the databases need. These pods came
+    up without a CNI during the reboots:
 
-5. Confirm that no Flannel DaemonSet remains:
+    ```sh
+    kubectl --context yornik-sharkshere -n cnpg-system rollout restart deployment
+    kubectl --context yornik-sharkshere -n democratic-csi rollout restart deployment daemonset statefulset
+    kubectl --context yornik-sharkshere -n kube-system rollout restart ds csi-smb-node
+    ```
 
-   ```sh
-   kubectl --context yornik-sharkshere -n kube-system get ds
-   ```
+    Expected result: the pods restart and report `Ready`.
 
-   If `kube-flannel` still lists, delete it by hand and record the action
-   in `docs/incidents/`:
+11. Resume the CNPG clusters, 1 at a time. After each resume, confirm
+    phase `Cluster in healthy state`, 3 instances, and
+    `ContinuousArchiving=True`. Then resume the next cluster:
 
-   ```sh
-   kubectl --context yornik-sharkshere -n kube-system delete ds kube-flannel
-   ```
+    ```sh
+    kubectl --context yornik-sharkshere cnpg hibernate off gitlab-pg -n gitlab
+    kubectl --context yornik-sharkshere cnpg hibernate off openproject-pg -n openproject
+    kubectl --context yornik-sharkshere cnpg hibernate off shared-pg -n shared-pg
+    kubectl --context yornik-sharkshere cnpg hibernate off soiree-pg -n soiree
+    ```
 
-6. Confirm that every workload pod started inside the window. A pod that
-   predates the window still uses a Flannel interface.
+12. Restart the remaining workloads. A pod that came up without a CNI
+    keeps its broken sandbox:
 
-   ```sh
-   kubectl --context yornik-sharkshere get pods -A \
-     -o custom-columns=NS:.metadata.namespace,NAME:.metadata.name,STARTED:.status.startTime
-   ```
+    ```sh
+    kubectl --context yornik-sharkshere rollout restart deployment -A
+    kubectl --context yornik-sharkshere rollout restart daemonset -A
+    kubectl --context yornik-sharkshere rollout restart statefulset -A
+    ```
 
-   Restart the deployment of each stale pod.
+13. Run steps 1 to 3 of the check "How to check that the CNI enforces
+    NetworkPolicy". All 3 probes must fail as expected.
 
-7. Run the check "How to check that the CNI enforces NetworkPolicy".
-   Record the date in the CNI row of `docs/tech/README.md`.
+14. Run step 4 of the check. Every path in the table must work. Record
+    the date in the CNI row of `docs/tech/README.md`.
 
-8. Resume each CNPG cluster:
+15. Merge the pull request. ArgoCD adopts the release. Confirm the
+    Application `cilium` reports `Synced` and `Healthy`.
 
-   ```sh
-   kubectl --context yornik-sharkshere cnpg hibernate off gitlab-pg -n gitlab
-   kubectl --context yornik-sharkshere cnpg hibernate off openproject-pg -n openproject
-   kubectl --context yornik-sharkshere cnpg hibernate off shared-pg -n shared-pg
-   kubectl --context yornik-sharkshere cnpg hibernate off soiree-pg -n soiree
-   ```
+16. Resume the alerting. Ask Hermes to resume the cluster-health job,
+    remove the Alertmanager silence, and end the Uptime Kuma window.
 
-   Confirm phase `Cluster in healthy state` and 3 instances per cluster.
-   The next backup reopens the WAL archive.
-
-9. Resume the cluster-health job.
-
-10. Record the window in `docs/incidents/`. Name the file
+17. Record the window in `docs/incidents/`. Name the file
     `2026-12-16-cilium-migration.md`. List every action that git cannot
     express.
-
-Expected result: 4 nodes run Cilium agents. No Flannel object remains.
-Both probe pods get no answer. All 4 CNPG clusters report healthy.
 
 ## Omni config patch
 
 Omni owns the patch. Git cannot express it. The patch id is
-`500-disable-default-cni`. The patch deletes the Talos document
-`KubeFlannelCNIConfig`, so Talos stops managing Flannel.
+`500-disable-default-cni`. The patch removes the Flannel management from
+the Talos machine config.
 
-Apply it from a file. The file uses the runtime shape. It has no `kind:`
-line:
+NOTE: Apply the patch from a file with the runtime shape. The file has
+no `kind:` line.
+
+Patch form A. The machine config holds a `KubeFlannelCNIConfig`
+document. The upstream Deploy Cilium guide names this form for Talos
+v1.14 and later:
 
 ```yaml
 metadata:
@@ -180,6 +266,29 @@ spec:
     $patch: delete
 ```
 
+Patch form B. The machine config holds `cluster.network.cni` in the
+legacy v1alpha1 shape:
+
+```yaml
+metadata:
+  type: ConfigPatches.omni.sidero.dev
+  id: 500-disable-default-cni
+  namespace: default
+  labels:
+    omni.sidero.dev/cluster: sharkshere
+  annotations:
+    name: disable-default-cni
+    description: Removes the Talos-managed Flannel. Cilium replaces it.
+spec:
+  data: |
+    cluster:
+      network:
+        cni:
+          name: none
+```
+
+Apply the chosen form:
+
 ```sh
 omnictl apply -f disable-default-cni.yaml
 ```
@@ -189,27 +298,44 @@ web interface. A URL from a command that already exited is dead.
 
 ## Rollback
 
-1. Delete the Omni config patch:
+WARNING: A rollback gives the artex panel and the go-practice runner the
+network access of an ordinary pod. The NetworkPolicy objects have no
+effect again. Do not give these workloads untrusted input until Cilium
+returns.
+
+1. Hibernate the CNPG clusters. See step 3 of the migration window.
+
+2. Revert the pull request. ArgoCD prunes Cilium. If ArgoCD cannot
+   prune, run `helm --kube-context yornik-sharkshere uninstall cilium -n
+   kube-system` by hand.
+
+3. Delete the Omni config patch. Use the form that you applied:
 
    ```sh
    omnictl delete configpatches 500-disable-default-cni
    ```
 
-   The Flannel config returns to each node. Omni reboots the nodes one at
-   a time to apply it.
+   The Flannel config returns to each node.
 
-2. Revert the pull request. ArgoCD prunes Cilium.
+4. Reboot the nodes, 1 at a time. See step 7 of the migration window.
 
-3. Restart the workloads. Each pod must take a Flannel interface again.
+   NOTE: A Cilium CNI config file can stay on a node after the removal.
+   Its file name sorts before the Flannel file name, so new pods can
+   fail to get an address. If this happens, run `cilium uninstall` from
+   the workstation, then reboot the node again.
 
-CAUTION: A rollback makes every NetworkPolicy object decorative again. The
-artex panel and the go-practice runner lose their fence. Do not run them
-with untrusted input until Cilium returns.
+5. Restart the workloads. See step 12 of the migration window.
+
+6. Resume the CNPG clusters, 1 at a time. See step 11 of the migration
+   window.
 
 ## Known issues
 
-- The Cilium connectivity test fails under baseline PodSecurity. The test
-  pods request `NET_RAW`. Label the test namespace
+- Pods resolve names through CoreDNS in `kube-system`. The policies in
+  `artex` and `go-practice` allow port 53 to `kube-system`. The check
+  confirms that DNS works.
+- The Cilium connectivity test fails under baseline PodSecurity. The
+  test pods request `NET_RAW`. Label the test namespace
   `pod-security.kubernetes.io/enforce=privileged` for the run.
-- The upstream guide lists no issue that affects this cluster. GCP load
-  balancers and Gateway API modes do not apply here.
+- The upstream guide lists no other issue that affects this cluster.
+  GCP load balancers and Gateway API modes do not apply here.

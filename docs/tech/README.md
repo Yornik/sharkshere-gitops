@@ -2,7 +2,7 @@
 
 > Moved from the repository root. The root `README.md` is the short operator-facing version; this file keeps the full narrative, diagrams and inventories. Incident write-ups live in [`../incidents/`](../incidents/README.md).
 
-GitOps control plane for the sharkshere homelab platform — a 4-node Talos Kubernetes cluster reconciling 67 ArgoCD Applications that serve 20 public HTTPS domains end-to-end, including self-hosted **GitLab CE** (with container registry on `registry.git.yornik.eu` and git-over-SSH on `:2222`), **OpenProject**, **Vaultwarden**, **Jellyfin**, a Fediverse instance and a **Matrix** homeserver on its own zone.
+GitOps control plane for the sharkshere homelab platform — a 4-node Talos Kubernetes cluster reconciling 68 ArgoCD Applications that serve 20 public HTTPS domains end-to-end, including self-hosted **GitLab CE** (with container registry on `registry.git.yornik.eu` and git-over-SSH on `:2222`), **OpenProject**, **Vaultwarden**, **Jellyfin**, a Fediverse instance and a **Matrix** homeserver on its own zone.
 
 Traffic enters via two Hetzner edge nodes (HAProxy L4 TCP with PROXY v2 preserving real client IPs), tunnels through a Tailscale mesh, and terminates TLS at in-cluster Traefik via ACME (Let's Encrypt HTTP-01).
 
@@ -21,11 +21,11 @@ This repo is one of three:
 | Metric | Value |
 |---|---|
 | Nodes | 4× Intel N150 (3 control-plane + 1 worker, all schedulable), Talos Linux |
-| CNI | Cilium (`helm.cilium.io`, Application `cilium`, chart `1.20.x`). IPAM mode `kubernetes`, kube-proxy kept, Hubble Relay on. Cilium enforces NetworkPolicy, so the objects in `argocd`, `go-practice`, `go-practice-runner`, `shelly-control` and `artex` are active. Flannel, which enforced nothing, left with the migration window of 2026-12-16. See [`runbooks/cilium.md`](../runbooks/cilium.md). |
+| CNI | Cilium replaces Flannel in the window of 2026-12-16 (`helm.cilium.io`, Application `cilium`, chart `1.20.x`): IPAM mode `kubernetes`, kube-proxy kept, Hubble Relay on. Until the window closes, Flannel runs and no CNI enforces NetworkPolicy, so the objects in `argocd`, `go-practice`, `go-practice-runner`, `shelly-control` and `artex` have no effect. After the check, record the verified date here. See [`runbooks/cilium.md`](../runbooks/cilium.md). |
 | Kubelet | `podPidsLimit: 4096` and `seccompDefault: true` on all 4 nodes. Omni manages this configuration, not this repository. The PID limit is an Omni cluster config patch on `machine.kubelet.extraConfig`, applied on 2026-10-21. Talos v1.14 marks `machine.kubelet` deprecated, but this cluster's config uses it: a `KubeletConfig` document next to it fails with "kubelet config is already set in v1alpha1 config". |
 | Conntrack | `nf_conntrack_max` 1048576 on all 4 nodes, an Omni cluster config patch on `machine.sysctls` (id `500-conntrack-max-1m`), applied on 2026-12-07, live without a reboot. The kernel default was 262144; a full-range ARTEX port scan reached 90.4 percent of it and fired `NodeHighNumberConntrackEntriesUsed` for minutes. See the ARTEX runbook. |
 | Memory | 128 GiB cluster total |
-| Workloads | 67 ArgoCD Applications, 20 public HTTPS domains, 16 tailnet-only web interfaces, 1 tailnet-only SMB service |
+| Workloads | 68 ArgoCD Applications, 20 public HTTPS domains, 16 tailnet-only web interfaces, 1 tailnet-only SMB service |
 | Postgres | 4 CloudNativePG Clusters (shared / OpenProject / GitLab / soiree), 3-instance HA each. See [`database.md`](database.md). |
 | Matrix | Tuwunel homeserver + Heisenbridge IRC bridge on `finfra.party`, media in Hetzner S3. See [`matrix.md`](matrix.md). |
 | Object storage | 11 buckets in Hetzner Object Storage (WAL archive + per-app backends + Matrix media + Foundry assets and backups) |

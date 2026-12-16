@@ -39,25 +39,26 @@ apps:
 
   cilium:
     namespace: kube-system
-    syncOptions:
-      # The Cilium CRDs are too large for the annotation limit of a
-      # client-side apply. kube-prometheus-stack needs the same option.
-      - ServerSideApply=true
     helm:
       repoURL: https://helm.cilium.io/
       chart: cilium
       targetRevision: 1.20.5
       values: |
-        # Cilium replaces the Talos-managed Flannel. Flannel never enforced
+        # Cilium replaces the Talos-managed Flannel. Flannel did not enforce
         # NetworkPolicy. Cilium enforces it. Read docs/runbooks/cilium.md
         # before you change this block.
         #
-        # The values below follow the upstream Deploy Cilium guide for
-        # Talos: siderolabs/docs, public/kubernetes-guides/cni/.
+        # The values follow the upstream Deploy Cilium guide for Talos:
+        # siderolabs/docs, public/kubernetes-guides/cni/. The window
+        # installs Cilium only after Flannel is gone, so the chart defaults
+        # for CNI coexistence (cni.exclusive, tunnelPort) stay correct.
+        # Set cni.uninstall true only in the rollback.
         ipam:
           # Each Node carries its own /24 pod range (10.244.x.0/24).
           # The agent reads the range from the Node object.
           mode: kubernetes
+        # The first window keeps kube-proxy. The later replacement is
+        # its own pull request. See the runbook.
         kubeProxyReplacement: false
         securityContext:
           capabilities:
@@ -84,8 +85,15 @@ apps:
             # Talos already mounts cgroup2. A second mount fails.
             enabled: false
           hostRoot: /sys/fs/cgroup
+        # The chart ships no CRDs. The operator registers the cilium.io
+        # CRDs at runtime, outside ArgoCD.
         hubble:
           enabled: true
+          tls:
+            # Relay runs in the cluster and no port leaves it. Plain
+            # transport avoids helm-generated certificates, which show a
+            # permanent diff under ArgoCD.
+            enabled: false
           relay:
             # Relay serves `hubble observe` through a port-forward. It
             # shows the egress of the artex panel and the runner pods.
@@ -93,6 +101,16 @@ apps:
           ui:
             # A UI exposure needs its own tailnet-only decision.
             enabled: false
+        prometheus:
+          # A ServiceMonitor reports the agent metrics to Prometheus.
+          # The stack selects `release: kube-prometheus-stack`. The
+          # Prometheus CRDs exist, so the chart skips its own CRD check.
+          enabled: true
+          serviceMonitor:
+            enabled: true
+            trustCRDsExist: true
+            labels:
+              release: kube-prometheus-stack
 
   external-dns:
     namespace: external-dns
