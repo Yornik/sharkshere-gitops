@@ -151,7 +151,7 @@ coordination chat to Discord before the window starts.
    ```
 
    ```sh
-   kubectl --context yornik-sharkshere -n kube-system delete ds kube-flannel cm kube-flannel-cfg sa flannel clusterrole flannel clusterrolebinding flannel
+   kubectl --context yornik-sharkshere -n kube-system delete ds/kube-flannel cm/kube-flannel-cfg sa/flannel clusterrole/flannel clusterrolebinding/flannel
    ```
 
    Record the deletion in `docs/incidents/`. A `NotFound` error for an
@@ -181,6 +181,7 @@ coordination chat to Discord before the window starts.
    after the merge:
 
    ```sh
+   helm repo add cilium https://helm.cilium.io/
    helm --kube-context yornik-sharkshere upgrade --install cilium cilium/cilium --version 1.20.5 -n kube-system -f cilium-values.yaml
    kubectl --context yornik-sharkshere -n kube-system get ds cilium
    kubectl --context yornik-sharkshere -n kube-system get deploy cilium-operator
@@ -194,7 +195,7 @@ coordination chat to Discord before the window starts.
 
     ```sh
     kubectl --context yornik-sharkshere -n cnpg-system rollout restart deployment
-    kubectl --context yornik-sharkshere -n democratic-csi rollout restart deployment daemonset statefulset
+    kubectl --context yornik-sharkshere -n democratic-csi rollout restart deployment,daemonset,statefulset
     kubectl --context yornik-sharkshere -n kube-system rollout restart ds csi-smb-node
     ```
 
@@ -305,9 +306,20 @@ returns.
 
 1. Hibernate the CNPG clusters. See step 3 of the migration window.
 
-2. Revert the pull request. ArgoCD prunes Cilium. If ArgoCD cannot
-   prune, run `helm --kube-context yornik-sharkshere uninstall cilium -n
-   kube-system` by hand.
+2. Remove the Cilium release. The path depends on the merge:
+
+   - The merge already happened. Revert the pull request. ArgoCD prunes
+     the release.
+   - The window aborted before the merge. Run the commands:
+
+     ```sh
+     helm --kube-context yornik-sharkshere upgrade cilium cilium/cilium --version 1.20.5 -n kube-system --reuse-values --set cni.uninstall=true
+     helm --kube-context yornik-sharkshere uninstall cilium -n kube-system
+     ```
+
+     NOTE: The upgrade sets `cni.uninstall`. The agent removes its CNI
+     config file when it shuts down. Run the uninstall right after the
+     upgrade.
 
 3. Delete the Omni config patch. Use the form that you applied:
 
