@@ -145,7 +145,7 @@ apps:
     helm:
       repoURL: https://prometheus-community.github.io/helm-charts
       chart: kube-prometheus-stack
-      targetRevision: 96.2.1
+      targetRevision: 96.4.0
       values: |
         # Talos Linux: control plane components not accessible via Omni
         kubeEtcd:
@@ -439,7 +439,7 @@ apps:
     helm:
       repoURL: https://grafana.github.io/helm-charts
       chart: alloy
-      targetRevision: 1.16.1
+      targetRevision: 1.17.0
       values: |
         alloy:
           mounts:
@@ -1272,7 +1272,7 @@ apps:
     helm:
       repoURL: https://pkgs.tailscale.com/helmcharts
       chart: tailscale-operator
-      targetRevision: 1.106.5
+      targetRevision: 1.106.6
       values: |
         oauth:
           clientId: ""
@@ -1439,7 +1439,7 @@ apps:
     helm:
       repoURL: https://charts.gitlab.io
       chart: gitlab
-      targetRevision: 10.6.4
+      targetRevision: 10.6.5
       values: |
         # All subcharts disabled — we use external CNPG postgres, external
         # Valkey, external S3, and Traefik IngressRoutes instead of
@@ -1660,7 +1660,7 @@ apps:
     helm:
       repoURL: https://charts.gitlab.io
       chart: gitlab-runner
-      targetRevision: 0.95.2
+      targetRevision: 0.96.0
       values: |
         gitlabUrl: https://git.yornik.eu/
         # Allow up to 4 concurrent jobs — homelab cluster has plenty of CPU but
@@ -1773,7 +1773,7 @@ apps:
     helm:
       repoURL: https://charts.openproject.org/
       chart: openproject
-      targetRevision: 15.0.1
+      targetRevision: 15.0.4
       values: |
         # We ship our own IngressRoute (see manifests/openproject/) so the
         # chart's bundled Ingress stays off.
