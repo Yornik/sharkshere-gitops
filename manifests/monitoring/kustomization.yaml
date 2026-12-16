@@ -8,6 +8,7 @@ resources:
   - ingress-alertmanager-tailnet.yaml
   - prometheusrule-cnpg.yaml
   - prometheusrule-matrix.yaml
+  - prometheusrule-nodes.yaml
   - prometheusrule-tibber.yaml
   - prometheusrule-shelly-control.yaml
   - prometheusrule-siemens-home-connect.yaml
