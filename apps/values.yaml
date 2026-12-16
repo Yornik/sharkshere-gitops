@@ -111,6 +111,15 @@ apps:
             trustCRDsExist: true
             labels:
               release: kube-prometheus-stack
+        operator:
+          prometheus:
+            # The keys mirror the agent block above.
+            enabled: true
+            serviceMonitor:
+              enabled: true
+              trustCRDsExist: true
+              labels:
+                release: kube-prometheus-stack
 
   external-dns:
     namespace: external-dns
