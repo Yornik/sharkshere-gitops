@@ -37,6 +37,63 @@ apps:
         args:
           - --kubelet-insecure-tls
 
+  cilium:
+    namespace: kube-system
+    syncOptions:
+      # The Cilium CRDs are too large for the annotation limit of a
+      # client-side apply. kube-prometheus-stack needs the same option.
+      - ServerSideApply=true
+    helm:
+      repoURL: https://helm.cilium.io/
+      chart: cilium
+      targetRevision: 1.20.5
+      values: |
+        # Cilium replaces the Talos-managed Flannel. Flannel never enforced
+        # NetworkPolicy. Cilium enforces it. Read docs/runbooks/cilium.md
+        # before you change this block.
+        #
+        # The values below follow the upstream Deploy Cilium guide for
+        # Talos: siderolabs/docs, public/kubernetes-guides/cni/.
+        ipam:
+          # Each Node carries its own /24 pod range (10.244.x.0/24).
+          # The agent reads the range from the Node object.
+          mode: kubernetes
+        kubeProxyReplacement: false
+        securityContext:
+          capabilities:
+            # Talos does not let workloads load kernel modules, so the
+            # list drops SYS_MODULE. This is the upstream list without it.
+            ciliumAgent:
+              - CHOWN
+              - KILL
+              - NET_ADMIN
+              - NET_RAW
+              - IPC_LOCK
+              - SYS_ADMIN
+              - SYS_RESOURCE
+              - DAC_OVERRIDE
+              - FOWNER
+              - SETGID
+              - SETUID
+            cleanCiliumState:
+              - NET_ADMIN
+              - SYS_ADMIN
+              - SYS_RESOURCE
+        cgroup:
+          autoMount:
+            # Talos already mounts cgroup2. A second mount fails.
+            enabled: false
+          hostRoot: /sys/fs/cgroup
+        hubble:
+          enabled: true
+          relay:
+            # Relay serves `hubble observe` through a port-forward. It
+            # shows the egress of the artex panel and the runner pods.
+            enabled: true
+          ui:
+            # A UI exposure needs its own tailnet-only decision.
+            enabled: false
+
   external-dns:
     namespace: external-dns
     path: manifests/external-dns
