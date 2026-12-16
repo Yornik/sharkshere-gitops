@@ -63,7 +63,7 @@ spec:
           # The PR body note of the tuwunel rule in renovate.json5
           # carries the lookup. See docs/incidents/
           # 2026-11-28-tuwunel-renovate-variant-downgrade.md.
-          image: ghcr.io/matrix-construct/tuwunel:latest@sha256:5e42c29ed88e77322e33d5cff7ca4b14986818da219e6eb7bc984d756396ed02
+          image: ghcr.io/matrix-construct/tuwunel:latest@sha256:9ac3ccee50b52add5a5b735cf561b2947b05b8de98faa329dfc1f876431a62fd
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
