@@ -1188,7 +1188,7 @@ apps:
     helm:
       repoURL: https://pkgs.tailscale.com/helmcharts
       chart: tailscale-operator
-      targetRevision: 1.106.5
+      targetRevision: 1.106.6
       values: |
         oauth:
           clientId: ""
