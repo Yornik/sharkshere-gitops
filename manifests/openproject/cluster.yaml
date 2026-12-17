@@ -26,7 +26,7 @@ spec:
     apiGroup: postgresql.cnpg.io
     kind: ClusterImageCatalog
     name: postgresql-system-trixie
-    major: 18
+    major: 19
   storage:
     storageClass: truenas-ssd-iscsi
     size: 10Gi
