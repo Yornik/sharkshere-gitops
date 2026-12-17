@@ -57,6 +57,25 @@ apps:
           # Each Node carries its own /24 pod range (10.244.x.0/24).
           # The agent reads the range from the Node object.
           mode: kubernetes
+        MTU:
+          # 2026-12-17: the auto-detect picked tailscale0 (1280), because
+          # the InternalIP of every Node is its tailnet address. The pod
+          # routes became 1230, and the WireGuard datagrams of the
+          # tailscale proxy pods split into 2 fragments. The second
+          # fragment has no UDP port, so NAT dropped it. The public
+          # domains ran at 75 to 85 KB/s. See
+          # docs/incidents/2026-12-17-cilium-ipv6-tailscale-proxy-throughput.md.
+          # MTU 1500 gives the pods 1450, the same value as the Flannel
+          # setup that ran for 309 days. Remove this block when the
+          # node InternalIP moves to the LAN subnet and the auto-detect
+          # returns 1450 on its own.
+          1500
+        devices:
+          # 2026-12-17: all 4 nodes use enp3s0 for the LAN. Pin the
+          # eBPF attachment to the LAN NIC, so the agent does not attach
+          # to tailscale0 or siderolink. This follows the tailscale
+          # operator CNI compatibility note.
+          - enp+
         # The first window keeps kube-proxy. The later replacement is
         # its own pull request. See the runbook.
         kubeProxyReplacement: false
