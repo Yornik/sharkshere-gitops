@@ -1,4 +1,5 @@
 # Incidents
+- 2026-12-16 [The Flannel to Cilium migration window, and every action git cannot express](2026-12-16-cilium-migration.md) - the planned window with the unplanned follow-ups. The record lists the hibernation, the reboots, the helm install before adoption, the rollback, and every restart that git cannot express.
 - 2026-12-17 [The Cilium pod addressing changed what the gluetun firewall auto-detects, and the qBittorrent WebUI went dark](2026-12-17-gluetun-firewall-cilium-pod-addressing.md) - gluetun accepted the pod subnet under Flannel by side effect. Under Cilium it detected the gateway /32, so port 8080 fell to the DROP policy and the WebUI answered 502. The fix lists 8080 in FIREWALL_INPUT_PORTS.
 - 2026-12-17 [The CNI window left the network crawling, and Traefik could not download its plugin at boot](2026-12-17-traefik-fail2ban-plugin-download-cni-window.md) - the fail2ban hosts answered 404 for about 24 minutes. The plugin download failed through the degraded network. A restart after the MTU fix restored the hosts.
 
