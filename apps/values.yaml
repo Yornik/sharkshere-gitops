@@ -57,14 +57,6 @@ apps:
           # Each Node carries its own /24 pod range (10.244.x.0/24).
           # The agent reads the range from the Node object.
           mode: kubernetes
-        ipv6:
-          # The tailscale operator proxy pods run tailscaled inside the
-          # pod. tailscaled prefers IPv6 for peer and DERP traffic. The
-          # default agent drops pod egress for IPv6 with the drop reason
-          # Unsupported L3 protocol, and the public domains crawl. This
-          # was found on 2026-12-17. See
-          # docs/incidents/2026-12-17-cilium-ipv6-tailscale-proxy-throughput.md.
-          enabled: true
         # The first window keeps kube-proxy. The later replacement is
         # its own pull request. See the runbook.
         kubeProxyReplacement: false
