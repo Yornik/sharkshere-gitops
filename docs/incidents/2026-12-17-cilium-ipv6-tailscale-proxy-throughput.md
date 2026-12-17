@@ -22,9 +22,11 @@ The tailscale operator proxy pods (`ts-*` StatefulSets) run tailscaled inside th
 
 ## Correction
 
-The `cilium` values set `ipv6.enabled: true`. The agent then routes and masquerades pod IPv6 egress instead of dropping it. ArgoCD applies the change after the merge of the pull request that carries this document.
+The first fix did not hold. PR #853 set `ipv6.enabled: true` in the `cilium` values. After a manual helm upgrade to release revision 2, the agents on `talos-5oy-ktd` and `talos-3xg-mwx` did not come up. Their startup stalled in the Envoy endpoint-policy restoration. The operator rolled the release back to revision 1. The removal of the flag is PR #854. The helm release runs revision 1 values again.
 
-Record the verified state here after the rollout: the drop counter for `Unsupported L3 protocol` stays flat, and the bundle through `https://jelly.yornik.eu` moves at wire speed.
+The `Unsupported L3 protocol` drops and the bulk-transfer crawl are unresolved. Two external analysis passes run against the full evidence on 2026-12-17. Record the confirmed cause here when it is known.
+
+HAProxy on the jump host kills every bulk response that the slow path cannot finish within its 90 s `timeout server`. This is why video streams stop mid-playback: the stream does not stall, HAProxy closes it.
 
 ## Prevention
 
