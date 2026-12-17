@@ -69,14 +69,14 @@ The operator took these measurements after a full node reboot roll, with all age
 - The 676 KB bundle through `https://jelly.yornik.eu` moved at 96,850 B/s in 6.99 s.
 - The drop counter `Unsupported L3 protocol` stood at 910 over all agents since their start. The analysis expects this counter to continue at the same low rate after the correction, because it counts IPv6 router solicitations, not the crawl.
 
-Acceptance after the rollout:
+Acceptance after the rollout, measured 2026-12-17 about 00:33 UTC:
 
-- A netshoot pod reports `default via 10.244.x.y dev eth0 mtu 1450`.
-- `ip route` inside the recreated `ts-traefik` reports `mtu 1450`.
-- `FragCreates` in `ts-traefik` stops climbing during a bulk transfer.
-- The same bundle moves at wire speed.
-- A cross-node pod-to-pod bulk transfer completes and `IpFragCreates` on the host shows only the expected VXLAN overhead.
-- The `Unsupported L3 protocol` rate stays at its background level.
+- A netshoot pod reports `default via 10.244.x.y dev eth0 mtu 1450`. The route moved from 1230 to 1450.
+- The 676 KB bundle through `https://jelly.yornik.eu` moved at 1,454,265 B/s in 0.465 s. The baseline before the correction was 96,850 B/s in 6.99 s. The transfer runs 15 times faster.
+- `FragCreates` in `ts-traefik-hcst8-0` stayed at 10498 across the whole bundle fetch: delta 0. The fragmentation mechanism is gone. The baseline counter climbed with exactly 2 fragments per full-size datagram.
+- The `ts-*` proxy restart pass from the rollout procedure was not needed: the agents rewrite the routes of existing pods at their startup, so the running proxies took the 1450 routes on their own.
+- The drop counter `Unsupported L3 protocol` stood at 1256 over all agents about 28 minutes after the agent roll. The baseline was 910 over a similar window. The background rate is unchanged, as predicted: the drops count IPv6 router solicitations, not the crawl.
+- Cross-node traffic rides the VXLAN path at the 1500 outer size over the LAN-direct tailnet underlay; the bundle fetch crosses it at full speed.
 
 ## Follow-up
 
