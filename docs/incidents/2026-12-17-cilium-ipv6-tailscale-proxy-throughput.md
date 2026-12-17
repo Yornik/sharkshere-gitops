@@ -42,6 +42,22 @@ HAProxy on the jump host kills every bulk response that the slow path cannot fin
 - HAProxy on `jump-eu-central`: server response times of 9 s to 90 s with client aborts, connect times about 15 ms.
 - The same 676 KB bundle: 7 to 9 s through the public path, under 1 s pod to pod.
 
+## Baseline before the correction, 2026-12-17 about 00:35 UTC
+
+The operator took these measurements after a full node reboot roll, with all agents fresh on revision 1 values. The PR that carries the correction must reproduce them with the opposite result.
+
+- A netshoot pod in `default` reported the route `default via 10.244.1.149 dev eth0 mtu 1230`. This is the wrong value that the auto-detect produced.
+- The `ts-traefik` proxy pod reported `FragOKs 2045, FragFails 0, FragCreates 4090`. Every full-size datagram split into exactly 2 fragments.
+- The 676 KB bundle through `https://jelly.yornik.eu` moved at 96,850 B/s in 6.99 s.
+- The drop counter `Unsupported L3 protocol` stood at 910 over all agents since their start. The analysis expects this counter to continue at the same low rate after the correction, because it counts IPv6 router solicitations, not the crawl.
+
+Acceptance after the merge:
+
+- A netshoot pod reports `mtu 1450` on its default route.
+- `FragCreates` in `ts-traefik` stops climbing during a bulk transfer.
+- The same bundle moves at wire speed.
+- The `Unsupported L3 protocol` rate stays at its background level.
+
 ## Follow-up
 
 - The hubble relay crashloops. It dials `hubble-peer` and the dial fails. This needs its own fix. Flow-level checks were not available during the diagnosis, because the relay was down.
