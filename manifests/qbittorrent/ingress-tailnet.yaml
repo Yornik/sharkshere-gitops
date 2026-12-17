@@ -16,8 +16,10 @@ spec:
   # middleware-auth.yaml does not apply. The WebUI login of qBittorrent is
   # the gate. It bans an address after repeated failed logins.
   #
-  # NOTE: The gluetun firewall accepts the proxy. Its rule matches the
-  # destination (the pod subnet), not the source, as for Traefik today.
+  # NOTE: The gluetun firewall accepts the proxy: port 8080 is listed
+  # in FIREWALL_INPUT_PORTS since 2026-12-17. Under Flannel the rule
+  # matched the pod subnet by side effect; under Cilium the port must
+  # be listed explicitly. See deployment.yaml and the incident doc.
   # See docs/runbooks/tailnet-only-admin-uis.md.
   ingressClassName: tailscale
   defaultBackend:
