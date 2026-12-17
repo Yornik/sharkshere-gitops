@@ -292,7 +292,7 @@ NOTE: Keep `stage.labels` before the 2 last drops of the table. A `stage.match` 
 |---|---|---|
 | Mode | `SingleBinary`, 1 replica, filesystem store. | One small cluster. |
 | Retention | 1440 h (60 days), compactor on. There is no size limit. On 2026-10-23 the volume held 9.1 GiB of 30 GiB. | Same as the metrics. |
-| Authentication | Off. | Only Grafana and Alloy use it. Nothing enforces that: no NetworkPolicy exists, and Flannel would not enforce one. |
+| Authentication | Off. | Only Grafana and Alloy use it. Nothing enforces that: no NetworkPolicy covers the Loki namespace. Cilium enforces NetworkPolicy since 2026-12-16, but no policy names Loki. |
 | Chunks cache | Off. | Measured 0.3 % hit rate. See [the incident](../incidents/2026-07-10-loki-chunks-cache-oversized.md). |
 | Results cache | 256 MB. | Grafana repeats range queries. |
 | Log level | `error`. | Quiet pod log. |

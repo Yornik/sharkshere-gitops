@@ -33,7 +33,7 @@ The `shelly-control` Application switches the Shelly Plus 1PM relay of the elect
 | [`Yornik/Shelly-control`](https://github.com/Yornik/Shelly-control) | You change the service or its dashboard. The README lists the rules, every setting, every metric and every log event. |
 | [`../styleguide.md`](../styleguide.md) | You edit this file. |
 
-WARNING: The page has no login. Each tailnet device that the tailnet policy lets reach `tag:boiler` can change the rules and switch the boiler. The 2 jump hosts on the internet are tailnet devices too. A rule for `tag:k8s` lets them reach other proxies, so the boiler proxy has a tag of its own. Flannel does not enforce NetworkPolicy, so each pod in the cluster can also call the service. Do not give the page a public route.
+WARNING: The page has no login. Each tailnet device that the tailnet policy lets reach `tag:boiler` can change the rules and switch the boiler. The 2 jump hosts on the internet are tailnet devices too. A rule for `tag:k8s` lets them reach other proxies, so the boiler proxy has a tag of its own. Cilium enforces the NetworkPolicy of this namespace since 2026-12-16, so a pod in another namespace cannot call the service. The tailnet devices stay the control point. Do not give the page a public route.
 
 ## What the service does
 

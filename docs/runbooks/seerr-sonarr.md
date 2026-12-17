@@ -258,7 +258,7 @@ Expected result: the test of the indexer passes. Prowlarr sends only the indexer
 
 NOTE: The tag in step 5 and the tag in step 9 must be the same. If the tags differ, Prowlarr does not use the proxy for that indexer.
 
-CAUTION: FlareSolverr has no login and no tailnet address. Do not change the Service type. Do not add an Ingress or a Tailscale annotation for it. Anyone who reaches it can make it open any address from the home network, including the NAS and the cluster. The cluster does not enforce NetworkPolicy, so a pod in any namespace can call it. See the CNI row in [`../tech/README.md`](../tech/README.md).
+CAUTION: FlareSolverr has no login and no tailnet address. Do not change the Service type. Do not add an Ingress or a Tailscale annotation for it. Anyone who reaches it can make it open any address from the home network, including the NAS and the cluster. The cluster enforces NetworkPolicy since 2026-12-16, but no policy restricts the namespace of FlareSolverr, so a pod in any namespace can still call it. See the CNI row in [`../tech/README.md`](../tech/README.md).
 
 ## Recyclarr
 
