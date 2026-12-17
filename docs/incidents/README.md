@@ -1,4 +1,5 @@
 # Incidents
+- 2026-12-17 [The CNI window left the network crawling, and Traefik could not download its plugin at boot](2026-12-17-traefik-fail2ban-plugin-download-cni-window.md) - the fail2ban hosts answered 404 for about 24 minutes. The plugin download failed through the degraded network. A restart after the MTU fix restored the hosts.
 
 This directory keeps one file for each incident or each significant finding on the cluster.
 
