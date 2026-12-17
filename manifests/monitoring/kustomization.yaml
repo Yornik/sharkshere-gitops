@@ -8,11 +8,11 @@ resources:
   - ingress-alertmanager-tailnet.yaml
   - prometheusrule-cnpg.yaml
   - prometheusrule-matrix.yaml
+  - prometheusrule-dirigera.yaml
   - prometheusrule-nodes.yaml
   - prometheusrule-tibber.yaml
   - prometheusrule-shelly-control.yaml
   - prometheusrule-siemens-home-connect.yaml
-  - prometheusrule-smartlife.yaml
   - service-kuma-metrics.yaml
   - grafana-dashboard-kuma.yaml
 generators:
