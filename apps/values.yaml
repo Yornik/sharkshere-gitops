@@ -129,6 +129,13 @@ apps:
           relay:
             # Relay serves `hubble observe` through a port-forward. It
             # shows the egress of the artex panel and the runner pods.
+            # 2026-12-17: after a full cluster restart, the Relay pod
+            # kept a broken sandbox from the boot race. Its UDP lookups
+            # to CoreDNS got no reply, Relay shut down with exit code 0,
+            # and every restart reused the same pod IP. A pod delete
+            # gave a fresh sandbox and one start fixed it. Read
+            # docs/incidents/2026-12-17-hubble-relay-stale-sandbox-dns.md
+            # before you debug DNS in this cluster.
             enabled: true
           ui:
             # A UI exposure needs its own tailnet-only decision.

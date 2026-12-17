@@ -37,6 +37,30 @@ enforcement check and the rollback. The Application `cilium` in
 - Omni, not this repository, owns the config patch
   `500-disable-default-cni`. See the section "Omni config patch".
 
+## Hubble Relay does not start after a full restart
+
+A full cluster restart can leave one pod with a broken sandbox. The
+symptom looks like a DNS outage. It is not.
+
+The fingerprint:
+
+- One pod restarts many times on the same pod IP. A container restart
+  does not rebuild the sandbox.
+- Fresh pods resolve names fine, even on the same node.
+- The container exits with code 0, about 70 seconds after its start,
+  after the log line `Stopping server...`. The kubelet reports reason
+  `Completed`, not `Error`.
+
+The fix is one pod delete. The new pod gets a new sandbox and a new IP:
+
+```sh
+kubectl --context yornik-sharkshere -n kube-system delete pod -l k8s-app=hubble-relay
+```
+
+Do not restart CoreDNS or debug the CNI first. Read
+[`../incidents/2026-12-17-hubble-relay-stale-sandbox-dns.md`](../incidents/2026-12-17-hubble-relay-stale-sandbox-dns.md)
+for the full record.
+
 ## What enforcement changes
 
 WARNING: Cilium enforces every NetworkPolicy object in the cluster. No
@@ -229,6 +253,12 @@ coordination chat to Discord before the window starts.
     kubectl --context yornik-sharkshere rollout restart daemonset -A
     kubectl --context yornik-sharkshere rollout restart statefulset -A
     ```
+
+    NOTE: One pod can still keep a broken sandbox after this step. The
+    symptom is a restart loop on one pod IP with exit code 0, while
+    fresh pods resolve DNS. Delete that pod. Read the section
+    "Hubble Relay does not start after a full restart" and the incident
+    `2026-12-17-hubble-relay-stale-sandbox-dns.md`.
 
 13. Run steps 1 to 3 of the check "How to check that the CNI enforces
     NetworkPolicy". All 3 probes must fail as expected.

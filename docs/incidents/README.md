@@ -2,6 +2,7 @@
 - 2026-12-16 [The Flannel to Cilium migration window, and every action git cannot express](2026-12-16-cilium-migration.md) - the planned window with the unplanned follow-ups. The record lists the hibernation, the reboots, the helm install before adoption, the rollback, and every restart that git cannot express.
 - 2026-12-17 [The Cilium pod addressing changed what the gluetun firewall auto-detects, and the qBittorrent WebUI went dark](2026-12-17-gluetun-firewall-cilium-pod-addressing.md) - gluetun accepted the pod subnet under Flannel by side effect. Under Cilium it detected the gateway /32, so port 8080 fell to the DROP policy and the WebUI answered 502. The fix lists 8080 in FIREWALL_INPUT_PORTS.
 - 2026-12-17 [The CNI window left the network crawling, and Traefik could not download its plugin at boot](2026-12-17-traefik-fail2ban-plugin-download-cni-window.md) - the fail2ban hosts answered 404 for about 24 minutes. The plugin download failed through the degraded network. A restart after the MTU fix restored the hosts.
+- 2026-12-17 [The hubble-relay pod kept a broken sandbox, and its DNS lookups timed out for 8.5 hours after the cluster restart](2026-12-17-hubble-relay-stale-sandbox-dns.md) - every container restart reused the pod IP of the 00:10 boot race, and fresh pods resolved fine, even on the same node. One pod delete gave a fresh sandbox, and the relay connected to all 4 peers.
 
 This directory keeps one file for each incident or each significant finding on the cluster.
 
@@ -10,6 +11,7 @@ The write-ups follow a fixed structure: Date, Effect, Cause, Correction, Prevent
 | Date | File | Effect |
 |---|---|---|
 | 2026-12-17 | [cilium-mtu-tailscale-proxy-throughput.md](2026-12-17-cilium-mtu-tailscale-proxy-throughput.md) | The Cilium MTU auto-detect used tailscale0 and the proxy pods fragmented |
+| 2026-12-17 | [hubble-relay-stale-sandbox-dns.md](2026-12-17-hubble-relay-stale-sandbox-dns.md) | The Relay pod restarted 139 times on the same broken sandbox; one pod delete fixed it |
 | 2026-07-10 | [openproject-seeder-job-immutable.md](2026-07-10-openproject-seeder-job-immutable.md) | OpenProject was down after a chart update |
 | 2026-07-10 | [gitlab-backup-pg-dump-version.md](2026-07-10-gitlab-backup-pg-dump-version.md) | GitLab backup job could not dump the database |
 | 2026-07-10 | [loki-chunks-cache-oversized.md](2026-07-10-loki-chunks-cache-oversized.md) | Loki reserved 9.8 GiB of memory for a cache with a 0.3 % hit rate |
