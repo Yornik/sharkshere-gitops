@@ -242,7 +242,7 @@ is published. Migrate when all 3 hold:
 1. A release tag exists whose runner image supports the kubernetes
    backend. Check the tags of `ghcr.io/baarai/artex-runner`.
 2. The cluster CNI enforces NetworkPolicy. The chart builds its egress
-   promises on it. Flannel does not enforce it today.
+   promises on it. Cilium has enforced the policies since 2026-12-16.
 3. The PVCs move with the chart: set `persistence.data.existingClaim`
    and `persistence.keys.existingClaim`. The workspaces under
    `tasks/` move to the new sandbox claim first.

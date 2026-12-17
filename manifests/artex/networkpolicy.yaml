@@ -1,8 +1,7 @@
 # NetworkPolicy has an effect only if the CNI plugin of the cluster enforces it.
-# The CNI is Flannel, and Flannel does not enforce NetworkPolicy (checked on
-# 2026-12-07, see docs/tech/README.md). These policies take effect only after a
-# change to a CNI that enforces them. Treat them as defense in depth. Do not
-# depend on them. To check the CNI again, see docs/runbooks/go-practice.md.
+# The CNI is Cilium since 2026-12-16, and it enforces NetworkPolicy (verified
+# on 2026-12-16, see docs/tech/README.md). This policy has effect. To check the
+# CNI again, see docs/runbooks/go-practice.md.
 #
 # A pentest platform must reach arbitrary internet targets, so the egress rule
 # opens all ports to the internet. The excluded ranges are the private ranges
