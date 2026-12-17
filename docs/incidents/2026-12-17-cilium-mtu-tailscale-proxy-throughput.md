@@ -80,6 +80,8 @@ Acceptance after the rollout:
 
 ## Follow-up
 
+- 2026-12-17, about 00:25 UTC: ArgoCD reported the `cilium` Application as Synced while the helm release kept the old values, three checks in a row. The git state was ahead; the comparison was stale. The operator restarted the `argocd-application-controller` StatefulSet and the `argocd-repo-server` Deployment by hand. These are cluster-only actions and this line records them. The render cache rebuild was the working theory: the repo-server caches chart renders, and a stale render makes the controller compare against the old manifests.
+- PR #857 sets `maxUnavailable: 1` for the agent DaemonSet. The chart default of 2 rolls half of this 4-node cluster at once; the IPv6 detour showed the blast radius of that.
 - The hubble relay crashloops. It dials `hubble-peer` and the dial fails. This needs its own fix. Flow-level checks were not available during the diagnosis, because the relay was down.
 - The node InternalIP change and the removal of the explicit MTU are the full fix. Plan them as one change window.
 - The kube-proxy replacement PR needs `socketLB.hostNamespaceOnly: true`, per the tailscale operator CNI note.
