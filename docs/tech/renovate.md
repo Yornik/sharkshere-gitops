@@ -119,12 +119,12 @@ flowchart LR
   subgraph Git["This repository"]
     Values["apps/values.yaml<br/>cnpg-operator, chart version"]
     Cat["manifests/cnpg-catalog<br/>URL pinned to a commit"]
-    CY["manifests/*/cluster.yaml<br/>imageCatalogRef major: 18"]
+    CY["manifests/*/cluster.yaml<br/>imageCatalogRef major: 19"]
   end
 
   subgraph K8s["Cluster"]
     Op["CNPG operator"]
-    CIC["ClusterImageCatalog<br/>postgresql-system-trixie<br/>major 18 = 18.6"]
+    CIC["ClusterImageCatalog<br/>postgresql-system-trixie<br/>major 19 = 19.0"]
     PG[("4 Postgres clusters<br/>shared-pg, gitlab-pg,<br/>openproject-pg, soiree-pg")]
   end
 

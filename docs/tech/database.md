@@ -1,6 +1,6 @@
 # Databases
 
-This file describes the Postgres databases of the cluster. It covers the 4 CNPG clusters, the apps that use them, the storage, the backups, the monitoring and the upgrades. It also says how to add a database for a new app. Facts from the cluster were read on 2026-10-29.
+This file describes the Postgres databases of the cluster. It covers the 4 CNPG clusters, the apps that use them, the storage, the backups, the monitoring and the upgrades. It also says how to add a database for a new app. Facts from the cluster were read on 2026-12-17.
 
 ## Documents
 
@@ -19,10 +19,10 @@ This file describes the Postgres databases of the cluster. It covers the 4 CNPG 
 
 | Item | Value |
 |---|---|
-| Operator | CloudNativePG (CNPG) 1.30.1, Application `cnpg-operator`, namespace `cnpg-system`. |
+| Operator | CloudNativePG (CNPG) 1.31.0, Application `cnpg-operator`, namespace `cnpg-system`. |
 | Backup plugin | barman-cloud, Application `cnpg-plugin-barman-cloud`. |
 | Clusters | 4: `shared-pg`, `gitlab-pg`, `openproject-pg`, `soiree-pg`. Each has 3 instances. |
-| Postgres | Major 18, from the ClusterImageCatalog `postgresql-system-trixie`. Application `cnpg-catalog`. |
+| Postgres | Major 19, from the ClusterImageCatalog `postgresql-system-trixie`. Application `cnpg-catalog`. |
 | Storage | `truenas-ssd-iscsi`: ext4 on a zvol of the SSD mirror, `sync=standard`. A separate volume for the WAL. |
 | Backups | WAL archive all the time, and a base backup every 3 hours. Both go to `s3://cnpg-wal/` in Hetzner Object Storage. Retention is 14 days. |
 | Monitoring | 1 PodMonitor per cluster, 12 alert rules in `manifests/monitoring/prometheusrule-cnpg.yaml`. |
@@ -49,7 +49,7 @@ flowchart TB
     Op["CNPG operator"]
     Barman["barman-cloud plugin"]
   end
-  Catalog["ClusterImageCatalog<br/>postgresql-system-trixie<br/>major 18 = 18.6"]
+  Catalog["ClusterImageCatalog<br/>postgresql-system-trixie<br/>major 19 = 19.0"]
 
   subgraph PG["CNPG clusters, 3 instances each"]
     Shared[("shared-pg<br/>ns shared-pg")]
