@@ -109,12 +109,22 @@ spec:
             # The HTTP proxy of gluetun, for MeTube. yt-dlp in the metube pod
             # sends its requests here and they leave through this tunnel. A pod
             # cannot share the network of another pod, so a proxy is the way to
-            # share the tunnel. The wiki lists FIREWALL_INPUT_PORTS as needed
-            # for Kubernetes sidecars, so 8888 is listed.
+            # share the tunnel.
             #
-            # The cluster has no NetworkPolicy enforcer (flannel only), so the
-            # login is the only gate. Without it, any pod could use the exit
-            # address.
+            # 2026-12-17: under Flannel the pod eth0 carried a /24, so gluetun
+            # accepted all inbound traffic from that subnet and port 8080 was
+            # open by side effect. Cilium gives the pod a /32 address and a
+            # /32 link route to the cilium_host gateway, so gluetun detects
+            # 10.244.1.149/32 as the local ipnet and its accept rule matches
+            # no packet. The kubelet probe, the tailscale proxy and the
+            # *arr apps then time out on port 8080 and traefik answers 502.
+            # List 8080 here so the firewall opens it on eth0. See
+            # docs/incidents/2026-12-17-cilium-mtu-tailscale-proxy-throughput.md
+            # and the qbittorrent notes in docs/incidents/.
+            # The login is the only gate for the proxy. The cluster
+            # enforces NetworkPolicy since 2026-12-16 (Cilium), but the
+            # policy for this namespace stays open, so the login
+            # still carries the gate.
             - name: HTTPPROXY
               value: "on"
             - name: HTTPPROXY_USER
@@ -128,7 +138,7 @@ spec:
                   name: qbittorrent-proxy-secrets
                   key: proxy-password
             - name: FIREWALL_INPUT_PORTS
-              value: "8888"
+              value: "8080,8888"
             # Stealth: no Via or Forwarded header marks the request as proxied.
             - name: HTTPPROXY_STEALTH
               value: "on"
