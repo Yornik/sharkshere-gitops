@@ -6,7 +6,7 @@ The write-ups follow a fixed structure: Date, Effect, Cause, Correction, Prevent
 
 | Date | File | Effect |
 |---|---|---|
-| 2026-12-17 | [cilium-ipv6-tailscale-proxy-throughput.md](2026-12-17-cilium-ipv6-tailscale-proxy-throughput.md) | Public bulk transfers crawled after the Cilium swap |
+| 2026-12-17 | [cilium-mtu-tailscale-proxy-throughput.md](2026-12-17-cilium-mtu-tailscale-proxy-throughput.md) | The Cilium MTU auto-detect used tailscale0 and the proxy pods fragmented |
 | 2026-07-10 | [openproject-seeder-job-immutable.md](2026-07-10-openproject-seeder-job-immutable.md) | OpenProject was down after a chart update |
 | 2026-07-10 | [gitlab-backup-pg-dump-version.md](2026-07-10-gitlab-backup-pg-dump-version.md) | GitLab backup job could not dump the database |
 | 2026-07-10 | [loki-chunks-cache-oversized.md](2026-07-10-loki-chunks-cache-oversized.md) | Loki reserved 9.8 GiB of memory for a cache with a 0.3 % hit rate |

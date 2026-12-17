@@ -64,18 +64,25 @@ apps:
           # tailscale proxy pods split into 2 fragments. The second
           # fragment has no UDP port, so NAT dropped it. The public
           # domains ran at 75 to 85 KB/s. See
-          # docs/incidents/2026-12-17-cilium-ipv6-tailscale-proxy-throughput.md.
-          # MTU 1500 gives the pods 1450, the same value as the Flannel
-          # setup that ran for 309 days. Remove this block when the
-          # node InternalIP moves to the LAN subnet and the auto-detect
-          # returns 1450 on its own.
+          # docs/incidents/2026-12-17-cilium-mtu-tailscale-proxy-throughput.md.
+          # MTU 1500 gives the pods the same route MTU of 1450 as the
+          # Flannel setup that ran for 309 days. The auto-detect returns
+          # 1500 from enp3s0 on its own once the node InternalIP moves to
+          # the LAN subnet. Remove this block then.
           1500
         devices:
-          # 2026-12-17: all 4 nodes use enp3s0 for the LAN. Pin the
+          # 2026-12-17: all 4 nodes use enp3s0 for the LAN. Pin the host
           # eBPF attachment to the LAN NIC, so the agent does not attach
-          # to tailscale0 or siderolink. This follows the tailscale
-          # operator CNI compatibility note.
+          # to tailscale0 or siderolink. Nothing in this configuration
+          # needs the overlay interfaces: the host firewall, BPF NodePort
+          # and socketLB are all off, and kube-proxy still runs.
           - enp+
+        rollOutCiliumPods:
+          # 2026-12-17: without this flag, a values change updates the
+          # ConfigMap but the running agents keep the old configuration.
+          # The chart adds a config checksum annotation to the DaemonSet,
+          # so any future values change rolls the agents on its own.
+          true
         # The first window keeps kube-proxy. The later replacement is
         # its own pull request. See the runbook.
         kubeProxyReplacement: false
