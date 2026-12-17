@@ -83,6 +83,12 @@ apps:
           # The chart adds a config checksum annotation to the DaemonSet,
           # so any future values change rolls the agents on its own.
           true
+        updateStrategy:
+          rollingUpdate:
+            # 2026-12-17: the chart default of 2 rolls half of this
+            # 4-node cluster at once. One node at a time keeps the other
+            # 3 nodes fully serving during an agent roll.
+            maxUnavailable: 1
         # The first window keeps kube-proxy. The later replacement is
         # its own pull request. See the runbook.
         kubeProxyReplacement: false
