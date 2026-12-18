@@ -1466,6 +1466,14 @@ apps:
   # Don't re-sync; let it cook.
   gitlab:
     namespace: gitlab
+    # ArgoCD computes diffs with a server-side dry-run apply
+    # (controller.diff.server.side). Chart 10.7.0 (#871) changed
+    # gitlab-workhorse's readinessProbe from `exec` to `tcpSocket`, so the
+    # dry run merges tcpSocket onto the live exec handler and the API server
+    # rejects the probe ("may not specify more than 1 handler type").
+    # Client-side diff clears the ComparisonError and replaces the probe.
+    annotations:
+      argocd.argoproj.io/compare-options: ServerSideDiff=false
     helm:
       repoURL: https://charts.gitlab.io
       chart: gitlab
