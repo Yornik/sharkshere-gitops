@@ -42,7 +42,7 @@ apps:
     helm:
       repoURL: https://helm.cilium.io/
       chart: cilium
-      targetRevision: 1.20.5
+      targetRevision: 1.20.6
       values: |
         # Cilium replaces the Talos-managed Flannel. Flannel did not enforce
         # NetworkPolicy. Cilium enforces it. Read docs/runbooks/cilium.md
