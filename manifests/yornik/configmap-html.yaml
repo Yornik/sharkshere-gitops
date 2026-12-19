@@ -231,7 +231,7 @@ data:
             <dl class="facts">
               <div>
                 <dt>Backups</dt>
-                <dd>Four HA Postgres clusters, with WAL and a base backup every 3 hours, 14-day point-in-time recovery and a restore runbook.</dd>
+                <dd>Four HA Postgres clusters, with WAL and a daily base backup, 14-day point-in-time recovery and a restore runbook.</dd>
               </div>
               <div>
                 <dt>Dependencies</dt>

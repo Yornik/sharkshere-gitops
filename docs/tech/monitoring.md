@@ -400,8 +400,8 @@ Rendered on 2026-10-23, the chart gives 134 alerts in 30 rule objects. This repo
 | `CNPGReplicationLagHigh` | `manifests/monitoring/prometheusrule-cnpg.yaml` | Warning. A standby replays more than 30 seconds behind, for 5 minutes. A standby that receives no WAL reads 0, so the next rule covers it. |
 | `CNPGReplicaNotStreaming` | `manifests/monitoring/prometheusrule-cnpg.yaml` | Warning. The primary streams to fewer than 2 standbys, for 15 minutes. |
 | `CNPGWalArchiveFailing` | `manifests/monitoring/prometheusrule-cnpg.yaml` | Warning. The newest WAL archive attempt failed and no later attempt succeeded, for 15 minutes. Only the primary exports these series. |
-| `CNPGBackupFailed` | `manifests/monitoring/prometheusrule-cnpg.yaml` | Warning. The newest failed backup is newer than the newest good backup, for 5 minutes. It clears at the next good backup, up to 3 hours later. |
-| `CNPGBackupTooOld` | `manifests/monitoring/prometheusrule-cnpg.yaml` | Warning. The newest good backup is older than 7 hours, for 15 minutes. A backup runs every 3 hours. |
+| `CNPGBackupFailed` | `manifests/monitoring/prometheusrule-cnpg.yaml` | Warning. The newest failed backup is newer than the newest good backup, for 5 minutes. It clears at the next good backup, up to 24 hours later. |
+| `CNPGBackupTooOld` | `manifests/monitoring/prometheusrule-cnpg.yaml` | Warning. The newest good backup is older than 26 hours, for 15 minutes. A backup runs daily. |
 | `CNPGInstanceFenced` | `manifests/monitoring/prometheusrule-cnpg.yaml` | Warning. An instance is fenced, for 15 minutes. |
 | `CNPGVolumeFillingUp` | `manifests/monitoring/prometheusrule-cnpg.yaml` | Warning. The data volume or the WAL volume of an instance is more than 80 % full, for 15 minutes. |
 | `CNPGVolumeAlmostFull` | `manifests/monitoring/prometheusrule-cnpg.yaml` | Critical. The same volumes are more than 90 % full, for 5 minutes. |

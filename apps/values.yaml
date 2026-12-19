@@ -1532,8 +1532,8 @@ apps:
           # gitaly lives on an iSCSI zvol, which is invisible to both the
           # NAS file-based cloudsync tasks and the dataset ZFS snapshot
           # protection on Big_Pool/Share. 03:30 daily avoids the NAS
-          # cloudsync slots (02:00/04:00/06:00) and the every-3h CNPG
-          # backups (00:00/03:00/06:00/...). Staging uses the default
+          # cloudsync slots (02:00/04:00/06:00) and the daily CNPG
+          # backups (01:00–01:30). Staging uses the default
           # emptyDir — fine while repos are small (~500 MB); enable
           # backups.cron.persistence once repo data outgrows node disk.
           toolbox:
@@ -1544,7 +1544,7 @@ apps:
                 # --skip db: the toolbox pg_dump client (17.x) cannot dump
                 # the CNPG postgres 18 server (verified failure 2026-07-10),
                 # and the DB is already covered by CNPG barman base backups
-                # (every 3h) + continuous WAL archiving. This job's purpose
+                # (daily) + continuous WAL archiving. This job's purpose
                 # is the gitaly repo data. A restore combines this tarball
                 # with a CNPG point-in-time recovery.
                 #

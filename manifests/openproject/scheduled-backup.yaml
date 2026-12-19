@@ -1,19 +1,22 @@
 apiVersion: postgresql.cnpg.io/v1
 kind: ScheduledBackup
 metadata:
-  name: openproject-pg-3h
+  name: openproject-pg-daily
   namespace: openproject
 spec:
-  # Six fields, with seconds. The 4 clusters start at :00, :10, :20 and :30
-  # (shared-pg, openproject, gitlab, soiree), so they do not hit the bucket
-  # at the same second. When they did, Hetzner answered SlowDown and the
-  # shared-pg backup of 2026-10-31 12:00 UTC failed. A backup takes 4 to 30
-  # seconds. See docs/incidents/2026-11-01-truenas-27-update-readonly-pv-again.md.
-  schedule: 0 10 */3 * * *
+  # Six fields, with seconds. Daily at 01:00, 01:10, 01:20 and 01:30 UTC
+  # (shared-pg, openproject, gitlab, soiree): between Vaultwarden (23:30) and
+  # NAS cloudsync (02:00), staggered so the 4 clusters do not hit the bucket
+  # at the same second. Switched from 3-hourly (2026-12-19) so the 14-day
+  # catalog holds ~14 base backups per cluster instead of ~112; the larger
+  # catalog tripped Hetzner Object Storage SlowDown on retention scans while
+  # WAL archiving already gives continuous PITR. immediate: false avoids a
+  # 4-cluster simultaneous burst on sync.
+  schedule: 0 10 1 * * *
   cluster:
     name: openproject-pg
   backupOwnerReference: self
-  immediate: true
+  immediate: false
   method: plugin
   pluginConfiguration:
     name: barman-cloud.cloudnative-pg.io
