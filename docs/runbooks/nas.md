@@ -43,7 +43,7 @@ kubectl --context yornik-sharkshere get backups.postgresql.cnpg.io -A \
   --sort-by=.metadata.creationTimestamp | tail -8
 ```
 
-All 4 clusters need a `completed` backup newer than 3 hours. One failed
+All 4 clusters need a `completed` backup newer than 24 hours. One failed
 backup on a `SlowDown` throttle of the object storage is not a blocker;
 see the 2026-11-01 write-up.
 

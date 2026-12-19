@@ -94,7 +94,7 @@ at the next restart.
 ## How to restore the database
 
 The database rides the shared-pg backups: continuous WAL archive plus a
-base backup every 3 hours. Follow
+daily base backup. Follow
 [`restore-soiree-pg.md`](restore-soiree-pg.md) with the database name
 `secure-file-share`.
 

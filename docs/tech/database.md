@@ -24,7 +24,7 @@ This file describes the Postgres databases of the cluster. It covers the 4 CNPG 
 | Clusters | 4: `shared-pg`, `gitlab-pg`, `openproject-pg`, `soiree-pg`. Each has 3 instances. |
 | Postgres | Major 19, from the ClusterImageCatalog `postgresql-system-trixie`. Application `cnpg-catalog`. |
 | Storage | `truenas-ssd-iscsi`: ext4 on a zvol of the SSD mirror, `sync=standard`. A separate volume for the WAL. |
-| Backups | WAL archive all the time, and a base backup every 3 hours. Both go to `s3://cnpg-wal/` in Hetzner Object Storage. Retention is 14 days. |
+| Backups | WAL archive all the time, and a daily base backup. Both go to `s3://cnpg-wal/` in Hetzner Object Storage. Retention is 14 days. |
 | Monitoring | 1 PodMonitor per cluster, 12 alert rules in `manifests/monitoring/prometheusrule-cnpg.yaml`. |
 | Connection pooler | None. |
 | Jellyfin | SQLite on its own `local-path` volume, not on CNPG. A nightly copy goes to the NAS. See [Jellyfin](#jellyfin). |
@@ -71,7 +71,7 @@ flowchart TB
   Op -->|"reads the major"| Catalog
   Op -->|"creates pods, fails over,<br/>rolls updates"| PG
   PG --> ISCSI
-  PG -->|"WAL archive + base backup<br/>every 3 hours"| Barman --> S3
+  PG -->|"WAL archive + daily<br/>base backup"| Barman --> S3
   PG -.->|metrics| Prom
 ```
 
@@ -104,7 +104,7 @@ flowchart LR
   end
 
   S3[("s3://cnpg-wal/<br/>serverName = cluster")]
-  Sched["ScheduledBackup<br/>every 3 hours"]
+  Sched["ScheduledBackup<br/>daily"]
 
   App -->|"read + write"| RW --> P
   RO -.->|"no app uses it"| R1 & R2
@@ -136,7 +136,7 @@ NOTE: Postgres keeps a WAL segment until the archive confirms it. If the upload 
 | Item | Value |
 |---|---|
 | WAL archive | All the time, gzip, through the barman-cloud plugin. |
-| Base backup | `ScheduledBackup` `<cluster>-3h`, schedule `0 <minute> */3 * * *` with the minute at :00 for `shared-pg`, :10 for `openproject-pg`, :20 for `gitlab-pg` and :30 for `soiree-pg`, method `plugin`. The 4 do not start in the same second, so Hetzner Object Storage does not throttle them together (`SlowDown`). |
+| Base backup | `ScheduledBackup` `<cluster>-daily`, schedule `0 <minute> 1 * * *` at 01:00 UTC for `shared-pg`, 01:10 for `openproject-pg`, 01:20 for `gitlab-pg` and 01:30 for `soiree-pg`, method `plugin`. The 4 do not start in the same second, so Hetzner Object Storage does not throttle them together (`SlowDown`). |
 | Destination | `s3://cnpg-wal/` on `nbg1.your-objectstorage.com`. Each cluster uses its own `serverName`. |
 | Retention | 14 days, in the `ObjectStore` of each cluster. |
 | Point-in-time recovery | Any time in the last 14 days, within 1 major version. |
