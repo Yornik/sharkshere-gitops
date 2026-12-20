@@ -34,6 +34,7 @@ This repository is one of three:
 | [`docs/styleguide.md`](docs/styleguide.md) | Writing rules for this README, the files in `docs/` and manifest comments. |
 | [`docs/incidents/`](docs/incidents/README.md) | One write-up for each incident or significant finding. Each has a cause, a correction and a prevention. |
 | [`docs/runbooks/`](docs/runbooks/) | Procedures for one application each: how to activate, check, restore or repair it. |
+| [`scripts/README.md`](scripts/README.md) | Inventory of host-side scripts in `scripts/` and in-cluster backup scripts under `manifests/`. |
 
 ## Repository layout
 
@@ -41,6 +42,7 @@ This repository is one of three:
 apps/           Helm chart. It renders one ArgoCD Application for each entry in apps/values.yaml.
 bootstrap/      Manifests that install ArgoCD and the root Application on an empty cluster.
 manifests/      Plain manifests and Kustomize overlays, one directory for each application.
+scripts/        Canonical copy of host-side backup, health and upgrade scripts. See scripts/README.md.
 docs/           Technical overview, style guide, runbooks and incident write-ups.
 ```
 
