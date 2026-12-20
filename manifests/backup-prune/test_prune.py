@@ -122,4 +122,81 @@ class Deleting(unittest.TestCase):
         self.assertEqual(m.call_count, 2)
 
 
+class Listing(unittest.TestCase):
+    """list_objects repeats transient S3 errors and gives up on real ones."""
+
+    CFG = dict(endpoint="https://fsn1.example.com", region="fsn1", bucket="b", prefix="", access="A", secret="S")
+
+    @staticmethod
+    def _xml(items, next_token=None):
+        rows = "".join(
+            f"<Contents><Key>{k}</Key><LastModified>{ts}</LastModified><Size>{sz}</Size></Contents>"
+            for k, ts, sz in items
+        )
+        nxt = f"<NextContinuationToken>{next_token}</NextContinuationToken>" if next_token else ""
+        body = f'<?xml version="1.0" encoding="UTF-8"?><ListBucketResult>{rows}{nxt}</ListBucketResult>'.encode()
+        res = mock.Mock()
+        res.read.return_value = body
+        cm = mock.MagicMock()
+        cm.__enter__.return_value = res
+        return cm
+
+    @staticmethod
+    def _http(code):
+        return urllib.error.HTTPError("https://fsn1.example.com/b?list-type=2", code, "boom", {}, None)
+
+    @contextlib.contextmanager
+    def _urlopen(self, side_effect):
+        with mock.patch.object(prune.urllib.request, "urlopen", side_effect=side_effect) as m, \
+             mock.patch.object(prune.time, "sleep") as slept:
+            yield m, slept
+
+    def test_a_503_is_retried_and_then_succeeds(self):
+        # the failure seen on 2026-12-20: one 503 on ListObjectsV2, then success
+        page = self._xml([("snap1.snapshot", "2026-12-20T03:00:00Z", 123)])
+        with self._urlopen([self._http(503), page]) as (m, slept):
+            out = prune.list_objects(self.CFG)
+        self.assertEqual(len(out), 1)
+        self.assertEqual(out[0][0], "snap1.snapshot")
+        self.assertEqual(m.call_count, 2)
+        slept.assert_called_once_with(1)
+
+    def test_it_backs_off_between_attempts(self):
+        page = self._xml([])
+        with self._urlopen([self._http(503), self._http(504), page]) as (m, slept):
+            self.assertEqual(prune.list_objects(self.CFG), [])
+        self.assertEqual([c.args[0] for c in slept.call_args_list], [1, 2])
+
+    def test_a_403_is_not_retried(self):
+        with self._urlopen([self._http(403), self._xml([])]) as (m, slept):
+            with self.assertRaises(urllib.error.HTTPError) as caught:
+                prune.list_objects(self.CFG)
+        self.assertEqual(caught.exception.code, 403)
+        self.assertEqual(m.call_count, 1)
+        slept.assert_not_called()
+
+    def test_it_gives_up_after_the_last_attempt(self):
+        with self._urlopen([self._http(503)] * 4) as (m, slept):
+            with self.assertRaises(urllib.error.HTTPError):
+                prune.list_objects(self.CFG, attempts=4)
+        self.assertEqual(m.call_count, 4)
+        self.assertEqual(slept.call_count, 3)
+
+    def test_a_timeout_is_retried(self):
+        page = self._xml([("a.snapshot", "2026-12-20T03:00:00Z", 10)])
+        with self._urlopen([urllib.error.URLError("timed out"), page]) as (m, slept):
+            out = prune.list_objects(self.CFG)
+        self.assertEqual(len(out), 1)
+        self.assertEqual(m.call_count, 2)
+
+    def test_paginated_list_retries_second_page(self):
+        p1 = self._xml([("a.snapshot", "2026-12-20T03:00:00Z", 10)], next_token="tok2")
+        p2 = self._xml([("b.snapshot", "2026-12-20T06:00:00Z", 20)])
+        with self._urlopen([p1, self._http(503), p2]) as (m, slept):
+            out = prune.list_objects(self.CFG)
+        self.assertEqual([x[0] for x in out], ["a.snapshot", "b.snapshot"])
+        self.assertEqual(m.call_count, 3)
+        slept.assert_called_once_with(1)
+
+
 unittest.main(verbosity=1)

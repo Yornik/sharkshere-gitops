@@ -99,7 +99,42 @@ def presign(method, endpoint, region, access, secret, path, query=None, now=None
     return f"{endpoint.rstrip('/')}{_enc(path, slash=True)}?{canonical_query}&X-Amz-Signature={signature}"
 
 
-def list_objects(cfg):
+# Object storage answers one of these to a request that was fine, and will be
+# fine again. Anything else is a real answer and is not worth repeating.
+TRANSIENT = {429, 500, 502, 503, 504}
+
+
+def _open_with_retry(build_request, read_response, label, attempts=4):
+    """Runs one idempotent S3 request, repeating transient failures.
+
+    Retries HTTP 429/500/502/503/504 and URL/timeout errors with exponential
+    backoff (1s, 2s, 4s). Any other 4xx is a real error (wrong key, missing
+    permission) and is raised at once.
+    """
+    for attempt in range(1, attempts + 1):
+        try:
+            with urllib.request.urlopen(build_request(), timeout=60) as res:
+                return read_response(res)
+        except urllib.error.HTTPError as err:          # a subclass of URLError: catch it first
+            if err.code not in TRANSIENT or attempt == attempts:
+                raise
+            why = f"HTTP {err.code}"
+        except urllib.error.URLError as err:
+            if attempt == attempts:
+                raise
+            why = str(err.reason)
+        delay = 2 ** (attempt - 1)
+        print(f"  {label}: {why}, retrying in {delay}s ({attempt} of {attempts - 1})")
+        time.sleep(delay)
+
+
+def list_objects(cfg, attempts=4):
+    """Lists all objects in the configured bucket/prefix, retrying transient S3 errors.
+
+    GET ListObjectsV2 is read-only and idempotent. Hetzner returned HTTP 503 on
+    2026-12-20; without retry here, the Job exited 1 and left KubeJobFailed
+    firing for the seven-day TTL of the failed Job.
+    """
     token, out = None, []
     while True:
         query = {"list-type": "2", "max-keys": "1000"}
@@ -107,9 +142,15 @@ def list_objects(cfg):
             query["prefix"] = cfg["prefix"]
         if token:
             query["continuation-token"] = token
-        url = presign("GET", cfg["endpoint"], cfg["region"], cfg["access"], cfg["secret"], "/" + cfg["bucket"], query)
-        with urllib.request.urlopen(url, timeout=60) as res:
-            root = ET.fromstring(res.read())
+        body = _open_with_retry(
+            lambda q=query: presign(
+                "GET", cfg["endpoint"], cfg["region"], cfg["access"], cfg["secret"], "/" + cfg["bucket"], q
+            ),
+            lambda res: res.read(),
+            f"list {cfg['bucket']}",
+            attempts=attempts,
+        )
+        root = ET.fromstring(body)
         ns = {"s": root.tag.split("}")[0].strip("{")} if root.tag.startswith("{") else {}
         find = (lambda el, name: el.find("s:" + name, ns)) if ns else (lambda el, name: el.find(name))
         for c in (root.findall("s:Contents", ns) if ns else root.findall("Contents")):
@@ -121,11 +162,6 @@ def list_objects(cfg):
         token = nxt.text
 
 
-# Object storage answers one of these to a request that was fine, and will be
-# fine again. Anything else is a real answer and is not worth repeating.
-TRANSIENT = {429, 500, 502, 503, 504}
-
-
 def delete_object(cfg, key, attempts=4):
     """Deletes one object, repeating a transient failure.
 
@@ -135,23 +171,15 @@ def delete_object(cfg, key, attempts=4):
     run removed anyway. A 4xx is a real answer - wrong key, no permission -
     and is raised at once.
     """
-    for attempt in range(1, attempts + 1):
-        url = presign("DELETE", cfg["endpoint"], cfg["region"], cfg["access"], cfg["secret"], f"/{cfg['bucket']}/{key}")
-        try:
-            req = urllib.request.Request(url, method="DELETE")
-            with urllib.request.urlopen(req, timeout=60) as res:
-                return res.status
-        except urllib.error.HTTPError as err:          # a subclass of URLError: catch it first
-            if err.code not in TRANSIENT or attempt == attempts:
-                raise
-            why = f"HTTP {err.code}"
-        except urllib.error.URLError as err:
-            if attempt == attempts:
-                raise
-            why = str(err.reason)
-        delay = 2 ** (attempt - 1)
-        print(f"  {key}: {why}, retrying in {delay}s ({attempt} of {attempts - 1})")
-        time.sleep(delay)
+    return _open_with_retry(
+        lambda: urllib.request.Request(
+            presign("DELETE", cfg["endpoint"], cfg["region"], cfg["access"], cfg["secret"], f"/{cfg['bucket']}/{key}"),
+            method="DELETE",
+        ),
+        lambda res: res.status,
+        key,
+        attempts=attempts,
+    )
 
 
 # ------------------------------------------------------------------ main
