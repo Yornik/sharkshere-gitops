@@ -184,9 +184,10 @@ Extruder, from the `[extruder]` block:
   Basis: a manual load pushed about 24 mm³/s and the extruder motor
   skipped. The config also caps the extrusion cross section at
   5.64 mm².
-- Retraction: 1.5 mm at 30 mm/s. The `[firmware_retraction]` block on
-  the printer holds the same values. Direct drive tolerates short
-  retracts.
+- Retraction: 0.8 mm at 30 mm/s. Keep `use_firmware_retraction` off in the
+  app. With `wipe` on, `G10` plus the remaining wipe retract exceeds `G11`
+  and starves restarts. The `[firmware_retraction]` block on the printer
+  also holds 0.8 mm at 30 mm/s.
 
 Start and end G-code: the printer macros run the full start sequence.
 The sequence covers KAMP adaptive mesh, nozzle brush wipe, gantry
