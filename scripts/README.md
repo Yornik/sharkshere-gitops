@@ -23,6 +23,7 @@ Kustomize enforces `LoadRestrictionsRootOnly` in both CI and ArgoCD. A `configMa
 |---|---|---|
 | [`manifests/backup-prune/prune.py`](../manifests/backup-prune/prune.py) | Daily at 05:15 and 05:45 UTC | Thins GitLab backup tarballs (`yornik-gitlab-backups`) and Omni etcd snapshots (`omni-yornik`) in Hetzner Object Storage. Unit tests live in `manifests/backup-prune/test_prune.py`. |
 | [`manifests/foundry/backup.js`](../manifests/foundry/backup.js) | Daily at 04:25 UTC | Tars the Foundry VTT data volume and uploads it to `yornik-foundry-backups` with S3 multipart upload. |
+| [`manifests/grimmory/cronjob-db-backup.yaml`](../manifests/grimmory/cronjob-db-backup.yaml) | Daily at 23:15 Europe/Amsterdam | Dumps the `grimmory` MariaDB database over TCP to `grimmory-backup-ssd` on `truenas-ssd` and keeps 7 weekday copies. |
 | [`manifests/jellyfin/cronjob-backup.yaml`](../manifests/jellyfin/cronjob-backup.yaml) | Daily at 23:00 UTC | Inline shell backup of the Jellyfin SQLite database and configuration. |
 | [`manifests/matrix/cronjob-backup-tuwunel.yaml`](../manifests/matrix/cronjob-backup-tuwunel.yaml) | Daily at 04:43 UTC | Inline online backup of the Tuwunel RocksDB store. |
 | [`manifests/vaultwarden/cronjob-sqlite-backup.yaml`](../manifests/vaultwarden/cronjob-sqlite-backup.yaml) | Daily at 23:30 UTC | Inline SQLite backup of Vaultwarden. |

@@ -28,6 +28,7 @@ resources:
   - cronjob-dane-updater-rtc.yaml
   - cronjob-dane-updater-secure-share.yaml
   - cronjob-dane-updater-cavecafe.yaml
+  - cronjob-dane-updater-books.yaml
   - cronjob-mail-sender-vesper.yaml
   - cronjob-mail-updater-yornik.yaml
   - cronjob-no-mail-bokings.yaml

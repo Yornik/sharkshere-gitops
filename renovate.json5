@@ -158,6 +158,25 @@
         'dependencies',
       ],
     },
+    // Grimmory, manifests/grimmory. Startup runs Flyway database migrations
+    // against its dedicated MariaDB instance, so a person reads the release
+    // notes before any patch or minor bump reaches the cluster. Same split
+    // as Seerr: a major keeps the `major` label from the rule below.
+    {
+      matchPackageNames: [
+        'ghcr.io/grimmory-tools/grimmory',
+      ],
+      matchUpdateTypes: [
+        'patch',
+        'minor',
+      ],
+      automerge: false,
+      groupName: null,
+      labels: [
+        'renovate',
+        'dependencies',
+      ],
+    },
     {
       matchUpdateTypes: [
         'major',

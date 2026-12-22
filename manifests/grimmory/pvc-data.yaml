@@ -1,0 +1,21 @@
+# Grimmory application state (/app/data) and BookDrop staging (/bookdrop) on
+# ssd_pool NFS. Holds covers, extracted metadata cache, and incoming BookDrop
+# queues before import into /books.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: grimmory-data-ssd
+  namespace: grimmory
+  annotations:
+    # truenas-ssd has reclaimPolicy Delete. Keep app metadata and queued
+    # BookDrop files if the PVC leaves git by mistake.
+    argocd.argoproj.io/sync-options: Prune=false
+  labels:
+    app.kubernetes.io/name: grimmory
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: truenas-ssd
+  resources:
+    requests:
+      storage: 5Gi

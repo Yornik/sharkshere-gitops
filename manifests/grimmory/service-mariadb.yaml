@@ -1,0 +1,20 @@
+# ClusterIP only. Reached in-cluster by Grimmory and the nightly
+# grimmory-db-backup CronJob.
+apiVersion: v1
+kind: Service
+metadata:
+  name: grimmory-mariadb
+  namespace: grimmory
+  labels:
+    app.kubernetes.io/name: grimmory-mariadb
+    app.kubernetes.io/instance: grimmory
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: grimmory-mariadb
+    app.kubernetes.io/instance: grimmory
+  ports:
+    - name: mysql
+      port: 3306
+      targetPort: mysql
+      protocol: TCP

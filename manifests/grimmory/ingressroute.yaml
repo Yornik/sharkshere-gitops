@@ -1,0 +1,42 @@
+# Traefik does not retry a failed ACME order. DNS must resolve before
+# this route exists, or the certificate needs a Traefik restart. The
+# Service annotations publish books.yornik.eu through ExternalDNS on the
+# same merge, and the GitHub webhook syncs ArgoCD within seconds.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: grimmory
+  namespace: grimmory
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    # Login endpoint guarded by fail2ban. Kept off the catch-all route so
+    # 401 answers on OPDS, Kobo sync, or expired sessions behind NAT do not
+    # trigger IP bans.
+    - match: Host(`books.yornik.eu`) && PathPrefix(`/api/v1/auth/login`)
+      kind: Rule
+      priority: 10
+      middlewares:
+        - name: security-headers
+          namespace: traefik
+        - name: fail2ban-grimmory
+          namespace: grimmory
+        - name: rate-limit
+          namespace: traefik
+      services:
+        - name: grimmory
+          port: 6060
+    - match: Host(`books.yornik.eu`)
+      kind: Rule
+      priority: 1
+      middlewares:
+        - name: security-headers
+          namespace: traefik
+        - name: rate-limit
+          namespace: traefik
+      services:
+        - name: grimmory
+          port: 6060
+  tls:
+    certResolver: letsencrypt

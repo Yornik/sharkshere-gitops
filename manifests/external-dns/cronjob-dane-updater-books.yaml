@@ -1,0 +1,63 @@
+# DANE TLSA for books.yornik.eu, the Grimmory host (manifests/grimmory/).
+# The same job as dane-updater-secure-share, in the next free daily slot at
+# 04:23 (10 minutes after dane-updater-cavecafe at 04:13). It shares that
+# minute with caa-updater-go-learn on Sundays only, which the estate already
+# accepts for cavecafe at 04:13 and yornik mail at 05:03.
+#
+# yornik.eu is signed with DNSSEC, so a DANE client can validate the record.
+#
+# The record is 3 1 1: the SHA-256 of the public key of the certificate that
+# the host serves. Traefik keeps the private key across renewals, so a
+# renewal does not change the record. If the host serves no certificate, the
+# script stops and keeps the record. See configmap-dane-updater-script.yaml.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: dane-updater-books
+  namespace: external-dns
+spec:
+  schedule: "23 4 * * *"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 1
+      ttlSecondsAfterFinished: 86400
+      template:
+        spec:
+          restartPolicy: OnFailure
+          containers:
+            - name: dane-updater
+              image: alpine:3.25
+              imagePullPolicy: IfNotPresent
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  set -eu
+                  apk add --no-cache curl jq openssl >/dev/null
+                  /scripts/update-tlsa.sh
+              env:
+                - name: CF_ZONE_NAME
+                  value: yornik.eu
+                - name: TARGET_HOST
+                  value: books.yornik.eu
+                - name: TLSA_RECORD_NAME
+                  value: _443._tcp.books.yornik.eu
+                - name: TLSA_TTL
+                  value: "3600"
+                - name: CF_API_TOKEN
+                  valueFrom:
+                    secretKeyRef:
+                      name: cloudflare-credentials
+                      key: api-token
+              volumeMounts:
+                - name: script
+                  mountPath: /scripts
+                  readOnly: true
+          volumes:
+            - name: script
+              configMap:
+                name: dane-updater-script
+                defaultMode: 0555

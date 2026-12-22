@@ -1,0 +1,21 @@
+# MariaDB InnoDB data volume on ssd_pool iSCSI: ext4 on a zvol with
+# sync=standard gives real per-commit fsync durability without NFS file-lock
+# stalls, matching the CNPG cluster storage choice.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: grimmory-mariadb-iscsi
+  namespace: grimmory
+  annotations:
+    # truenas-ssd-iscsi has reclaimPolicy Delete, so a deleted PVC destroys the
+    # zvol. Keep the database volume if the PVC leaves git by mistake.
+    argocd.argoproj.io/sync-options: Prune=false
+  labels:
+    app.kubernetes.io/name: grimmory-mariadb
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: truenas-ssd-iscsi
+  resources:
+    requests:
+      storage: 5Gi

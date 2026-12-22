@@ -1,0 +1,103 @@
+# Nightly MariaDB logical backup over TCP from grimmory-mariadb:3306 into
+# grimmory-backup-ssd (truenas-ssd). The live InnoDB files sit on an iSCSI
+# zvol, which NAS file-level snapshots and cloudsync do not cover. Dumping
+# at 23:15 Europe/Amsterdam clears jellyfin-backup (23:00 Europe/Amsterdam)
+# and vaultwarden-sqlite-backup (23:30 Europe/Amsterdam) and lands before
+# the 00:00 Europe/Amsterdam NAS ZFS snapshot.
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: grimmory-db-backup
+  namespace: grimmory
+  labels:
+    app.kubernetes.io/name: grimmory-db-backup
+    app.kubernetes.io/instance: grimmory
+spec:
+  schedule: "15 23 * * *"
+  timeZone: "Europe/Amsterdam"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 600
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app.kubernetes.io/name: grimmory-db-backup
+            app.kubernetes.io/instance: grimmory
+        spec:
+          restartPolicy: OnFailure
+          automountServiceAccountToken: false
+          enableServiceLinks: false
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 999
+            runAsGroup: 999
+            fsGroup: 999
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: backup
+              # AWS ECR mirror of MariaDB 11.8 LTS (same image as the DB) so
+              # nightly backups never stall on Docker Hub pull limits.
+              image: public.ecr.aws/docker/library/mariadb:11.8.9@sha256:6e562000e74ce36a9c7cc1302e462c271e3e3a5e0e7ae0ec2ab5f71f0f586f02
+              imagePullPolicy: IfNotPresent
+              env:
+                - name: MARIADB_ROOT_PASSWORD
+                  valueFrom:
+                    secretKeyRef:
+                      name: grimmory-mariadb
+                      key: MARIADB_ROOT_PASSWORD
+                - name: MARIADB_DATABASE
+                  valueFrom:
+                    secretKeyRef:
+                      name: grimmory-mariadb
+                      key: MARIADB_DATABASE
+              command:
+                - /bin/bash
+                - -c
+                - |
+                  set -euo pipefail
+                  DAY="$(date +%a)"
+                  OUT=/backup
+                  TMP="${OUT}/grimmory-${DAY}.sql.gz.tmp"
+                  DEST="${OUT}/grimmory-${DAY}.sql.gz"
+                  rm -f "${TMP}"
+                  mariadb-dump \
+                    -h grimmory-mariadb \
+                    -u root \
+                    -p"${MARIADB_ROOT_PASSWORD}" \
+                    --single-transaction \
+                    --routines \
+                    --triggers \
+                    "${MARIADB_DATABASE}" | gzip -6 > "${TMP}"
+                  gzip -t "${TMP}"
+                  gzip -dc "${TMP}" | tail -n 5 | grep -q 'Dump completed'
+                  mv "${TMP}" "${DEST}"
+                  echo "backup OK: ${DEST} ($(du -h "${DEST}" | cut -f1))"
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop: ["ALL"]
+              volumeMounts:
+                - name: backup
+                  mountPath: /backup
+                - name: tmp
+                  mountPath: /tmp
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  memory: 256Mi
+          volumes:
+            - name: backup
+              persistentVolumeClaim:
+                claimName: grimmory-backup-ssd
+            - name: tmp
+              emptyDir:
+                sizeLimit: 64Mi

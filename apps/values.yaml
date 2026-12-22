@@ -1285,6 +1285,15 @@ apps:
         jsonPointers:
           - /spec/externalName
 
+  # Grimmory: self-hosted digital library for ebooks, comics and
+  # audiobooks at https://books.yornik.eu. Dedicated MariaDB 11.8 on
+  # truenas-ssd-iscsi with a nightly SQL dump to truenas-ssd; books
+  # and app state on truenas-ssd. First deploy, Send to Kindle SMTP,
+  # restore: docs/runbooks/grimmory.md.
+  grimmory:
+    namespace: grimmory
+    path: manifests/grimmory
+
   argocd-config:
     namespace: argocd
     path: manifests/argocd-config

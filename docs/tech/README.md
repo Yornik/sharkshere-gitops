@@ -2,7 +2,7 @@
 
 > Moved from the repository root. The root `README.md` is the short operator-facing version; this file keeps the full narrative, diagrams and inventories. Incident write-ups live in [`../incidents/`](../incidents/README.md).
 
-GitOps control plane for the sharkshere homelab platform — a 4-node Talos Kubernetes cluster reconciling 68 ArgoCD Applications that serve 20 public HTTPS domains end-to-end, including self-hosted **GitLab CE** (with container registry on `registry.git.yornik.eu` and git-over-SSH on `:2222`), **OpenProject**, **Vaultwarden**, **Jellyfin**, a Fediverse instance and a **Matrix** homeserver on its own zone.
+GitOps control plane for the sharkshere homelab platform — a 4-node Talos Kubernetes cluster reconciling 68 ArgoCD Applications that serve 21 public HTTPS domains end-to-end, including self-hosted **GitLab CE** (with container registry on `registry.git.yornik.eu` and git-over-SSH on `:2222`), **OpenProject**, **Vaultwarden**, **Jellyfin**, **Grimmory**, a Fediverse instance and a **Matrix** homeserver on its own zone.
 
 Traffic enters via two Hetzner edge nodes (HAProxy L4 TCP with PROXY v2 preserving real client IPs), tunnels through a Tailscale mesh, and terminates TLS at in-cluster Traefik via ACME (Let's Encrypt HTTP-01).
 
@@ -25,7 +25,7 @@ This repo is one of three:
 | Kubelet | `podPidsLimit: 4096` and `seccompDefault: true` on all 4 nodes. Omni manages this configuration, not this repository. The PID limit is an Omni cluster config patch on `machine.kubelet.extraConfig`, applied on 2026-10-21. Talos v1.14 marks `machine.kubelet` deprecated, but this cluster's config uses it: a `KubeletConfig` document next to it fails with "kubelet config is already set in v1alpha1 config". |
 | Conntrack | `nf_conntrack_max` 1048576 on all 4 nodes, an Omni cluster config patch on `machine.sysctls` (id `500-conntrack-max-1m`), applied on 2026-12-07, live without a reboot. The kernel default was 262144; a full-range ARTEX port scan reached 90.4 percent of it and fired `NodeHighNumberConntrackEntriesUsed` for minutes. See the ARTEX runbook. |
 | Memory | 128 GiB cluster total |
-| Workloads | 68 ArgoCD Applications, 20 public HTTPS domains, 16 tailnet-only web interfaces, 1 tailnet-only SMB service |
+| Workloads | 68 ArgoCD Applications, 21 public HTTPS domains, 16 tailnet-only web interfaces, 1 tailnet-only SMB service |
 | Postgres | 4 CloudNativePG Clusters (shared / OpenProject / GitLab / soiree), 3-instance HA each. See [`database.md`](database.md). |
 | Matrix | Tuwunel homeserver + Heisenbridge IRC bridge on `finfra.party`, media in Hetzner S3. See [`matrix.md`](matrix.md). |
 | Object storage | 11 buckets in Hetzner Object Storage (WAL archive + per-app backends + Matrix media + Foundry assets and backups) |
@@ -274,6 +274,7 @@ manifests/      per-app manifests and Kustomize overlays
 | `secure-file-share` | `secure-file-share` | zero-knowledge file sharing (`secure-share.yornik.eu`) — see [runbook](../runbooks/secure-file-share.md) |
 | `artex` | `artex` | autonomous penetration testing, tailnet only (`artex.hedgehog-wage.ts.net`), database on shared-pg — see [runbook](../runbooks/artex.md) |
 | `pancakeslicer` | `pancakeslicer` | OrcaSlicer-engine web slicer for the Troodon 2.0 printer, tailnet only (`pancakeslicer.hedgehog-wage.ts.net`); pushes G-code through the Moonraker egress Service `troodon-moonraker` — see [runbook](../runbooks/pancakeslicer.md) |
+| `grimmory` | `grimmory` | self-hosted digital library for ebooks, comics and audiobooks (`books.yornik.eu`) with dedicated MariaDB 11.8 on `truenas-ssd-iscsi` and nightly SQL dump to `truenas-ssd` — see [runbook](../runbooks/grimmory.md) |
 | `traefik-config` | `traefik` | shared edge middleware and `security.txt` |
 | `tailscale` | `tailscale` | cluster-side tailscale resources |
 | `backup-prune` | `backup-prune` | thins old backups in object storage by age (GitLab tarballs, Omni etcd snapshots) |
@@ -332,6 +333,7 @@ manifests/      per-app manifests and Kustomize overlays
 | `argocd.fedishark.eu` | ArgoCD webhook receiver only (`/api/webhook`) |
 | `omni.fedishark.eu` | omni-tools |
 | `jelly.yornik.eu` | Jellyfin |
+| `books.yornik.eu` | Grimmory — digital library for ebooks, comics and audiobooks (Web reader, OPDS, Kobo/KOReader sync, Send to Kindle via Resend). See [the runbook](../runbooks/grimmory.md). |
 | `passwords.yornik.eu` | Vaultwarden (the vault; not `/admin`) |
 | `todo.yornik.eu` | Vikunja |
 | `secrets.yornik.eu` | PrivateBin |
@@ -422,7 +424,7 @@ Average run: ~20 seconds.
 
 ## Dependency updates
 
-Renovate is enabled. Patch updates and docker minor updates merge themselves; they carry the `automerge` label. The go-practice images are the exception: they move together in 1 grouped pull request, and a person merges it (see `docs/runbooks/go-practice.md`). A person also merges each bump of the shelly-control image, because it switches the boiler, and each patch or minor bump of Sonarr, Radarr, Prowlarr, Seerr, qBittorrent and Foundry VTT, whose build can migrate world data. Every Helm chart bump waits for a person, whatever its size, and so does every major bump. A bump of any image under `bootstrap/` waits for a person too, because ArgoCD does not manage that directory. Renovate labels it `manual-apply` and puts the apply command in the pull request body. A KSOPS bump also needs an updated `KSOPS_SHA256`. The Postgres images come from the CNPG image catalog in `manifests/cnpg-catalog`; Renovate moves its pin once a week, and a person merges it. A Postgres major is never a Renovate bump.
+Renovate is enabled. Patch updates and docker minor updates merge themselves; they carry the `automerge` label. The go-practice images are the exception: they move together in 1 grouped pull request, and a person merges it (see `docs/runbooks/go-practice.md`). A person also merges each bump of the shelly-control image, because it switches the boiler, and each patch or minor bump of Sonarr, Radarr, Prowlarr, Seerr, qBittorrent, Foundry VTT and Grimmory, whose startup can migrate schema or world data. Every Helm chart bump waits for a person, whatever its size, and so does every major bump. A bump of any image under `bootstrap/` waits for a person too, because ArgoCD does not manage that directory. Renovate labels it `manual-apply` and puts the apply command in the pull request body. A KSOPS bump also needs an updated `KSOPS_SHA256`. The Postgres images come from the CNPG image catalog in `manifests/cnpg-catalog`; Renovate moves its pin once a week, and a person merges it. A Postgres major is never a Renovate bump.
 
 The full explanation, with a diagram of the path from a release to the cluster and a table of each rule, is in [`renovate.md`](renovate.md). See also `renovate.json5` and `docs/incidents/2026-10-26-bootstrap-bump-without-apply-note.md`.
 

@@ -1,0 +1,20 @@
+# Nightly mariadb-dump archive volume on ssd_pool NFS. The live database sits
+# on an iSCSI zvol, which NAS file-level snapshots and cloudsync do not cover.
+# Putting 7 daily compressed dumps on truenas-ssd brings the database under the
+# NAS ZFS snapshot and cloudsync schedule.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: grimmory-backup-ssd
+  namespace: grimmory
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false
+  labels:
+    app.kubernetes.io/name: grimmory-db-backup
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: truenas-ssd
+  resources:
+    requests:
+      storage: 5Gi
