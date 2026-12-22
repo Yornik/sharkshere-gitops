@@ -177,6 +177,16 @@
         'dependencies',
       ],
     },
+    // MariaDB (manifests/grimmory). Starting with 12.3, MariaDB ships
+    // quarterly rolling releases (.0, .1, .2) with 3-month lifecycles and
+    // marks the yearly .3 release as 3-year LTS (12.3, 13.3, ...). Track
+    // only .3 LTS versions so Renovate skips short-lived rolling lines.
+    {
+      matchPackageNames: [
+        'public.ecr.aws/docker/library/mariadb',
+      ],
+      allowedVersions: '/^\\d+\\.3\\./',
+    },
     {
       matchUpdateTypes: [
         'major',
