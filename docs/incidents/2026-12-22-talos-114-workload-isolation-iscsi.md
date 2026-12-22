@@ -16,6 +16,7 @@ Once the config migration and the Talos `1.14.8` to `1.14.9` rolling upgrade sta
 - `finfra.party` (Matrix / Tuwunel) returned HTTP 503 on Traefik. Foundry, Grimmory MariaDB, ARTEX, Prometheus, Alertmanager, Grafana, and secure-file-share stayed in `ContainerCreating` or `Init`.
 - `talos-5oy-ktd` (machine 4/4, still on Talos 1.14.8 without `sandboxd`) could not drain because CNPG PodDisruptionBudgets blocked eviction while replicas on the 3 sandboxed nodes could not mount their iSCSI volumes. The drain timed out after 5 minutes (`configapplystatus: 3`).
 - During the `talos-ako-s53` drain at 18:11 UTC, `gitlab-pg` switched over from `gitlab-pg-2` to `gitlab-pg-1` and `openproject-pg` switched over from `openproject-pg-1` to `openproject-pg-2`. Both promoted instances immediately hit a secondary CloudNativePG `ReplicaDiverged` trap caused by stale pre-PG19 `.history` files in the S3 WAL archive (`00000026.history` for timeline 38, `0000002C.history` for timeline 44). CNPG fenced `gitlab-pg-1`, `gitlab-pg-3`, `openproject-pg-2`, and `openproject-pg-3`. The fenced pods on `talos-5oy-ktd` kept renewing the primary Kubernetes `Lease` objects, which blocked the real primaries (`gitlab-pg-2` and `openproject-pg-1`) from starting Postgres.
+- About 1 hour after recovery, `sharkshere-cluster-health` and `KubeContainerWaiting` fired on 31 stale `Failed` pods (`Init:ContainerStatusUnknown`, `ContainerStatusUnknown`, `Error`, `Init:Error` with `Pod was terminated in response to imminent node shutdown.`) left behind across `artex`, `asf`, `foundry`, `gitlab`, `grimmory`, `jellyfin`, `kube-system`, `matrix`, `monitoring`, `muse`, `openproject`, and `vikunja` after the 3 control planes were cordoned and rebooted via `talosctl reboot` without draining or cleaning up terminated pods. The post-recovery verification check had filtered out `status.phase=Failed`, so those 31 pods stayed unnoticed until the 60-minute alert gate tripped.
 
 ### Measured downtime (Uptime Kuma)
 
@@ -69,12 +70,14 @@ A Jev bounded decision (`jev_decide`, confidence 0.96) selected restoring iSCSI 
 - Destroyed and rebuilt the 4 fenced replicas (`gitlab-pg-1`, `gitlab-pg-3`, `openproject-pg-2`, `openproject-pg-3`) via `kubectl cnpg destroy`.
 - Deleted 4 pods stuck in `Init:CrashLoopBackOff` backoff timers (`gitlab-sidekiq`, `gitlab-webservice`, `openproject-web`, `openproject-worker`).
 - Once `gitlab-webservice` left `talos-5oy-ktd`, Omni retried the drain and upgraded `talos-5oy-ktd` to Talos `1.14.9`. Because Omni had not applied `500-disable-workload-isolation` to `talos-5oy-ktd` before the upgrade reboot, it booted into `sandboxd` and received `workloadIsolation: false` afterward; one follow-up cordon and `talosctl reboot` brought `talos-5oy-ktd` back on `/sbin/init` with `iscsid` PID 643.
+- Deleted all 31 stale `Failed` (`Shutdown`) pods left over from the non-drained `talosctl reboot` runs via `kubectl delete pods -A --field-selector=status.phase=Failed`, clearing `KubeContainerWaiting` and leaving zero pods outside `Running`/`Succeeded`.
 
 ## Prevention
 
 - Check Omni `MachinePendingUpdates` for new security or isolation documents (`SecurityProfileConfig`, `VolumeConfig`) before unlocking a Talos config contract migration. A Talos `1.14` default for new clusters is not always safe for upgraded clusters with host-PID CSI drivers.
 - Narrowing an existing Omni cluster ConfigPatch in-place by adding `omni.sidero.dev/machine-set` leaves excluded nodes with a stale snapshot in `ClusterMachineConfigPatches` until a cluster-scoped patch is touched. Inspect `omnictl get clustermachineconfigpatches -o yaml` on excluded nodes after any scope change.
 - Clean up or isolate S3 WAL archive paths (or bump `serverName`) after a Postgres major upgrade that resets the timeline ID to 1, so stale `.history` files from older timelines cannot trigger false `ReplicaDiverged` fencing on the next switchover.
+- Drain nodes before `talosctl reboot`, or explicitly sweep `kubectl delete pods -A --field-selector=status.phase=Failed` right after an emergency reboot. Never exclude `status.phase!=Failed` from post-recovery pod checks: `Shutdown`-failed pods keep a `PodInitializing` container state that trips `KubeContainerWaiting` after 1 hour.
 
 ## Evidence
 
@@ -84,6 +87,7 @@ A Jev bounded decision (`jev_decide`, confidence 0.96) selected restoring iSCSI 
 - `pg_controldata` on `gitlab-pg-2` (`6D/BA000028`, timeline 1, `18:11:08`) and `openproject-pg-1` (`E7/AA000028`, timeline 1, `18:11:08`); `gitlab-pg-1` and `openproject-pg-2` `pg_wal/` held stale `00000026.history` (timelines 35-37) and `0000002C.history` (timelines 41-43).
 - `kubectl -n gitlab get lease gitlab-pg` and `kubectl -n openproject get lease openproject-pg`: `holderIdentity` remained `gitlab-pg-1` and `openproject-pg-2` (`state: promoting`) while both pods logged `metrics collection skipped due to fencing`.
 - Read-only SQLite query against `/var/lib/docker/volumes/uptime-kuma/_data/kuma.db` (`heartbeat` table since `2026-12-22 17:00:00` UTC): 16 of 22 active monitors logged `status = 0` between `18:09:00` and `18:43:51` UTC; worst durations were `plan.yornik.eu` (1680 s), `git.yornik.eu` (1500 s), `jelly.yornik.eu` (1440 s), `cavecafe.party` (1140 s), `finfra.party` (1080 s), and `books.yornik.eu` (1020 s); 6 monitors had zero DOWN heartbeats.
+- `sharkshere-cluster-health` cron alert (`job_id: b7cecc592ec5`) fired on `KubeContainerWaiting` across `artex` (1 pod), `gitlab` (4 pods), `openproject` (5 pods), plus `ContainerStatusUnknown` pods in `foundry`, `grimmory`, and `matrix`. `kubectl get pods -A --field-selector=status.phase=Failed` returned 31 pods aged 57 to 69 minutes; deleting them left zero pods matching `status.phase!=Running,status.phase!=Succeeded`.
 
 ## Follow-up
 
