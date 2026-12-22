@@ -81,6 +81,11 @@ spec:
               value: http://grimmory.grimmory.svc.cluster.local:6060
             - name: BOOKLORE_DESTINATION
               value: bookdrop
+            - name: SHELFMARK_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: shelfmark
+                  key: SHELFMARK_API_KEY
           startupProbe:
             httpGet:
               path: /api/health

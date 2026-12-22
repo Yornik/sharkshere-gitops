@@ -211,6 +211,29 @@ destroys its TrueNAS volume.
 
    Expected result: `deploy/shelfmark` reports 1 ready replica.
 
+## How to rotate secrets
+
+`manifests/shelfmark/secret.enc.yaml` holds `SHELFMARK_API_KEY`. Requests
+carrying `Authorization: Bearer <key>` or `X-Api-Key: <key>` run as the
+first local admin user.
+
+1. Rotate the key directly in the encrypted file with `sops set`:
+
+   ```sh
+   sops set manifests/shelfmark/secret.enc.yaml '["stringData"]["SHELFMARK_API_KEY"]' "\"$(openssl rand -hex 32)\""
+   ```
+
+2. Commit and merge the pull request, then wait for ArgoCD to sync
+   `shelfmark`.
+3. Restart `deploy/shelfmark` so the pod reads the new key:
+
+   ```sh
+   kubectl --context yornik-sharkshere -n jellyfin rollout restart deploy/shelfmark
+   ```
+
+   Expected result: old keys return status 401 and the new key passes
+   `GET /api/status`.
+
 ## How to undo
 
 WARNING: Removing `shelfmark` from `apps/values.yaml` makes ArgoCD
