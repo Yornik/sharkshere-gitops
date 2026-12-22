@@ -7,6 +7,7 @@ resources:
   - middleware-no-compression.yaml
   - middleware-security-txt-content-type.yaml
   - configmap-security-txt.yaml
+  - configmap-security-txt-nginx.yaml
   - deployment-security-txt.yaml
   - service-security-txt.yaml
   - ingressroute-security-txt.yaml

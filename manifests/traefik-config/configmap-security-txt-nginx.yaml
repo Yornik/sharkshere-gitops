@@ -1,0 +1,60 @@
+# Per-host routing for security.txt. The map lists only known public hosts
+# so an unknown or crafted Host header returns 404 instead of reading a
+# path from the filesystem. After a change to this map, run
+# `kubectl -n traefik rollout restart deploy/security-txt` so nginx reloads it.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: security-txt-nginx
+  namespace: traefik
+data:
+  default.conf: |
+    map $host $security_txt_file {
+      default "__unknown__";
+      argocd.fedishark.eu "argocd.fedishark.eu.security.txt";
+      bokings-driessen.party "bokings-driessen.party.security.txt";
+      books.yornik.eu "books.yornik.eu.security.txt";
+      cavecafe.party "cavecafe.party.security.txt";
+      fedishark.eu "fedishark.eu.security.txt";
+      finfra.party "finfra.party.security.txt";
+      git.yornik.eu "git.yornik.eu.security.txt";
+      go-learn.party "go-learn.party.security.txt";
+      jelly.yornik.eu "jelly.yornik.eu.security.txt";
+      media.finfra.party "media.finfra.party.security.txt";
+      omni.fedishark.eu "omni.fedishark.eu.security.txt";
+      passwords.yornik.eu "passwords.yornik.eu.security.txt";
+      plan.yornik.eu "plan.yornik.eu.security.txt";
+      pub.fedishark.eu "pub.fedishark.eu.security.txt";
+      registry.git.yornik.eu "registry.git.yornik.eu.security.txt";
+      rtc.finfra.party "rtc.finfra.party.security.txt";
+      secrets.yornik.eu "secrets.yornik.eu.security.txt";
+      secure-share.yornik.eu "secure-share.yornik.eu.security.txt";
+      todo.yornik.eu "todo.yornik.eu.security.txt";
+      vesper-labs.org "vesper-labs.org.security.txt";
+      www.bokings-driessen.party "www.bokings-driessen.party.security.txt";
+      www.fedishark.eu "www.fedishark.eu.security.txt";
+      www.yornik.eu "www.yornik.eu.security.txt";
+      yornik.eu "yornik.eu.security.txt";
+    }
+
+    server {
+      listen 80;
+      listen [::]:80;
+      server_name _;
+
+      location = /.well-known/security.txt {
+        root /usr/share/nginx/html/.well-known;
+        try_files /$security_txt_file =404;
+        default_type text/plain;
+      }
+
+      location = /.well-known/pgp-key.txt {
+        root /usr/share/nginx/html/.well-known;
+        try_files /pgp-key.txt =404;
+        default_type text/plain;
+      }
+
+      location / {
+        return 404;
+      }
+    }
