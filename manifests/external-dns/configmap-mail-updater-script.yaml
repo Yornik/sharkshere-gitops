@@ -53,6 +53,9 @@ data:
       fi
     }
 
+    # Inbound MX and Forge return-path CNAME migrated on 2026-12-22; existing
+    # send.yornik.eu, SPF and DKIM records stay in place until the Resend
+    # Forge migration finishes.
     upsert_record "MX" "yornik.eu" "$(
       jq -cn \
         --arg comment "${MANAGED_COMMENT}" \
@@ -62,8 +65,22 @@ data:
           name: "yornik.eu",
           ttl: $ttl,
           comment: $comment,
-          content: "inbound-smtp.eu-west-1.amazonaws.com",
+          content: "receive-euw1.forge.rmta.net",
           priority: 10
+        }'
+    )"
+
+    upsert_record "CNAME" "mail.yornik.eu" "$(
+      jq -cn \
+        --arg comment "${MANAGED_COMMENT}" \
+        --argjson ttl "${MAIL_TTL}" \
+        '{
+          type: "CNAME",
+          name: "mail.yornik.eu",
+          ttl: $ttl,
+          proxied: false,
+          comment: $comment,
+          content: "send.forge.rmta.net"
         }'
     )"
 
