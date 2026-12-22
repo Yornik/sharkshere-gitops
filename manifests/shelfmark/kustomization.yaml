@@ -5,6 +5,8 @@ resources:
   - deployment.yaml
   - service.yaml
   - ingress-tailnet.yaml
-# No SOPS secret: Prowlarr, qBittorrent and Grimmory credentials are entered
-# once in the Settings UI and persisted on shelfmark-config-ssd, matching
-# seerr, sonarr, radarr and prowlarr.
+generators:
+  - secret-generator.yaml
+# Prowlarr, qBittorrent and Grimmory credentials are entered once in the
+# Settings UI and persisted on shelfmark-config-ssd; secret.enc.yaml holds
+# SHELFMARK_API_KEY for API clients.
