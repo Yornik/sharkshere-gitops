@@ -1,0 +1,163 @@
+# Grimmory (github.com/grimmory-tools/grimmory, AGPL-3.0): multi-user digital
+# library for ebooks, comics, and audiobooks, public at https://books.yornik.eu.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grimmory
+  namespace: grimmory
+  labels:
+    app.kubernetes.io/name: grimmory
+    app.kubernetes.io/instance: grimmory
+spec:
+  # RWO volumes (grimmory-data-ssd, grimmory-books-ssd): a second pod waits
+  # on FailedAttachVolume during RollingUpdate.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: grimmory
+      app.kubernetes.io/instance: grimmory
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: grimmory
+        app.kubernetes.io/instance: grimmory
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      initContainers:
+        - name: wait-for-mariadb
+          image: public.ecr.aws/docker/library/busybox:1.38.0
+          imagePullPolicy: IfNotPresent
+          command:
+            - sh
+            - -c
+            - |
+              until nc -z -w5 grimmory-mariadb 3306; do
+                echo "waiting for grimmory-mariadb:3306"
+                sleep 2
+              done
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+      containers:
+        - name: grimmory
+          # amd64 manifest digest of v3.7.0 read from ghcr.io. Renovate bumps
+          # the tag and digest together with automerge disabled because startup
+          # runs Flyway database migrations.
+          image: ghcr.io/grimmory-tools/grimmory:v3.7.0@sha256:f2f720fd687cc38b6f621ffda7c906d0f07e6dfeac720dbaaa43f5a53afb3565
+          imagePullPolicy: IfNotPresent
+          # Bypass packaging/docker/entrypoint.sh (which runs adduser/chown as
+          # root before su-exec) and invoke the JVM directly as UID 1000.
+          command: ["java"]
+          args:
+            - "--enable-native-access=ALL-UNNAMED"
+            - "--enable-preview"
+            - "-XX:-UseBASE64Intrinsics"
+            - "-Duser.home=/app/data"
+            - "-jar"
+            - "/app/app.jar"
+          ports:
+            - name: http
+              containerPort: 6060
+              protocol: TCP
+          env:
+            - name: TZ
+              value: Europe/Amsterdam
+            - name: HOME
+              value: /app/data
+            - name: DATABASE_URL
+              value: "jdbc:mariadb://grimmory-mariadb:3306/grimmory?createDatabaseIfNotExist=false&connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true"
+            - name: DATABASE_USERNAME
+              valueFrom:
+                secretKeyRef:
+                  name: grimmory-mariadb
+                  key: MARIADB_USER
+            - name: DATABASE_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: grimmory-mariadb
+                  key: MARIADB_PASSWORD
+            # truenas-ssd is single-cluster NFS where Grimmory owns /books, so
+            # LOCAL keeps library move, rename, and delete operations enabled.
+            - name: DISK_TYPE
+              value: LOCAL
+            - name: SWAGGER_ENABLED
+              value: "false"
+            - name: API_DOCS_ENABLED
+              value: "false"
+          startupProbe:
+            httpGet:
+              path: /api/v1/healthcheck
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /api/v1/healthcheck
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /api/v1/healthcheck
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 5
+          # readOnlyRootFilesystem stays off: the v3.7.0 image does not ship
+          # /books or /app/data, so runc refuses to create those mountpoints on
+          # a read-only rootfs (same mechanics as the 2026-11-30 foundry
+          # incident). Running directly as UID 1000 with ALL capabilities
+          # dropped keeps the container unprivileged.
+          securityContext:
+            allowPrivilegeEscalation: false
+            capabilities:
+              drop: ["ALL"]
+          # Memory limit only: Java startup, PDFium rendering, and kepubify
+          # burst on CPU. The image's JAVA_TOOL_OPTIONS sets MaxRAMPercentage
+          # to 60.0 so the heap tracks the 2 GiB cgroup limit.
+          resources:
+            requests:
+              cpu: 100m
+              memory: 1Gi
+            limits:
+              memory: 2Gi
+          volumeMounts:
+            - name: data
+              mountPath: /app/data
+              subPath: data
+            - name: data
+              mountPath: /bookdrop
+              subPath: bookdrop
+            - name: books
+              mountPath: /books
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: grimmory-data-ssd
+        - name: books
+          persistentVolumeClaim:
+            claimName: grimmory-books-ssd
+        - name: tmp
+          emptyDir:
+            sizeLimit: 1Gi

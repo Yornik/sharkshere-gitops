@@ -1,0 +1,127 @@
+# Dedicated MariaDB 11.8 LTS instance for Grimmory. Grimmory uses Flyway
+# migrations tied to MariaDB (mariadb-java-client + flyway-mysql) and does
+# not support PostgreSQL on shared-pg.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: grimmory-mariadb
+  namespace: grimmory
+  labels:
+    app.kubernetes.io/name: grimmory-mariadb
+    app.kubernetes.io/instance: grimmory
+spec:
+  # 1 replica on an RWO iSCSI volume: RollingUpdate deadlocks on
+  # FailedAttachVolume while the old pod still holds the zvol.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: grimmory-mariadb
+      app.kubernetes.io/instance: grimmory
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: grimmory-mariadb
+        app.kubernetes.io/instance: grimmory
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        # Run directly as the image's mysql user (UID/GID 999) so the
+        # entrypoint skips root chown and su-exec hops.
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: mariadb
+          # AWS ECR mirror of the official MariaDB 11.8 LTS image (amd64
+          # manifest digest). Avoids Docker Hub pull rate limits on the
+          # database path.
+          image: public.ecr.aws/docker/library/mariadb:11.8.9@sha256:6e562000e74ce36a9c7cc1302e462c271e3e3a5e0e7ae0ec2ab5f71f0f586f02
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: mysql
+              containerPort: 3306
+              protocol: TCP
+          env:
+            - name: TZ
+              value: Europe/Amsterdam
+            - name: MARIADB_ROOT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: grimmory-mariadb
+                  key: MARIADB_ROOT_PASSWORD
+            - name: MARIADB_DATABASE
+              valueFrom:
+                secretKeyRef:
+                  name: grimmory-mariadb
+                  key: MARIADB_DATABASE
+            - name: MARIADB_USER
+              valueFrom:
+                secretKeyRef:
+                  name: grimmory-mariadb
+                  key: MARIADB_USER
+            - name: MARIADB_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: grimmory-mariadb
+                  key: MARIADB_PASSWORD
+          startupProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - mariadb-admin ping --socket=/run/mysqld/mysqld.sock -u root -p"$MARIADB_ROOT_PASSWORD"
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - mariadb-admin ping --socket=/run/mysqld/mysqld.sock -u root -p"$MARIADB_ROOT_PASSWORD"
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            exec:
+              command:
+                - sh
+                - -c
+                - mariadb-admin ping --socket=/run/mysqld/mysqld.sock -u root -p"$MARIADB_ROOT_PASSWORD"
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 256Mi
+            limits:
+              memory: 1Gi
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/mysql
+            - name: run
+              mountPath: /run/mysqld
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: grimmory-mariadb-iscsi
+        - name: run
+          emptyDir:
+            medium: Memory
+            sizeLimit: 16Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 128Mi

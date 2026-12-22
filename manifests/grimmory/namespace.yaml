@@ -1,0 +1,7 @@
+# Grimmory: self-hosted digital library for ebooks, comics, and audiobooks
+# (books.yornik.eu). Runs as non-root UID 1000 with a dedicated MariaDB
+# instance (UID 999) in the same namespace.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: grimmory

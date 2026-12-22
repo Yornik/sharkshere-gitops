@@ -1,0 +1,19 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - pvc-mariadb.yaml
+  - pvc-data.yaml
+  - pvc-books.yaml
+  - pvc-backup.yaml
+  - deployment-mariadb.yaml
+  - service-mariadb.yaml
+  - deployment.yaml
+  - service.yaml
+  - middleware-redirect-https.yaml
+  - middleware-fail2ban.yaml
+  - ingressroute-web.yaml
+  - ingressroute.yaml
+  - cronjob-db-backup.yaml
+generators:
+  - secret-generator.yaml

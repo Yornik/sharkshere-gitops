@@ -1,0 +1,18 @@
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: fail2ban-grimmory
+  namespace: grimmory
+spec:
+  plugin:
+    fail2ban:
+      rules:
+        # Attached to /api/v1/auth/login only (see ingressroute.yaml). A
+        # catch-all rule would count 401/403 answers from expired sessions,
+        # OPDS, or Kobo sync behind NAT. Numbers match the settled Vaultwarden
+        # and soiree values.
+        statuscode: "401-403"
+        maxretry: 30
+        findtime: 10m
+        bantime: 1h
+        enabled: "true"

@@ -33,12 +33,13 @@ data:
     Canonical: https://finfra.party/.well-known/security.txt
     Canonical: https://media.finfra.party/.well-known/security.txt
     Canonical: https://cavecafe.party/.well-known/security.txt
+    Canonical: https://books.yornik.eu/.well-known/security.txt
     -----BEGIN PGP SIGNATURE-----
 
-    iHUEARYKAB0WIQQwRaQ5G6gwBtDu5Aft+zCFSkKz8AUCawy50wAKCRDt+zCFSkKz
-    8IlwAP99W4iG1nzwv85bXd1nJmMOwA+RljNNleTN0HpkpYYOVwD9HnH5qA9VOBJ/
-    EkjlJfzvfCUkeGl7lTNFjlAzAEGD/gg=
-    =WB7W
+    iHUEARYKAB0WIQQwRaQ5G6gwBtDu5Aft+zCFSkKz8AUCaypyywAKCRDt+zCFSkKz
+    8JFSAP0ceeYTEh+VAiy15LSk/TopmDzGOdfmDU1eIPPjLark4QD+Ll3Ng1aRHzWN
+    by6oGDHNJPDejfyzwFPhTjaFQDoXhA8=
+    =V4hU
     -----END PGP SIGNATURE-----
 
   pgp-key.txt: |

@@ -87,6 +87,7 @@ Everything else that mounts iSCSI (`gitlab-gitaly`, `gitlab-valkey`,
 the OpenProject web/worker/hocuspocus set) writes little and survived
 both 2026 incidents, but the safe form is: scale to 0 whatever the
 command in step 2 printed, and scale it back in step 8.
+`grimmory-mariadb` also uses an iSCSI zvol (`grimmory-mariadb-iscsi`).
 
 ### 5. Optional: NFS apps
 

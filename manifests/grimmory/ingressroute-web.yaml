@@ -1,0 +1,17 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: grimmory-web
+  namespace: grimmory
+spec:
+  entryPoints:
+    - web
+  routes:
+    - match: Host(`books.yornik.eu`)
+      kind: Rule
+      middlewares:
+        - name: redirect-https
+          namespace: grimmory
+      services:
+        - name: grimmory
+          port: 6060
