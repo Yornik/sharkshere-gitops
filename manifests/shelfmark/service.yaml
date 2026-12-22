@@ -1,0 +1,19 @@
+# ClusterIP only. Reached via ingress-tailnet.yaml on the tailnet; no
+# external-dns annotation and no public route.
+apiVersion: v1
+kind: Service
+metadata:
+  name: shelfmark
+  namespace: jellyfin
+  labels:
+    app.kubernetes.io/name: shelfmark
+    app.kubernetes.io/instance: shelfmark
+spec:
+  selector:
+    app.kubernetes.io/name: shelfmark
+    app.kubernetes.io/instance: shelfmark
+  ports:
+    - name: http
+      port: 8084
+      targetPort: http
+      protocol: TCP

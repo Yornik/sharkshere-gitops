@@ -1,0 +1,142 @@
+# Shelfmark Lite (github.com/calibrain/shelfmark): book search and request
+# frontend, tailnet only at https://shelfmark.hedgehog-wage.ts.net. Runs the
+# -lite image without bundled Chromium and delegates Cloudflare solves to the
+# existing flaresolverr Service in namespace jellyfin.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: shelfmark
+  namespace: jellyfin
+  labels:
+    app.kubernetes.io/name: shelfmark
+    app.kubernetes.io/instance: shelfmark
+spec:
+  # shelfmark-config-ssd is RWO and holds SQLite state and UI settings.
+  # A second pod must not start while the first pod still holds the volume.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: shelfmark
+      app.kubernetes.io/instance: shelfmark
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: shelfmark
+        app.kubernetes.io/instance: shelfmark
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      securityContext:
+        # Image pre-creates /config, /books, /home/shelfmark, and /tmp/shelfmark
+        # owned by 1000:1000 (UID/GID of the shelfmark user). Matches
+        # qbittorrent PUID/PGID 1000 on the shared books-downloads-ssd volume.
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: shelfmark
+          # amd64 manifest digest of v1.8.0 read from ghcr.io.
+          image: ghcr.io/calibrain/shelfmark-lite:v1.8.0@sha256:2b6d401f6ba7441ed4394b32be2e96340bf88aa14475f39fd246fdf66f269b1d
+          imagePullPolicy: IfNotPresent
+          ports:
+            - name: http
+              containerPort: 8084
+              protocol: TCP
+          env:
+            - name: TZ
+              value: Europe/Amsterdam
+            # Log to stdout/stderr for Alloy/Loki instead of /var/log/shelfmark.
+            - name: ENABLE_LOGGING
+              value: "false"
+            - name: FLASK_PORT
+              value: "8084"
+            # USING_EXTERNAL_BYPASSER=true is baked into shelfmark-lite.
+            # FlareSolverr solves challenges from the home address in jellyfin.
+            - name: EXT_BYPASSER_URL
+              value: http://flaresolverr:8191
+            - name: PROWLARR_ENABLED
+              value: "true"
+            - name: PROWLARR_URL
+              value: http://prowlarr:9696
+            - name: PROWLARR_TORRENT_CLIENT
+              value: qbittorrent
+            - name: QBITTORRENT_URL
+              value: http://qbittorrent:8080
+            - name: QBITTORRENT_CATEGORY
+              value: books
+            # Matches the mountPath in both qbittorrent and shelfmark so no
+            # Remote Path Mapping is needed.
+            - name: QBITTORRENT_DOWNLOAD_DIR
+              value: /books
+            # Upload completed ebooks via Grimmory API into BookDrop for review.
+            # Audiobooks fall back to INGEST_DIR (/books).
+            - name: BOOKS_OUTPUT_MODE
+              value: booklore
+            - name: BOOKLORE_HOST
+              value: http://grimmory.grimmory.svc.cluster.local:6060
+            - name: BOOKLORE_DESTINATION
+              value: bookdrop
+          startupProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 5
+            timeoutSeconds: 5
+            failureThreshold: 30
+          readinessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          livenessProbe:
+            httpGet:
+              path: /api/health
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 5
+            failureThreshold: 3
+          securityContext:
+            allowPrivilegeEscalation: false
+            # /app/entrypoint.sh runs in RUN_AS_NON_ROOT=true mode when
+            # UID=1000, skips /var/log/shelfmark (ENABLE_LOGGING=false) and
+            # SeleniumBase symlinks (USING_EXTERNAL_BYPASSER=true baked in),
+            # creates /tmp/shelfmark inside the writable /tmp emptyDir, and
+            # execs Gunicorn directly without gosu or chown.
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 50m
+              memory: 128Mi
+            limits:
+              memory: 1Gi
+          volumeMounts:
+            - name: config
+              mountPath: /config
+            - name: books
+              mountPath: /books
+            - name: home
+              mountPath: /home/shelfmark
+            # Temporary upload staging only; book torrents write to /books.
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: config
+          persistentVolumeClaim:
+            claimName: shelfmark-config-ssd
+        - name: books
+          persistentVolumeClaim:
+            claimName: books-downloads-ssd
+        - name: home
+          emptyDir:
+            sizeLimit: 128Mi
+        - name: tmp
+          emptyDir:
+            sizeLimit: 2Gi
