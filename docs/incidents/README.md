@@ -1,4 +1,5 @@
 # Incidents
+- 2026-12-22 [Talos 1.14 workload isolation broke democratic-csi iSCSI mounts during the upgrade roll](2026-12-22-talos-114-workload-isolation-iscsi.md) - Omni's v1.14 config contract enabled `SecurityProfileConfig` `workloadIsolation: true`, which put `democratic-csi` inside `sandboxd` where `nsenter` could not find host `ext-iscsid`. Disabling `workloadIsolation` and rolling all 4 nodes restored all 41 iSCSI PVCs; stale pre-PG19 S3 timeline history files also triggered a CNPG lease deadlock on `gitlab-pg` and `openproject-pg`.
 - 2026-12-16 [The Flannel to Cilium migration window, and every action git cannot express](2026-12-16-cilium-migration.md) - the planned window with the unplanned follow-ups. The record lists the hibernation, the reboots, the helm install before adoption, the rollback, and every restart that git cannot express.
 - 2026-12-17 [The Cilium pod addressing changed what the gluetun firewall auto-detects, and the qBittorrent WebUI went dark](2026-12-17-gluetun-firewall-cilium-pod-addressing.md) - gluetun accepted the pod subnet under Flannel by side effect. Under Cilium it detected the gateway /32, so port 8080 fell to the DROP policy and the WebUI answered 502. The fix lists 8080 in FIREWALL_INPUT_PORTS.
 - 2026-12-17 [The CNI window left the network crawling, and Traefik could not download its plugin at boot](2026-12-17-traefik-fail2ban-plugin-download-cni-window.md) - the fail2ban hosts answered 404 for about 24 minutes. The plugin download failed through the degraded network. A restart after the MTU fix restored the hosts.
@@ -10,6 +11,7 @@ The write-ups follow a fixed structure: Date, Effect, Cause, Correction, Prevent
 
 | Date | File | Effect |
 |---|---|---|
+| 2026-12-22 | [talos-114-workload-isolation-iscsi.md](2026-12-22-talos-114-workload-isolation-iscsi.md) | Talos 1.14 `workloadIsolation: true` broke `democratic-csi` `nsenter` iSCSI mounts across all 4 nodes as they upgraded, and stale pre-PG19 WAL `.history` files deadlocked `gitlab-pg` and `openproject-pg` |
 | 2026-12-17 | [cilium-mtu-tailscale-proxy-throughput.md](2026-12-17-cilium-mtu-tailscale-proxy-throughput.md) | The Cilium MTU auto-detect used tailscale0 and the proxy pods fragmented |
 | 2026-12-17 | [hubble-relay-stale-sandbox-dns.md](2026-12-17-hubble-relay-stale-sandbox-dns.md) | The Relay pod restarted 139 times on the same broken sandbox; one pod delete fixed it |
 | 2026-07-10 | [openproject-seeder-job-immutable.md](2026-07-10-openproject-seeder-job-immutable.md) | OpenProject was down after a chart update |
