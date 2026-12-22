@@ -1,6 +1,6 @@
 # Tailnet-only admin interfaces
 
-ArgoCD, Grafana, Alertmanager, ArchiSteamFarm, qBittorrent, Seerr, Sonarr, Radarr, Prowlarr, MeTube, the
+ArgoCD, Grafana, Alertmanager, ArchiSteamFarm, qBittorrent, Seerr, Sonarr, Radarr, Prowlarr, MeTube, Shelfmark, the
 Vaultwarden admin panel, the TrueNAS web interface, the boiler page of shelly-control, the
 secure-file-share control page, the ARTEX console and PancakeSlicer are reachable on
 the tailnet only, over HTTPS. This file
@@ -19,6 +19,7 @@ how to undo the change.
 | Radarr | `https://radarr.hedgehog-wage.ts.net` | none |
 | Prowlarr | `https://prowlarr.hedgehog-wage.ts.net` | none |
 | MeTube | `https://metube.hedgehog-wage.ts.net` | none |
+| Shelfmark | `https://shelfmark.hedgehog-wage.ts.net` | none |
 | Vaultwarden admin | `https://vaultwarden-admin.hedgehog-wage.ts.net/admin` | the vault only, not `/admin` |
 | TrueNAS | `https://nas.hedgehog-wage.ts.net` | none |
 | Shelly control (boiler) | `https://boiler.hedgehog-wage.ts.net` | none |
@@ -94,7 +95,7 @@ keeps syncing in the meantime, so a merge on GitHub still reaches the cluster.
 5. Check the device name:
 
    ```sh
-   tailscale status | grep -E 'grafana|alertmanager|argocd|asf|qbittorrent|requests|sonarr|radarr|prowlarr|metube|vaultwarden-admin|boiler|artex|pancakeslicer| nas(-[0-9]+)? '
+   tailscale status | grep -E 'grafana|alertmanager|argocd|asf|qbittorrent|requests|sonarr|radarr|prowlarr|metube|shelfmark|vaultwarden-admin|boiler|artex|pancakeslicer| nas(-[0-9]+)? '
    ```
 
 Expected result: each name is as in the table above, without a suffix.
@@ -187,6 +188,7 @@ Each application keeps its own login, except Alertmanager and Shelly control:
 | Shelly control | None. The tailnet policy grant for `tag:boiler` is the only gate. A device that the grant allows can change the rules and switch the boiler. The service answers only to its ts.net name, so a page from another site in the browser cannot use it. See [`shelly-control.md`](shelly-control.md). |
 | ARTEX | The console login. The first visit claims the instance with the one-time setup token. See [`artex.md`](artex.md). |
 | PancakeSlicer | None. The tailnet policy grant for `tag:pancakeslicer` is the only gate. The app serves no login; the token store stays empty. See [`pancakeslicer.md`](pancakeslicer.md). |
+| Shelfmark | None. The tailnet policy grant for `tag:k8s` is the only gate until you create a local admin under **Settings** and enable Local auth. See [`shelfmark.md`](shelfmark.md). |
 
 CAUTION: Alertmanager has no login. A device on the tailnet can silence every
 alert. Keep the tailnet limited to your own devices. To add a gate, use
@@ -250,6 +252,7 @@ Use this to get in at once, before or instead of a revert.
    kubectl --context yornik-sharkshere -n monitoring port-forward svc/kube-prometheus-stack-alertmanager 9093:9093
    kubectl --context yornik-sharkshere -n asf port-forward svc/asf 1242:1242
    kubectl --context yornik-sharkshere -n jellyfin port-forward svc/qbittorrent 8081:8080
+   kubectl --context yornik-sharkshere -n jellyfin port-forward svc/shelfmark 8084:8084
    kubectl --context yornik-sharkshere -n truenas-ui port-forward svc/truenas-ui 8443:443
    kubectl --context yornik-sharkshere -n pancakeslicer port-forward svc/pancakeslicer 6868:6868
    ```
@@ -257,7 +260,8 @@ Use this to get in at once, before or instead of a revert.
 2. Open the local address: `http://localhost:8080` for ArgoCD,
    `http://localhost:3000` for Grafana, `http://localhost:9093` for
    Alertmanager, `http://localhost:1242` for
-   ArchiSteamFarm, `http://localhost:8081` for qBittorrent or
+   ArchiSteamFarm, `http://localhost:8081` for qBittorrent,
+   `http://localhost:8084` for Shelfmark,
    `https://localhost:8443` for TrueNAS or `http://localhost:6868` for
    PancakeSlicer. The browser warns about the
    self-signed certificate of the NAS. At home, open `https://192.168.1.42`
@@ -333,6 +337,7 @@ curl -sSI https://prowlarr.hedgehog-wage.ts.net/ | head -1
 curl -sSI https://nas.hedgehog-wage.ts.net/ | head -1
 curl -sSI https://boiler.hedgehog-wage.ts.net/ | head -1
 curl -sSI https://pancakeslicer.hedgehog-wage.ts.net/ | head -1
+curl -sSI https://shelfmark.hedgehog-wage.ts.net/api/health | head -1
 ```
 
 Each command returns `200`, or a redirect to a login page. The first request after a new device can take

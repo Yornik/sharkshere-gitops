@@ -12,5 +12,6 @@ resources:
   - pvc-movies-rw.yaml
   - pv-series-rw.yaml
   - pvc-series-rw.yaml
+  - pvc-books-downloads.yaml
 generators:
   - secret-generator.yaml

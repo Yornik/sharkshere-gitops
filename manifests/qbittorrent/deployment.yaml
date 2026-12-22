@@ -205,6 +205,10 @@ spec:
               mountPath: /media/movies
             - name: series
               mountPath: /media/series
+            # Shared RWX PVC owned by qbittorrent so book torrents download at
+            # the exact path Shelfmark reads.
+            - name: books
+              mountPath: /books
           # Kubelet probes hit the pod IP; gluetun's firewall accepts anything on
           # eth0 destined to the local pod subnet (iptables: -d 10.244.0.0/24 -i
           # eth0 ACCEPT — verified on the live pod), so no FIREWALL_INPUT_PORTS
@@ -244,6 +248,9 @@ spec:
         - name: series
           persistentVolumeClaim:
             claimName: qbittorrent-series-rw
+        - name: books
+          persistentVolumeClaim:
+            claimName: books-downloads-ssd
         - name: dev-net-tun
           hostPath:
             path: /dev/net/tun

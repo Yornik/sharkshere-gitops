@@ -855,6 +855,15 @@ apps:
     namespace: jellyfin
     path: manifests/flaresolverr
 
+  # Shelfmark Lite: book search and request frontend, tailnet only at
+  # https://shelfmark.hedgehog-wage.ts.net (tag:k8s). Uses FlareSolverr
+  # and Prowlarr in jellyfin, shares books-downloads-ssd (/books) with
+  # qbittorrent, and uploads ebooks to Grimmory over HTTP. First deploy and
+  # UI credentials: docs/runbooks/shelfmark.md.
+  shelfmark:
+    namespace: jellyfin
+    path: manifests/shelfmark
+
   democratic-csi:
     namespace: democratic-csi
     path: manifests/democratic-csi

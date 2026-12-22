@@ -1,0 +1,19 @@
+# Shelfmark configuration, SQLite activity/request database, and metadata cache.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: shelfmark-config-ssd
+  namespace: jellyfin
+  annotations:
+    # truenas-ssd has reclaimPolicy Delete. Keep Shelfmark settings, user
+    # accounts, and source credentials if the PVC leaves git by mistake.
+    argocd.argoproj.io/sync-options: Prune=false
+  labels:
+    app.kubernetes.io/name: shelfmark
+spec:
+  accessModes:
+    - ReadWriteOnce
+  storageClassName: truenas-ssd
+  resources:
+    requests:
+      storage: 2Gi

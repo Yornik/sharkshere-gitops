@@ -1,0 +1,21 @@
+# Shared ReadWriteMany download staging volume mounted at /books in both
+# qbittorrent and shelfmark. Owned by qbittorrent so adding or removing
+# shelfmark never leaves qbittorrent waiting on a missing PVC.
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: books-downloads-ssd
+  namespace: jellyfin
+  annotations:
+    # truenas-ssd has reclaimPolicy Delete. Keep in-progress and finished
+    # book downloads if the PVC leaves git by mistake.
+    argocd.argoproj.io/sync-options: Prune=false
+  labels:
+    app.kubernetes.io/name: qbittorrent
+spec:
+  accessModes:
+    - ReadWriteMany
+  storageClassName: truenas-ssd
+  resources:
+    requests:
+      storage: 10Gi
