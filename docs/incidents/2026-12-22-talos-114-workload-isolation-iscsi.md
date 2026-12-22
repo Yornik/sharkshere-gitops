@@ -71,6 +71,7 @@ A Jev bounded decision (`jev_decide`, confidence 0.96) selected restoring iSCSI 
 - Deleted 4 pods stuck in `Init:CrashLoopBackOff` backoff timers (`gitlab-sidekiq`, `gitlab-webservice`, `openproject-web`, `openproject-worker`).
 - Once `gitlab-webservice` left `talos-5oy-ktd`, Omni retried the drain and upgraded `talos-5oy-ktd` to Talos `1.14.9`. Because Omni had not applied `500-disable-workload-isolation` to `talos-5oy-ktd` before the upgrade reboot, it booted into `sandboxd` and received `workloadIsolation: false` afterward; one follow-up cordon and `talosctl reboot` brought `talos-5oy-ktd` back on `/sbin/init` with `iscsid` PID 643.
 - Deleted all 31 stale `Failed` (`Shutdown`) pods left over from the non-drained `talosctl reboot` runs via `kubectl delete pods -A --field-selector=status.phase=Failed`, clearing `KubeContainerWaiting` and leaving zero pods outside `Running`/`Succeeded`.
+- Backed up and deleted all stale `.history.gz` files from `s3://cnpg-wal/gitlab-pg/wals/` (37 files: 36 pre-PG19 `00000002..00000026` plus today's aborted `0000001C.history.gz`) and `s3://cnpg-wal/openproject-pg/wals/` (43 files: 42 pre-PG19 `00000002..0000002C` plus today's aborted `0000001A.history.gz`). Verified zero `.history` files remain in S3 or in `pg_wal/` across all 6 pods, and confirmed fresh WAL archiving on timeline 1 via `pg_switch_wal()` (`000000010000006D000000C3` and `00000001000000E7000000B7`). (`shared-pg` and `soiree-pg` are already on timelines 42 and 22 above their pre-PG19 history files and were left untouched.)
 
 ## Prevention
 
@@ -92,4 +93,3 @@ A Jev bounded decision (`jev_decide`, confidence 0.96) selected restoring iSCSI 
 ## Follow-up
 
 - Test `ISCSIADM_HOST_STRATEGY: chroot` with `democratic-csi-iscsi` and `democratic-csi-iscsi-ssd` end-to-end (including block device attach, udev, and mount propagation inside `sandboxd`). Live probes already confirmed `/host/usr/local/sbin/iscsiadm`, `@ISCSIADM_ABSTRACT_NAMESPACE`, `/host/etc/iscsi`, `/host/var/lib/iscsi`, and `/host/run/lock/iscsi` are accessible inside `sandboxd`. If end-to-end mounts pass, migrate `democratic-csi` to `chroot` via a GitOps PR and remove `500-disable-workload-isolation` to restore Talos 1.14 workload isolation.
-- Clean up stale pre-PG19 `.history` files in the `gitlab-pg` and `openproject-pg` S3 WAL archives (or rotate `serverName`) before the next planned switchover.
