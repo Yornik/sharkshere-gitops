@@ -2,7 +2,7 @@
 
 **Date:** 2026-12-22
 **Component:** Omni Talos v1.14 config contract (`SecurityProfileConfig`), `democratic-csi` (`ISCSIADM_HOST_STRATEGY: nsenter`), CloudNativePG (`gitlab-pg`, `openproject-pg`)
-**Severity:** major outage of iSCSI-backed workloads. Matrix (`finfra.party`), Foundry, Grimmory DB, ARTEX, GitLab, OpenProject, Prometheus, Alertmanager, Grafana, and secure-file-share went down as nodes rebooted into Talos 1.14.9 with `workloadIsolation: true`. Non-iSCSI workloads and ingress (`traefik`, `cilium`, `gotosocial`) stayed up. No data loss.
+**Severity:** major outage of iSCSI-backed workloads. External Uptime Kuma recorded downtime across 16 of 22 active monitors between 18:09:00 UTC and 18:43:51 UTC (60 s poll interval). Six public services experienced 17 to 28 minutes of downtime: OpenProject (28 min), GitLab (25 min), Jellyfin (24 min), Foundry (19 min), Matrix (18 min), and Grimmory (17 min). Ten other hosts saw 1 to 2 minute blips during Traefik and pod reschedules; 6 monitors had zero downtime. No data loss.
 
 ## Effect
 
@@ -16,6 +16,25 @@ Once the config migration and the Talos `1.14.8` to `1.14.9` rolling upgrade sta
 - `finfra.party` (Matrix / Tuwunel) returned HTTP 503 on Traefik. Foundry, Grimmory MariaDB, ARTEX, Prometheus, Alertmanager, Grafana, and secure-file-share stayed in `ContainerCreating` or `Init`.
 - `talos-5oy-ktd` (machine 4/4, still on Talos 1.14.8 without `sandboxd`) could not drain because CNPG PodDisruptionBudgets blocked eviction while replicas on the 3 sandboxed nodes could not mount their iSCSI volumes. The drain timed out after 5 minutes (`configapplystatus: 3`).
 - During the `talos-ako-s53` drain at 18:11 UTC, `gitlab-pg` switched over from `gitlab-pg-2` to `gitlab-pg-1` and `openproject-pg` switched over from `openproject-pg-1` to `openproject-pg-2`. Both promoted instances immediately hit a secondary CloudNativePG `ReplicaDiverged` trap caused by stale pre-PG19 `.history` files in the S3 WAL archive (`00000026.history` for timeline 38, `0000002C.history` for timeline 44). CNPG fenced `gitlab-pg-1`, `gitlab-pg-3`, `openproject-pg-2`, and `openproject-pg-3`. The fenced pods on `talos-5oy-ktd` kept renewing the primary Kubernetes `Lease` objects, which blocked the real primaries (`gitlab-pg-2` and `openproject-pg-1`) from starting Postgres.
+
+### Measured downtime (Uptime Kuma)
+
+External Uptime Kuma (`louislam/uptime-kuma` on the Hermes host, 22 active monitors, 60 s heartbeat interval) measured the following `status = 0` (DOWN) windows between 18:09:00 UTC and 18:43:51 UTC:
+
+| Monitor | Total downtime | Windows (UTC) | Primary driver |
+|---|---|---|---|
+| `plan.yornik.eu` | 28 min (1680 s) | `18:09:52 -> 18:37:52` | iSCSI mount block + `openproject-pg` CNPG lease deadlock |
+| `git.yornik.eu` | 25 min (1500 s) | `18:12:50 -> 18:37:50` | `gitlab-pg` CNPG lease deadlock |
+| `jelly.yornik.eu` | 24 min (1440 s) | `18:17:51 -> 18:40:51` (1380 s), `18:42:51 -> 18:43:51` (60 s) | Pending while `talos-5oy-ktd` was cordoned for upgrade, then 60 s follow-up reboot out of `sandboxd` |
+| `cavecafe.party` | 19 min (1140 s) | `18:09:46 -> 18:28:46` | iSCSI mount block on `talos-0wq-zph` |
+| `finfra.party` | 18 min (1080 s) | `18:09:50 -> 18:27:50` | iSCSI mount block on `talos-0wq-zph` |
+| `books.yornik.eu` | 17 min (1020 s) | `18:09:11 -> 18:10:11` (60 s), `18:17:11 -> 18:33:11` (960 s) | Initial Traefik move, then `grimmory-mariadb` iSCSI mount block |
+| `secure-share.yornik.eu` | 2 min (120 s) | `18:12:56 -> 18:13:56` (60 s), `18:23:56 -> 18:24:56` (60 s) | Node reschedule blips (HTTP 503) |
+| `registry.git.yornik.eu` | 1 min (60 s) | `18:23:54 -> 18:24:54` | Node reschedule blip (HTTP 503) |
+| `bokings-driessen.party`, `fedishark.eu`, `go-learn.party`, `omni.fedishark.eu`, `passwords.yornik.eu`, `pub.fedishark.eu` | 1 min (60 s) each | `18:26:45 -> 18:27:54` | Single TLS drop while Traefik moved off `talos-0wq-zph` during reboot |
+| `www.yornik.eu`, `yornik.eu` | 1 min (60 s) each | `18:09:00 -> 18:10:01` | Single TLS drop during initial Traefik move |
+
+Six active monitors recorded zero DOWN heartbeats: `rtc.finfra.party`, `secrets.yornik.eu`, `todo.yornik.eu`, `vesper-labs.org`, `www.bokings-driessen.party`, and `www.fedishark.eu`.
 
 ## Cause
 
@@ -64,6 +83,7 @@ A Jev bounded decision (`jev_decide`, confidence 0.96) selected restoring iSCSI 
 - Live exec across all 4 nodes after `500-disable-workload-isolation` and rolling reboots: `/proc/1/cmdline` is `/sbin/init` with active `iscsid` PIDs on all 4 nodes.
 - `pg_controldata` on `gitlab-pg-2` (`6D/BA000028`, timeline 1, `18:11:08`) and `openproject-pg-1` (`E7/AA000028`, timeline 1, `18:11:08`); `gitlab-pg-1` and `openproject-pg-2` `pg_wal/` held stale `00000026.history` (timelines 35-37) and `0000002C.history` (timelines 41-43).
 - `kubectl -n gitlab get lease gitlab-pg` and `kubectl -n openproject get lease openproject-pg`: `holderIdentity` remained `gitlab-pg-1` and `openproject-pg-2` (`state: promoting`) while both pods logged `metrics collection skipped due to fencing`.
+- Read-only SQLite query against `/var/lib/docker/volumes/uptime-kuma/_data/kuma.db` (`heartbeat` table since `2026-12-22 17:00:00` UTC): 16 of 22 active monitors logged `status = 0` between `18:09:00` and `18:43:51` UTC; worst durations were `plan.yornik.eu` (1680 s), `git.yornik.eu` (1500 s), `jelly.yornik.eu` (1440 s), `cavecafe.party` (1140 s), `finfra.party` (1080 s), and `books.yornik.eu` (1020 s); 6 monitors had zero DOWN heartbeats.
 
 ## Follow-up
 
