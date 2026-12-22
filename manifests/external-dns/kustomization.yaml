@@ -29,6 +29,20 @@ resources:
   - cronjob-dane-updater-secure-share.yaml
   - cronjob-dane-updater-cavecafe.yaml
   - cronjob-dane-updater-books.yaml
+  - cronjob-dane-updater-argocd.yaml
+  - cronjob-dane-updater-bokings.yaml
+  - cronjob-dane-updater-fedishark.yaml
+  - cronjob-dane-updater-git.yaml
+  - cronjob-dane-updater-go-learn.yaml
+  - cronjob-dane-updater-jelly.yaml
+  - cronjob-dane-updater-omni.yaml
+  - cronjob-dane-updater-plan.yaml
+  - cronjob-dane-updater-pub.yaml
+  - cronjob-dane-updater-registry.yaml
+  - cronjob-dane-updater-todo.yaml
+  - cronjob-dane-updater-www-bokings.yaml
+  - cronjob-dane-updater-www-fedishark.yaml
+  - cronjob-dane-updater-www-yornik.yaml
   - cronjob-mail-sender-vesper.yaml
   - cronjob-mail-updater-yornik.yaml
   - cronjob-no-mail-bokings.yaml
