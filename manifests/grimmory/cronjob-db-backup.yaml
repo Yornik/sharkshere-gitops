@@ -43,7 +43,7 @@ spec:
             - name: backup
               # AWS ECR mirror of MariaDB 11.8 LTS (same image as the DB) so
               # nightly backups never stall on Docker Hub pull limits.
-              image: public.ecr.aws/docker/library/mariadb:11.8.9@sha256:6e562000e74ce36a9c7cc1302e462c271e3e3a5e0e7ae0ec2ab5f71f0f586f02
+              image: public.ecr.aws/docker/library/mariadb:11.8.10@sha256:8ae188b3e7aef0a748fdaa35dbb6274e3c5ebbc0b21a33aca97077f8d52143a5
               imagePullPolicy: IfNotPresent
               env:
                 - name: MARIADB_ROOT_PASSWORD
