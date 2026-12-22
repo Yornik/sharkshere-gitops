@@ -41,7 +41,7 @@ spec:
           # AWS ECR mirror of the official MariaDB 11.8 LTS image (amd64
           # manifest digest). Avoids Docker Hub pull rate limits on the
           # database path.
-          image: public.ecr.aws/docker/library/mariadb:11.8.10@sha256:8ae188b3e7aef0a748fdaa35dbb6274e3c5ebbc0b21a33aca97077f8d52143a5
+          image: public.ecr.aws/docker/library/mariadb:13.1.2@sha256:430ac7555f97779cb7aed55773932ef4abda8c42463e650c8086b4f8b6947806
           imagePullPolicy: IfNotPresent
           ports:
             - name: mysql
