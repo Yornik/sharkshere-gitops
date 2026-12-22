@@ -1,4 +1,4 @@
-# Dedicated MariaDB 11.8 LTS instance for Grimmory. Grimmory uses Flyway
+# Dedicated MariaDB 12.3 LTS instance for Grimmory. Grimmory uses Flyway
 # migrations tied to MariaDB (mariadb-java-client + flyway-mysql) and does
 # not support PostgreSQL on shared-pg.
 apiVersion: apps/v1
@@ -38,10 +38,10 @@ spec:
           type: RuntimeDefault
       containers:
         - name: mariadb
-          # AWS ECR mirror of the official MariaDB 11.8 LTS image (amd64
+          # AWS ECR mirror of the official MariaDB 12.3 LTS image (amd64
           # manifest digest). Avoids Docker Hub pull rate limits on the
           # database path.
-          image: public.ecr.aws/docker/library/mariadb:11.8.10@sha256:8ae188b3e7aef0a748fdaa35dbb6274e3c5ebbc0b21a33aca97077f8d52143a5
+          image: public.ecr.aws/docker/library/mariadb:12.3.4@sha256:535cf0cf5ce7a526af8f544d8ec92f75c4ca349e40fa9ef6a3d69cee7d7c098c
           imagePullPolicy: IfNotPresent
           ports:
             - name: mysql
@@ -50,6 +50,8 @@ spec:
           env:
             - name: TZ
               value: Europe/Amsterdam
+            - name: MARIADB_AUTO_UPGRADE
+              value: "1"
             - name: MARIADB_ROOT_PASSWORD
               valueFrom:
                 secretKeyRef:
