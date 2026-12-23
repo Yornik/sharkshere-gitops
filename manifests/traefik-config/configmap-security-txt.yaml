@@ -1,55 +1,435 @@
+# Each public host serves its own clearsigned security.txt file.
+# Splitting by host keeps one domain from listing every other domain
+# in the cluster. nginx selects the file from the Host header using
+# security-txt-nginx.conf.
 apiVersion: v1
 kind: ConfigMap
 metadata:
   name: security-txt
   namespace: traefik
 data:
-  security.txt: |
+  argocd.fedishark.eu.security.txt: |
     -----BEGIN PGP SIGNED MESSAGE-----
-    Hash: SHA512
+    Hash: SHA256
 
-    Contact: mailto:yornik@yornik.nl
-    Encryption: https://api.protonmail.ch/pks/lookup?op=get&search=yornik@yornik.nl
+    Contact: mailto:security@yornik.nl
+    Encryption: https://api.protonmail.ch/pks/lookup?op=get&search=security@yornik.nl
     Expires: 2027-10-12T00:00:00.000Z
     Preferred-Languages: en, nl
-    Canonical: https://fedishark.eu/.well-known/security.txt
-    Canonical: https://www.fedishark.eu/.well-known/security.txt
-    Canonical: https://pub.fedishark.eu/.well-known/security.txt
-    Canonical: https://omni.fedishark.eu/.well-known/security.txt
     Canonical: https://argocd.fedishark.eu/.well-known/security.txt
-    Canonical: https://yornik.eu/.well-known/security.txt
-    Canonical: https://www.yornik.eu/.well-known/security.txt
-    Canonical: https://jelly.yornik.eu/.well-known/security.txt
-    Canonical: https://passwords.yornik.eu/.well-known/security.txt
-    Canonical: https://todo.yornik.eu/.well-known/security.txt
-    Canonical: https://secrets.yornik.eu/.well-known/security.txt
-    Canonical: https://plan.yornik.eu/.well-known/security.txt
-    Canonical: https://git.yornik.eu/.well-known/security.txt
-    Canonical: https://registry.git.yornik.eu/.well-known/security.txt
+    -----BEGIN PGP SIGNATURE-----
+
+    iHUEARYIAB0WIQTSViKdKkH3OJa5eaHDulmN4KwAWwUCayvxqwAKCRDDulmN4KwA
+    W68VAP0X+ClXYwtn903cbBiOioxnhFhQ75/PelPurdqhMvzV5QEA4ej3fVNk20R5
+    huVbuFmfQHJSGYF1rhI8pe8lXyz36gA=
+    =A/pD
+    -----END PGP SIGNATURE-----
+
+  bokings-driessen.party.security.txt: |
+    -----BEGIN PGP SIGNED MESSAGE-----
+    Hash: SHA256
+
+    Contact: mailto:security@yornik.nl
+    Encryption: https://api.protonmail.ch/pks/lookup?op=get&search=security@yornik.nl
+    Expires: 2027-10-12T00:00:00.000Z
+    Preferred-Languages: en, nl
     Canonical: https://bokings-driessen.party/.well-known/security.txt
-    Canonical: https://www.bokings-driessen.party/.well-known/security.txt
-    Canonical: https://go-learn.party/.well-known/security.txt
-    Canonical: https://vesper-labs.org/.well-known/security.txt
-    Canonical: https://finfra.party/.well-known/security.txt
-    Canonical: https://media.finfra.party/.well-known/security.txt
-    Canonical: https://cavecafe.party/.well-known/security.txt
+    -----BEGIN PGP SIGNATURE-----
+
+    iHUEARYIAB0WIQTSViKdKkH3OJa5eaHDulmN4KwAWwUCayvxqwAKCRDDulmN4KwA
+    W13+AQCChLbzofAisUEYq9RGMlCykk5IVYo/Wzd+ItPI14BAJQD/QvjGMzVgsUw0
+    +uOZRhshZykEj4cj08B3Ch0ynIMjyws=
+    =s8Yc
+    -----END PGP SIGNATURE-----
+
+  books.yornik.eu.security.txt: |
+    -----BEGIN PGP SIGNED MESSAGE-----
+    Hash: SHA256
+
+    Contact: mailto:security@yornik.nl
+    Encryption: https://api.protonmail.ch/pks/lookup?op=get&search=security@yornik.nl
+    Expires: 2027-10-12T00:00:00.000Z
+    Preferred-Languages: en, nl
     Canonical: https://books.yornik.eu/.well-known/security.txt
     -----BEGIN PGP SIGNATURE-----
 
-    iHUEARYKAB0WIQQwRaQ5G6gwBtDu5Aft+zCFSkKz8AUCaypyywAKCRDt+zCFSkKz
-    8JFSAP0ceeYTEh+VAiy15LSk/TopmDzGOdfmDU1eIPPjLark4QD+Ll3Ng1aRHzWN
-    by6oGDHNJPDejfyzwFPhTjaFQDoXhA8=
-    =V4hU
+    iHQEARYIAB0WIQTSViKdKkH3OJa5eaHDulmN4KwAWwUCayvxrAAKCRDDulmN4KwA
+    W4BzAPjb8df2PKF/bVnOrkftlai1umkn5XZ2Ft3bM6JZza0HAQDQNgD5nNlqx4Zw
+    bKyLEiqLDQZ7GwndXVs4MXO6zAZVDA==
+    =PkWr
+    -----END PGP SIGNATURE-----
+
+  cavecafe.party.security.txt: |
+    -----BEGIN PGP SIGNED MESSAGE-----
+    Hash: SHA256
+
+    Contact: mailto:security@yornik.nl
+    Encryption: https://api.protonmail.ch/pks/lookup?op=get&search=security@yornik.nl
+    Expires: 2027-10-12T00:00:00.000Z
+    Preferred-Languages: en, nl
+    Canonical: https://cavecafe.party/.well-known/security.txt
+    -----BEGIN PGP SIGNATURE-----
+
+    iHUEARYIAB0WIQTSViKdKkH3OJa5eaHDulmN4KwAWwUCayvxrAAKCRDDulmN4KwA
+    WzBnAQDueZxte5yQFo+Hw5lZShfp8uG/cTkrIaa3uKXnGOHz7wEAggUaPCC+6l2x
+    +3gERks8VbMcATJKZCWnuS27vGMtbwA=
+    =Wh65
+    -----END PGP SIGNATURE-----
+
+  fedishark.eu.security.txt: |
+    -----BEGIN PGP SIGNED MESSAGE-----
+    Hash: SHA256
+
+    Contact: mailto:security@yornik.nl
+    Encryption: https://api.protonmail.ch/pks/lookup?op=get&search=security@yornik.nl
+    Expires: 2027-10-12T00:00:00.000Z
+    Preferred-Languages: en, nl
+    Canonical: https://fedishark.eu/.well-known/security.txt
+    -----BEGIN PGP SIGNATURE-----
+
+    iHUEARYIAB0WIQTSViKdKkH3OJa5eaHDulmN4KwAWwUCayvxrQAKCRDDulmN4KwA
+    W7VbAQC5ktxruKYaf0r+wjmCQfuSymJAU9u6izCy518yhZUuXgD/TaGmiJS+LiEQ
+    Quj+b5mToIiB1ozr2SvnwqTAIbkoagw=
+    =p5do
+    -----END PGP SIGNATURE-----
+
+  finfra.party.security.txt: |
+    -----BEGIN PGP SIGNED MESSAGE-----
+    Hash: SHA256
+
+    Contact: mailto:security@yornik.nl
+    Encryption: https://api.protonmail.ch/pks/lookup?op=get&search=security@yornik.nl
+    Expires: 2027-10-12T00:00:00.000Z
+    Preferred-Languages: en, nl
+    Canonical: https://finfra.party/.well-known/security.txt
+    -----BEGIN PGP SIGNATURE-----
+
+    iHUEARYIAB0WIQTSViKdKkH3OJa5eaHDulmN4KwAWwUCayvxrQAKCRDDulmN4KwA
+    W0CRAQCy9vvLZmeYflpKtzC60DZbpdLR8BdjAWgsUnawSJBaMQD9EpJZ74107tg7
+    b4ko6eS2xxPxLtTZaSdS5d9cyoesXAw=
+    =f/SY
+    -----END PGP SIGNATURE-----
+
+  git.yornik.eu.security.txt: |
+    -----BEGIN PGP SIGNED MESSAGE-----
+    Hash: SHA256
+
+    Contact: mailto:security@yornik.nl
+    Encryption: https://api.protonmail.ch/pks/lookup?op=get&search=security@yornik.nl
+    Expires: 2027-10-12T00:00:00.000Z
+    Preferred-Languages: en, nl
+    Canonical: https://git.yornik.eu/.well-known/security.txt
+    -----BEGIN PGP SIGNATURE-----
+
+    iHUEARYIAB0WIQTSViKdKkH3OJa5eaHDulmN4KwAWwUCayvxrQAKCRDDulmN4KwA
+    W751AP0c7/rO4LV+EzN5IjbN8ju9JnDGGpM0NT6fpk31aEwmJwD+KPr3XE6hRBMs
+    l2Cj8OCqlpmXVAsSVYFXuVKhN4EiiAY=
+    =8U9g
+    -----END PGP SIGNATURE-----
+
+  go-learn.party.security.txt: |
+    -----BEGIN PGP SIGNED MESSAGE-----
+    Hash: SHA256
+
+    Contact: mailto:security@yornik.nl
+    Encryption: https://api.protonmail.ch/pks/lookup?op=get&search=security@yornik.nl
+    Expires: 2027-10-12T00:00:00.000Z
+    Preferred-Languages: en, nl
+    Canonical: https://go-learn.party/.well-known/security.txt
+    -----BEGIN PGP SIGNATURE-----
+
+    iHUEARYIAB0WIQTSViKdKkH3OJa5eaHDulmN4KwAWwUCayvxrgAKCRDDulmN4KwA
+    W1i3AP4ibuWHQWo3bTp96C7fojJpYEX3NNfzNQ1YUsigcuNsugEA6SVaKCjZhe6G
+    yYQSjy5t4zevIiPIKo4RVpRcwQYkgwI=
+    =KEex
+    -----END PGP SIGNATURE-----
+
+  jelly.yornik.eu.security.txt: |
+    -----BEGIN PGP SIGNED MESSAGE-----
+    Hash: SHA256
+
+    Contact: mailto:security@yornik.nl
+    Encryption: https://api.protonmail.ch/pks/lookup?op=get&search=security@yornik.nl
+    Expires: 2027-10-12T00:00:00.000Z
+    Preferred-Languages: en, nl
+    Canonical: https://jelly.yornik.eu/.well-known/security.txt
+    -----BEGIN PGP SIGNATURE-----
+
+    iHUEARYIAB0WIQTSViKdKkH3OJa5eaHDulmN4KwAWwUCayvxrgAKCRDDulmN4KwA
+    W4p5AQCpY9kDBuKvgRR3Q9Rp7PKStig2KrbCtQ1drzcWTahOBQD9HsKVnM4ipjLp
+    hohSUD+UW3zL2VfZYCfk28ZUU3XfZQs=
+    =u0SS
+    -----END PGP SIGNATURE-----
+
+  media.finfra.party.security.txt: |
+    -----BEGIN PGP SIGNED MESSAGE-----
+    Hash: SHA256
+
+    Contact: mailto:security@yornik.nl
+    Encryption: https://api.protonmail.ch/pks/lookup?op=get&search=security@yornik.nl
+    Expires: 2027-10-12T00:00:00.000Z
+    Preferred-Languages: en, nl
+    Canonical: https://media.finfra.party/.well-known/security.txt
+    -----BEGIN PGP SIGNATURE-----
+
+    iHUEARYIAB0WIQTSViKdKkH3OJa5eaHDulmN4KwAWwUCayvxrgAKCRDDulmN4KwA
+    W6ivAQDzcenI6rJrY96f9PlxUEVCB+1YnDHFY4/v+ilyQ7plTQEAyZrw7qFO6iS7
+    g9A3jR5/VVqcveILZ2MdhpOHnv6R7gY=
+    =S2ZE
+    -----END PGP SIGNATURE-----
+
+  omni.fedishark.eu.security.txt: |
+    -----BEGIN PGP SIGNED MESSAGE-----
+    Hash: SHA256
+
+    Contact: mailto:security@yornik.nl
+    Encryption: https://api.protonmail.ch/pks/lookup?op=get&search=security@yornik.nl
+    Expires: 2027-10-12T00:00:00.000Z
+    Preferred-Languages: en, nl
+    Canonical: https://omni.fedishark.eu/.well-known/security.txt
+    -----BEGIN PGP SIGNATURE-----
+
+    iHUEARYIAB0WIQTSViKdKkH3OJa5eaHDulmN4KwAWwUCayvxrwAKCRDDulmN4KwA
+    W+35AP9ykN8eTEQt8w7xfiBMb/pQ2SXBc1W64eD60EP3XFu3cwD/X5Ue5EGZ7HPA
+    A8Ow+DbBPBiIxeusGCK6Ua0JPCv6Eg4=
+    =NG4F
+    -----END PGP SIGNATURE-----
+
+  passwords.yornik.eu.security.txt: |
+    -----BEGIN PGP SIGNED MESSAGE-----
+    Hash: SHA256
+
+    Contact: mailto:security@yornik.nl
+    Encryption: https://api.protonmail.ch/pks/lookup?op=get&search=security@yornik.nl
+    Expires: 2027-10-12T00:00:00.000Z
+    Preferred-Languages: en, nl
+    Canonical: https://passwords.yornik.eu/.well-known/security.txt
+    -----BEGIN PGP SIGNATURE-----
+
+    iHUEARYIAB0WIQTSViKdKkH3OJa5eaHDulmN4KwAWwUCayvxrwAKCRDDulmN4KwA
+    W9uhAP0ar538G4YMoS6W61P0r79kRDkPdJS8hFxme/8kqY6e8wD/VbA3VoWn/GXB
+    WrxtAvq1LYgBIyzeLNiC1Haa0ojYHQ4=
+    =fA0W
+    -----END PGP SIGNATURE-----
+
+  plan.yornik.eu.security.txt: |
+    -----BEGIN PGP SIGNED MESSAGE-----
+    Hash: SHA256
+
+    Contact: mailto:security@yornik.nl
+    Encryption: https://api.protonmail.ch/pks/lookup?op=get&search=security@yornik.nl
+    Expires: 2027-10-12T00:00:00.000Z
+    Preferred-Languages: en, nl
+    Canonical: https://plan.yornik.eu/.well-known/security.txt
+    -----BEGIN PGP SIGNATURE-----
+
+    iHUEARYIAB0WIQTSViKdKkH3OJa5eaHDulmN4KwAWwUCayvxsAAKCRDDulmN4KwA
+    W/NHAP9Z7snMINpm8xBlgMUg5heIdR/QhML7FVBFu/I84y9eqwEAsxfjplxlf+3k
+    FGoocJ3nOlLLGw5JTZjZ2f+erLPr7AQ=
+    =QIRd
+    -----END PGP SIGNATURE-----
+
+  pub.fedishark.eu.security.txt: |
+    -----BEGIN PGP SIGNED MESSAGE-----
+    Hash: SHA256
+
+    Contact: mailto:security@yornik.nl
+    Encryption: https://api.protonmail.ch/pks/lookup?op=get&search=security@yornik.nl
+    Expires: 2027-10-12T00:00:00.000Z
+    Preferred-Languages: en, nl
+    Canonical: https://pub.fedishark.eu/.well-known/security.txt
+    -----BEGIN PGP SIGNATURE-----
+
+    iHUEARYIAB0WIQTSViKdKkH3OJa5eaHDulmN4KwAWwUCayvxsAAKCRDDulmN4KwA
+    W6ycAQCaqq14O+I2u8HeOXsfSIIdmAcjJCTbLpJoscuRGE2u3QD/U+RkYaugFE3p
+    jCAPpLUTInq+Jm1YUHwGG7+PiQJk+wY=
+    =mvZ+
+    -----END PGP SIGNATURE-----
+
+  registry.git.yornik.eu.security.txt: |
+    -----BEGIN PGP SIGNED MESSAGE-----
+    Hash: SHA256
+
+    Contact: mailto:security@yornik.nl
+    Encryption: https://api.protonmail.ch/pks/lookup?op=get&search=security@yornik.nl
+    Expires: 2027-10-12T00:00:00.000Z
+    Preferred-Languages: en, nl
+    Canonical: https://registry.git.yornik.eu/.well-known/security.txt
+    -----BEGIN PGP SIGNATURE-----
+
+    iHUEARYIAB0WIQTSViKdKkH3OJa5eaHDulmN4KwAWwUCayvxsAAKCRDDulmN4KwA
+    W55QAP0W2nVQDLtNz88bEe9MYUghvN5PMs61P8tY5WGLToF3AwD/bJUAJx2VWCzm
+    +uye/9Xil4MRm2gq3nMKXUZlKBmc7wA=
+    =D7bc
+    -----END PGP SIGNATURE-----
+
+  rtc.finfra.party.security.txt: |
+    -----BEGIN PGP SIGNED MESSAGE-----
+    Hash: SHA256
+
+    Contact: mailto:security@yornik.nl
+    Encryption: https://api.protonmail.ch/pks/lookup?op=get&search=security@yornik.nl
+    Expires: 2027-10-12T00:00:00.000Z
+    Preferred-Languages: en, nl
+    Canonical: https://rtc.finfra.party/.well-known/security.txt
+    -----BEGIN PGP SIGNATURE-----
+
+    iHUEARYIAB0WIQTSViKdKkH3OJa5eaHDulmN4KwAWwUCayvxsQAKCRDDulmN4KwA
+    W23jAQCjCOjSwgq3F9TffeLwSeEjd1hLRbLIVmz6d5ycMoaVDwEA7Qj1J2z8dQ0N
+    pWA2Rp4Qo/8xJXYbsheenjcoaHg1Mwg=
+    =hO5z
+    -----END PGP SIGNATURE-----
+
+  secrets.yornik.eu.security.txt: |
+    -----BEGIN PGP SIGNED MESSAGE-----
+    Hash: SHA256
+
+    Contact: mailto:security@yornik.nl
+    Encryption: https://api.protonmail.ch/pks/lookup?op=get&search=security@yornik.nl
+    Expires: 2027-10-12T00:00:00.000Z
+    Preferred-Languages: en, nl
+    Canonical: https://secrets.yornik.eu/.well-known/security.txt
+    -----BEGIN PGP SIGNATURE-----
+
+    iHUEARYIAB0WIQTSViKdKkH3OJa5eaHDulmN4KwAWwUCayvxsQAKCRDDulmN4KwA
+    WxH3AP41TC3VIJaoXr3vxBWQxiLTRFQ40rfpTmiLxwRHAlWLuQEAoTPDf20LPj++
+    zCCdknUosmNPWyihwNo0A+IfTMQLkgM=
+    =Qg6T
+    -----END PGP SIGNATURE-----
+
+  secure-share.yornik.eu.security.txt: |
+    -----BEGIN PGP SIGNED MESSAGE-----
+    Hash: SHA256
+
+    Contact: mailto:security@yornik.nl
+    Encryption: https://api.protonmail.ch/pks/lookup?op=get&search=security@yornik.nl
+    Expires: 2027-10-12T00:00:00.000Z
+    Preferred-Languages: en, nl
+    Canonical: https://secure-share.yornik.eu/.well-known/security.txt
+    -----BEGIN PGP SIGNATURE-----
+
+    iHUEARYIAB0WIQTSViKdKkH3OJa5eaHDulmN4KwAWwUCayvxsgAKCRDDulmN4KwA
+    W30SAQDqKZiy99fj8zVnZ+SmGQ1FcToGV+ldyOuYlrOKJXtYjwEAmRTvhNchTRIm
+    2CrEvZTWHCzpmWMD3yYmt8D+GtxNkgc=
+    =22xo
+    -----END PGP SIGNATURE-----
+
+  todo.yornik.eu.security.txt: |
+    -----BEGIN PGP SIGNED MESSAGE-----
+    Hash: SHA256
+
+    Contact: mailto:security@yornik.nl
+    Encryption: https://api.protonmail.ch/pks/lookup?op=get&search=security@yornik.nl
+    Expires: 2027-10-12T00:00:00.000Z
+    Preferred-Languages: en, nl
+    Canonical: https://todo.yornik.eu/.well-known/security.txt
+    -----BEGIN PGP SIGNATURE-----
+
+    iHUEARYIAB0WIQTSViKdKkH3OJa5eaHDulmN4KwAWwUCayvxsgAKCRDDulmN4KwA
+    W5ElAP0bw53Vk9pvK/0LJTcS+3ekR8z3KFoAz9sFAfCrcLRrTQD/fy3yojdmjbY+
+    JirPOYuybsz8GS4UFA2W8CfhcLwmQQc=
+    =66ZH
+    -----END PGP SIGNATURE-----
+
+  vesper-labs.org.security.txt: |
+    -----BEGIN PGP SIGNED MESSAGE-----
+    Hash: SHA256
+
+    Contact: mailto:security@yornik.nl
+    Encryption: https://api.protonmail.ch/pks/lookup?op=get&search=security@yornik.nl
+    Expires: 2027-10-12T00:00:00.000Z
+    Preferred-Languages: en, nl
+    Canonical: https://vesper-labs.org/.well-known/security.txt
+    -----BEGIN PGP SIGNATURE-----
+
+    iHUEARYIAB0WIQTSViKdKkH3OJa5eaHDulmN4KwAWwUCayvxsgAKCRDDulmN4KwA
+    W99tAQDY3r+EBP4rPaiP3ok74C5OxJ3j/NrVBRY8YORWTEETSgD/QDSMcsK0Pc3J
+    ar7jKlrgr4lgl+vd1RCEG/aAuTFRIAM=
+    =63nG
+    -----END PGP SIGNATURE-----
+
+  www.bokings-driessen.party.security.txt: |
+    -----BEGIN PGP SIGNED MESSAGE-----
+    Hash: SHA256
+
+    Contact: mailto:security@yornik.nl
+    Encryption: https://api.protonmail.ch/pks/lookup?op=get&search=security@yornik.nl
+    Expires: 2027-10-12T00:00:00.000Z
+    Preferred-Languages: en, nl
+    Canonical: https://www.bokings-driessen.party/.well-known/security.txt
+    -----BEGIN PGP SIGNATURE-----
+
+    iHUEARYIAB0WIQTSViKdKkH3OJa5eaHDulmN4KwAWwUCayvxswAKCRDDulmN4KwA
+    W1fDAP9hYw9HR6/a11tF1i/P427ZKifCxZeGTAihBUtO7p0yoAD+IlZe744BB5Rl
+    /8uLxf1II5/xtOndYXThZssEJ3XWOAE=
+    =nVrC
+    -----END PGP SIGNATURE-----
+
+  www.fedishark.eu.security.txt: |
+    -----BEGIN PGP SIGNED MESSAGE-----
+    Hash: SHA256
+
+    Contact: mailto:security@yornik.nl
+    Encryption: https://api.protonmail.ch/pks/lookup?op=get&search=security@yornik.nl
+    Expires: 2027-10-12T00:00:00.000Z
+    Preferred-Languages: en, nl
+    Canonical: https://www.fedishark.eu/.well-known/security.txt
+    -----BEGIN PGP SIGNATURE-----
+
+    iHUEARYIAB0WIQTSViKdKkH3OJa5eaHDulmN4KwAWwUCayvxswAKCRDDulmN4KwA
+    W2lyAQDBNa1Y/POIzAdWV2jq4Jf0kbiK8coqSr//GJ5qNkJZNwEA7c0h7NDt1HSm
+    y122jOU2wdYgs9RNKIg4S4Ib5jukbww=
+    =NrP2
+    -----END PGP SIGNATURE-----
+
+  www.yornik.eu.security.txt: |
+    -----BEGIN PGP SIGNED MESSAGE-----
+    Hash: SHA256
+
+    Contact: mailto:security@yornik.nl
+    Encryption: https://api.protonmail.ch/pks/lookup?op=get&search=security@yornik.nl
+    Expires: 2027-10-12T00:00:00.000Z
+    Preferred-Languages: en, nl
+    Canonical: https://www.yornik.eu/.well-known/security.txt
+    -----BEGIN PGP SIGNATURE-----
+
+    iHUEARYIAB0WIQTSViKdKkH3OJa5eaHDulmN4KwAWwUCayvxswAKCRDDulmN4KwA
+    Wx8XAP43vx6xkt9WyFZHJHTJVAeXa5fmO79fJDOGXyBtI1cpBwD/YQTvI2N3mNEa
+    6/hDwiYE4EDWI0ARzO4jGuI9sWvgIgY=
+    =nH8x
+    -----END PGP SIGNATURE-----
+
+  yornik.eu.security.txt: |
+    -----BEGIN PGP SIGNED MESSAGE-----
+    Hash: SHA256
+
+    Contact: mailto:security@yornik.nl
+    Encryption: https://api.protonmail.ch/pks/lookup?op=get&search=security@yornik.nl
+    Expires: 2027-10-12T00:00:00.000Z
+    Preferred-Languages: en, nl
+    Canonical: https://yornik.eu/.well-known/security.txt
+    -----BEGIN PGP SIGNATURE-----
+
+    iHUEARYIAB0WIQTSViKdKkH3OJa5eaHDulmN4KwAWwUCayvxtAAKCRDDulmN4KwA
+    W2DpAPsE5oMFfe78g4XUTBDzVfTSrTtp23+QWhpTMIfLf+9QQAD/ZgSmE97k+qlP
+    y1we6icP+oGyxCuKMz8EIiplXQNcAgE=
+    =Hdv2
     -----END PGP SIGNATURE-----
 
   pgp-key.txt: |
     -----BEGIN PGP PUBLIC KEY BLOCK-----
 
-    mDMEaZd5AxYJKwYBBAHaRw8BAQdA+F5FrdhHQYLTZJxmqTH5cUP+x0rkmEjZi4Em
-    ovZf21a0JUZlZGlTaGFyayBTZWN1cml0eSA8eW9ybmlrQHlvcm5pay5ubD6IlgQT
-    FggAPgIbAwULCQgHAgYVCgkICwIEFgIDAQIeAQIXgBYhBDBFpDkbqDAG0O7kB+37
-    MIVKQrPwBQJqzoSABQkE+XJ9AAoJEO37MIVKQrPwEOsA/iEaPCRJ8dUD+kteF3eX
-    ozL6azkefydXICiMLm3ZDHCJAQCyrYBfRM1zLkLtW+4hvTs4RLYjB2BRWez3QDtM
-    a7V3CQ==
-    =TEPt
+    mDMEayvacBYJKwYBBAHaRw8BAQdA5aDT5uKaqKqAZTH67JIPdMqSis+D0av0nXNl
+    L5SToG+0J3NlY3VyaXR5QHlvcm5pay5ubCA8c2VjdXJpdHlAeW9ybmlrLm5sPojR
+    BBMWCgCDBYJrK9pwAwsJBwkQw7pZjeCsAFtFFAAAAAAAHAAgc2FsdEBub3RhdGlv
+    bnMub3BlbnBncGpzLm9yZ34Jf34qubbWdAQ3MyKBH9LbhrQraysjEMlWP5C3fXgL
+    AxUKCAQWAAIBAhkBApsDAh4BFiEE0lYinSpB9ziWuXmhw7pZjeCsAFsAAJpfAQDy
+    G7kPmZEKj/LdAbZGQdEqf0ctbUtZQlPqpP7KXIXhMAEA65lJeJto1BcXOc72rJJ3
+    0bd4ePtWYKaBiZIldNvl5Qm4OARrK9pwEgorBgEEAZdVAQUBAQdAGQ401NXEjRRE
+    UujZC/0qVL5Jp7PZ6LuAuMRhZq2PfT4DAQgHiL4EGBYKAHAFgmsr2nAJEMO6WY3g
+    rABbRRQAAAAAABwAIHNhbHRAbm90YXRpb25zLm9wZW5wZ3Bqcy5vcmebpmJI+mQf
+    R1mm6wZZX4gHW2C69EQbFeupWrJvMtctwQKbDBYhBNJWIp0qQfc4lrl5ocO6WY3g
+    rABbAAA1OwEA6FkYqpP0qUKcBxSNxVIa8D3z8IrAS/g32j+K87w72wMBAKSwibGY
+    dtW5VG+Otr58opm2zcucVLFb6Bq3Vhb1Ge0O
+    =tCN6
     -----END PGP PUBLIC KEY BLOCK-----

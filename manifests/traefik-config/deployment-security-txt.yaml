@@ -26,6 +26,9 @@ spec:
             - name: security-txt
               mountPath: /usr/share/nginx/html/.well-known/
               readOnly: true
+            - name: nginx-conf
+              mountPath: /etc/nginx/conf.d/
+              readOnly: true
           resources:
             # No cpu limit by design - see fedishark/deployment.yaml for the full
             # reasoning. This was the worst offender: 86% of CFS periods throttled
@@ -40,3 +43,6 @@ spec:
         - name: security-txt
           configMap:
             name: security-txt
+        - name: nginx-conf
+          configMap:
+            name: security-txt-nginx

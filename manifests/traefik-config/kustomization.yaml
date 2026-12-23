@@ -11,3 +11,10 @@ resources:
   - service-security-txt.yaml
   - ingressroute-security-txt.yaml
   - tlsoption-default.yaml
+configMapGenerator:
+  # Generated with a content-hash suffix so an edit to security-txt-nginx.conf
+  # changes the pod template and rolls deploy/security-txt automatically.
+  - name: security-txt-nginx
+    namespace: traefik
+    files:
+      - default.conf=security-txt-nginx.conf

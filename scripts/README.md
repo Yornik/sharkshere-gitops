@@ -12,6 +12,7 @@ Each script runs from a working copy on the agent host (`~/.hermes/scripts/`). E
 | [`cluster-health.py`](cluster-health.py) | Every 10 minutes (Hermes cron) | Checks pods, ArgoCD apps, PVCs, CloudNativePG clusters, and Alertmanager. Reports faults that persist for 60 minutes. |
 | [`hermes-autoupgrade.sh`](hermes-autoupgrade.sh) | Daily at 06:30 UTC (Hermes cron) | Updates Hermes on the agent host and arms a delayed gateway restart when the code changes. |
 | [`gateway-delayed-restart.sh`](gateway-delayed-restart.sh) | On demand (systemd one-shot) | Restarts the Hermes gateway 15 minutes after `hermes-autoupgrade.sh` updates the code. |
+| [`sign-security-txt.sh`](sign-security-txt.sh) | On demand (workstation) | Regenerates and clearsigns all per-host `security.txt` entries in `manifests/traefik-config/configmap-security-txt.yaml` from `security-txt-nginx.conf`. |
 
 ## In-cluster backup and prune scripts
 
