@@ -1,0 +1,19 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: cinny-web
+  namespace: cinny
+spec:
+  entryPoints:
+    - web
+  routes:
+    - match: Host(`chat.yornik.eu`)
+      kind: Rule
+      middlewares:
+        - name: redirect-https
+          namespace: cinny
+      services:
+        # An IngressRoute needs a service on each route. The redirect answers
+        # every request, so no request reaches it.
+        - name: cinny
+          port: 8080

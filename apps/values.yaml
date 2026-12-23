@@ -1261,6 +1261,14 @@ apps:
         jsonPointers:
           - /spec/externalName
 
+  # Cinny Matrix web client on chat.yornik.eu, locked to the finfra.party
+  # homeserver (allowCustomHomeservers: false). Stateless non-root nginx pod
+  # serving the static build and its bundled Element Call widget, using
+  # rtc.finfra.party for MatrixRTC. Runbook: docs/runbooks/cinny.md.
+  cinny:
+    namespace: cinny
+    path: manifests/cinny
+
   # Thins old backups in object storage by age: the GitLab tarballs and Omni's
   # etcd snapshots, neither of which anything else ever deletes. Live: it
   # deletes. PRUNE_APPLY in manifests/backup-prune/ is the switch back to a dry

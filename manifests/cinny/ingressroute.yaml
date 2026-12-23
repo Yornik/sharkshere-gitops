@@ -1,0 +1,31 @@
+# Public HTTPS route for the Cinny Matrix web client on chat.yornik.eu.
+# security-headers runs before rate-limit so HSTS and nosniff still apply on
+# rate-limited 429 responses. No fail2ban: Cinny is a static SPA with no
+# server-side auth endpoints (login, registration and OIDC brute-force controls
+# live on finfra.party).
+#
+# A new host can come up with no certificate. Traefik asks Let's Encrypt once
+# and does not retry if DNS or the pod is not ready yet. Patch the IngressRoute
+# spec (or delete it so ArgoCD recreates it) once chat.yornik.eu resolves and
+# Traefik is Ready. See docs/incidents/2026-12-05-traefik-acme-race-new-host.md.
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: cinny
+  namespace: cinny
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    - match: Host(`chat.yornik.eu`)
+      kind: Rule
+      middlewares:
+        - name: security-headers
+          namespace: cinny
+        - name: rate-limit
+          namespace: traefik
+      services:
+        - name: cinny
+          port: 8080
+  tls:
+    certResolver: letsencrypt

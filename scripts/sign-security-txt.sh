@@ -3,14 +3,15 @@
 # clearsigned security.txt entry for each host in security-txt-nginx.conf,
 # plus the matching armored public key in pgp-key.txt.
 #
-# Run this on a workstation that holds the signing key. Do not copy a Proton
-# Mail private key to a cluster host or CI runner.
+# Run this on a host that holds the dedicated security.txt signing-only key
+# (ed25519 [SC], no [E] subkey). Keep the Proton Mail encryption key offline;
+# Encryption: continues to point at Proton Mail's WKD/PKS lookup.
 #
 # Usage:
 #   scripts/sign-security-txt.sh [GPG_KEY_ID]
 #
 # Environment overrides:
-#   SECURITY_TXT_GPG_KEY     GPG key fingerprint or ID (default: D256229D2A41F73896B979A1C3BA598DE0AC005B)
+#   SECURITY_TXT_GPG_KEY     GPG key fingerprint or ID (default: A80F9F6F5E691C9606B305CD54E098CFFEF05D3A)
 #   SECURITY_TXT_CONTACT     Contact address (default: mailto:security@yornik.nl)
 #   SECURITY_TXT_ENCRYPTION  Encryption key URL (default: https://api.protonmail.ch/pks/lookup?op=get&search=security@yornik.nl)
 #   SECURITY_TXT_EXPIRES     RFC 9116 expiry timestamp (default: 2027-10-12T00:00:00.000Z)
@@ -21,7 +22,7 @@ repo_root="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 nginx_file="${repo_root}/manifests/traefik-config/security-txt-nginx.conf"
 config_file="${repo_root}/manifests/traefik-config/configmap-security-txt.yaml"
 
-key_id="${1:-${SECURITY_TXT_GPG_KEY:-D256229D2A41F73896B979A1C3BA598DE0AC005B}}"
+key_id="${1:-${SECURITY_TXT_GPG_KEY:-A80F9F6F5E691C9606B305CD54E098CFFEF05D3A}}"
 contact="${SECURITY_TXT_CONTACT:-mailto:security@yornik.nl}"
 encryption="${SECURITY_TXT_ENCRYPTION:-https://api.protonmail.ch/pks/lookup?op=get&search=security@yornik.nl}"
 expires="${SECURITY_TXT_EXPIRES:-2027-10-12T00:00:00.000Z}"
@@ -67,7 +68,7 @@ HEADER
 for host in "${hosts[@]}"; do
   plain="$(printf 'Contact: %s\nEncryption: %s\nExpires: %s\nPreferred-Languages: %s\nCanonical: https://%s/.well-known/security.txt\n' \
     "$contact" "$encryption" "$expires" "$languages" "$host")"
-  signed="$(printf '%s\n' "$plain" | gpg --clearsign --local-user "$key_id")"
+  signed="$(printf '%s\n' "$plain" | gpg --batch --clearsign --local-user "$key_id")"
 
   printf '  %s.security.txt: |\n' "$host" >> "$tmp_file"
   while IFS= read -r line; do

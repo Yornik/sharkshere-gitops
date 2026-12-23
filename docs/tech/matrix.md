@@ -11,6 +11,7 @@ This file describes the Matrix deployment of the cluster. It covers the homeserv
 | [`database.md`](database.md) | You need where the shared Hetzner S3 credentials come from. |
 | [`monitoring.md`](monitoring.md) | You touch Prometheus, Grafana or alerts. |
 | [`../runbooks/livekit.md`](../runbooks/livekit.md) | You deploy, check or rotate the keys of the call service. |
+| [`../runbooks/cinny.md`](../runbooks/cinny.md) | You deploy, configure or troubleshoot the Cinny web client on `chat.yornik.eu`. |
 
 ## At a glance
 
@@ -18,7 +19,7 @@ This file describes the Matrix deployment of the cluster. It covers the homeserv
 |---|---|
 | Homeserver | Tuwunel, the official successor to conduwuit. 1 replica. |
 | Zone | `finfra.party`, its own Cloudflare zone, for Matrix alone. |
-| Public hosts | `finfra.party` (client API, federation, well-known) and `media.finfra.party` (IRC media links). |
+| Public hosts | `finfra.party` (client API, federation, well-known), `media.finfra.party` (IRC media links), `rtc.finfra.party` (MatrixRTC calls) and `chat.yornik.eu` (Cinny web client). |
 | User IDs | `@user:finfra.party`. The `server_name` is the apex. IT CANNOT CHANGE after the first boot. |
 | Federation | On `:443`, and not on `:8448`. The homeserver serves its own `/.well-known/matrix/server`. |
 | State | RocksDB on a `truenas-ssd-iscsi` PVC, 5 Gi, `Recreate` strategy. |
@@ -137,6 +138,15 @@ Calls use LiveKit. The SFU runs on the jump host `jump-eu-central` under Ansible
 - The SFU advertises 1 IPv4 address. There is no failover to the second jump host.
 - The key pair is in 2 SOPS files: `manifests/livekit/livekit-app.enc.yaml` and the Ansible `secrets.sops.yml`.
 
+## Web client
+
+Cinny serves the browser client at `https://chat.yornik.eu` from namespace `cinny`. The runbook: [`../runbooks/cinny.md`](../runbooks/cinny.md).
+
+- The pod is stateless: 1 non-root nginx replica (`ghcr.io/cinnyapp/cinny`, UID 101) with a read-only root filesystem and a 16 Mi `/tmp` `emptyDir`.
+- `manifests/cinny/cinny-config.txt` (mounted as `/app/config.json`) locks the client to `finfra.party` (`allowCustomHomeservers: false`) and disables email notification settings.
+- Cinny embeds its bundled Element Call page from `/public/element-call/index.html` on the same origin, so the IngressRoute uses `cinny/security-headers` (`X-Frame-Options: SAMEORIGIN`) instead of the shared `traefik/security-headers` (`DENY`).
+- Cinny v5 uses classic password login (`m.login.password`). Native OIDC and QR device linking are not supported in Cinny yet.
+
 ## Monitoring
 
 Tuwunel serves no Prometheus endpoint, so there is no ServiceMonitor for it and no application metric. The stack rides on the default rules plus one of its own:
@@ -179,3 +189,11 @@ Tuwunel serves no Prometheus endpoint, so there is no ServiceMonitor for it and 
    ```
 
    Expected result: the health check connects and reports the version, exit code 0.
+
+6. Check the Cinny web client config:
+
+   ```sh
+   curl -fsS https://chat.yornik.eu/config.json | jq '{homeserverList, allowCustomHomeservers}'
+   ```
+
+   Expected result: `homeserverList` holds `["finfra.party"]` and `allowCustomHomeservers` is `false`.
