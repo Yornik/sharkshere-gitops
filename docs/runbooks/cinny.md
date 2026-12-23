@@ -216,7 +216,7 @@ All Matrix state lives on Tuwunel and in the browser.
 
 1. Remove the `cinny` entry from `apps/values.yaml` and delete `manifests/cinny/`.
 2. Remove `cronjob-dane-updater-chat.yaml` from `manifests/external-dns/` and its line in `manifests/external-dns/kustomization.yaml`.
-3. Remove `chat.yornik.eu` from `manifests/traefik-config/security-txt-nginx.conf` and re-run `./scripts/sign-security-txt.sh` on a workstation with the signing key.
+3. Remove `chat.yornik.eu` from `manifests/traefik-config/security-txt-nginx.conf` and re-run `./scripts/sign-security-txt.sh`.
 4. Update the app and domain counts in `README.md`, `AGENTS.md`, `docs/tech/README.md`, `docs/tech/matrix.md`, and `docs/runbooks/verification.md`.
 5. Open a pull request, merge it, and wait for ArgoCD to prune namespace `cinny`.
 6. Because ExternalDNS uses `--policy=upsert-only`, delete these records in Cloudflare by hand after sync:
