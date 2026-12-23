@@ -104,6 +104,7 @@ No media touches the PVC.
 - The credentials are the Secret `cnpg-s3-wal` in the namespace `matrix`: the same Hetzner S3 keys the CNPG clusters archive WAL with. One key reaches every bucket of the project. See [`database.md`](database.md#backups-and-restore) for the other copies.
 - Tuwunel pings the bucket at startup. Wrong credentials stop the pod with a clear error, so a broken secret copy is loud here.
 - The bucket was created on 2026-11-28, before the first sync, with the same keys.
+- Server-side URL previews are enabled for any host that resolves to a public IP (`TUWUNEL_MEDIA__URL_PREVIEW__DOMAIN_EXPLICIT_ALLOWLIST='["*"]'`). Tuwunel keeps its default `network.http.ip_range_denylist` (RFC1918 covering the home LAN and 10.x cluster CIDRs, CGNAT `100.64.0.0/10` and ULA `fc00::/7` covering Tailscale, loopback, and link-local) plus default spider and media limits (`768 KiB` / `50 MiB`).
 
 ## The bridge
 
