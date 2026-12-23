@@ -1,0 +1,22 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - deployment.yaml
+  - service.yaml
+  - middleware-redirect-https.yaml
+  - middleware-security-headers.yaml
+  - ingressroute.yaml
+  - ingressroute-web.yaml
+configMapGenerator:
+  # Generated with a content-hash suffix so edits to cinny-config.txt or
+  # nginx.conf change the pod template and roll deploy/cinny automatically.
+  # The source file uses a .txt suffix so kubeconform skips it when scanning
+  # manifests/ for Kubernetes JSON/YAML manifests. Explicit namespace is
+  # required so Kustomize rewrites the volume nameReference inside
+  # deployment.yaml.
+  - name: cinny-config
+    namespace: cinny
+    files:
+      - config.json=cinny-config.txt
+      - nginx.conf

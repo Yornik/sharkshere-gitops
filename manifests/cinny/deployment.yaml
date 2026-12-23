@@ -1,0 +1,104 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cinny
+  namespace: cinny
+  labels:
+    app.kubernetes.io/name: cinny
+    app.kubernetes.io/instance: cinny
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cinny
+      app.kubernetes.io/instance: cinny
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: cinny
+        app.kubernetes.io/instance: cinny
+    spec:
+      # No Kubernetes API access needed. Disabling the projected token avoids a
+      # /run/secrets/kubernetes.io mountpoint under readOnlyRootFilesystem: true.
+      automountServiceAccountToken: false
+      # UID/GID 101 is the `nginx` user baked into nginx:1.31.10-alpine (base
+      # of ghcr.io/cinnyapp/cinny:v5.0.3).
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 101
+        runAsGroup: 101
+        fsGroup: 101
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: cinny
+          # Official Cinny static web build on nginx:1.31.10-alpine.
+          # Renovate tracks this tag; patch and minor bumps automerge per
+          # renovate.json5.
+          image: ghcr.io/cinnyapp/cinny:v5.0.3
+          imagePullPolicy: IfNotPresent
+          # Invoke nginx directly instead of /docker-entrypoint.sh: the base
+          # nginx entrypoint edits /etc/nginx/conf.d/default.conf in place,
+          # which fails under readOnlyRootFilesystem: true.
+          command:
+            - nginx
+            - -g
+            - "daemon off;"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+          readinessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 3
+            failureThreshold: 3
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 3
+            failureThreshold: 3
+          resources:
+            # No CPU limit by design - see fedishark/deployment.yaml and
+            # yornik/deployment.yaml. Static nginx pods suffered heavy CFS
+            # throttling under low CPU limits; the request guarantees share
+            # under contention while the memory limit stays.
+            requests:
+              cpu: 20m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
+          volumeMounts:
+            # Both mount targets exist in the image (/app/config.json and
+            # /etc/nginx/nginx.conf). /usr/share/nginx/html is a symlink to
+            # /app, so nginx serves the mounted config.json at /config.json.
+            # Kustomize configMapGenerator appends a content hash to
+            # cinny-config, so edits to either file roll this Deployment.
+            - name: config
+              mountPath: /app/config.json
+              subPath: config.json
+              readOnly: true
+            - name: config
+              mountPath: /etc/nginx/nginx.conf
+              subPath: nginx.conf
+              readOnly: true
+            # Holds nginx.pid and nginx temp buffers configured in nginx.conf.
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: config
+          configMap:
+            name: cinny-config
+        - name: tmp
+          emptyDir:
+            sizeLimit: 16Mi

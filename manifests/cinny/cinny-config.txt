@@ -1,0 +1,22 @@
+{
+  "defaultHomeserver": 0,
+  "homeserverList": [
+    "finfra.party"
+  ],
+  "allowCustomHomeservers": false,
+  "featuredCommunities": {
+    "openAsDefault": false,
+    "spaces": [],
+    "rooms": [],
+    "servers": [
+      "finfra.party"
+    ]
+  },
+  "hashRouter": {
+    "enabled": false,
+    "basename": "/"
+  },
+  "features": {
+    "emailNotifications": false
+  }
+}

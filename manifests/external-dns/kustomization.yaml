@@ -43,6 +43,7 @@ resources:
   - cronjob-dane-updater-www-bokings.yaml
   - cronjob-dane-updater-www-fedishark.yaml
   - cronjob-dane-updater-www-yornik.yaml
+  - cronjob-dane-updater-chat.yaml
   - cronjob-mail-sender-vesper.yaml
   - cronjob-mail-updater-yornik.yaml
   - cronjob-no-mail-bokings.yaml
