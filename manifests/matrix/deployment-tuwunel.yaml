@@ -246,6 +246,27 @@ spec:
             - name: TUWUNEL_AUTHENTICATION__OIDC__NATIVE_AUTH
               value: "true"
 
+            # Server-side URL previews for Matrix clients (Cinny, Element,
+            # mobile clients) on any host that resolves to a public IP,
+            # including IRCCloud image attachments from Heisenbridge rooms.
+            # Previews stay off by default when all allowlists are empty,
+            # causing 403 M_FORBIDDEN errors on /_matrix/client/v1/media/preview_url.
+            #
+            # SSRF bounds rely on Tuwunel's default network.http.ip_range_denylist
+            # (left unset so the full default applies: RFC1918 covering the home
+            # LAN and the cluster's 10.x pod/service CIDRs, CGNAT 100.64.0.0/10
+            # and ULA fc00::/7 covering Tailscale, loopback, and link-local).
+            # Spider and media preview caps are raised above the 768 KiB / 50 MiB
+            # defaults for bloated modern web pages and larger linked media,
+            # while staying comfortably inside the 512 Mi pod memory limit.
+            # Verified against live tuwunel 2.1.1 --generate-config.
+            - name: TUWUNEL_MEDIA__URL_PREVIEW__DOMAIN_EXPLICIT_ALLOWLIST
+              value: '["*"]'
+            - name: TUWUNEL_MEDIA__URL_PREVIEW__MAX_SPIDER_SIZE
+              value: "6 MiB"
+            - name: TUWUNEL_MEDIA__URL_PREVIEW__MAX_MEDIA_SIZE
+              value: "75 MiB"
+
             # Left unset on purpose, so a later reader does not have to
             # re-derive why:
             #
