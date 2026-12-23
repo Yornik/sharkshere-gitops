@@ -7,8 +7,14 @@ resources:
   - middleware-no-compression.yaml
   - middleware-security-txt-content-type.yaml
   - configmap-security-txt.yaml
-  - configmap-security-txt-nginx.yaml
   - deployment-security-txt.yaml
   - service-security-txt.yaml
   - ingressroute-security-txt.yaml
   - tlsoption-default.yaml
+configMapGenerator:
+  # Generated with a content-hash suffix so an edit to security-txt-nginx.conf
+  # changes the pod template and rolls deploy/security-txt automatically.
+  - name: security-txt-nginx
+    namespace: traefik
+    files:
+      - default.conf=security-txt-nginx.conf

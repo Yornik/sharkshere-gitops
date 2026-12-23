@@ -1,7 +1,7 @@
 # Each public host serves its own clearsigned security.txt file.
 # Splitting by host keeps one domain from listing every other domain
 # in the cluster. nginx selects the file from the Host header using
-# configmap-security-txt-nginx.yaml.
+# security-txt-nginx.conf.
 apiVersion: v1
 kind: ConfigMap
 metadata:

@@ -2,7 +2,8 @@
 set -euo pipefail
 
 config_file="${1:-manifests/traefik-config/configmap-security-txt.yaml}"
-nginx_file="${2:-manifests/traefik-config/configmap-security-txt-nginx.yaml}"
+nginx_file="${2:-manifests/traefik-config/security-txt-nginx.conf}"
+manifests_dir="${3:-manifests}"
 
 if [[ ! -f "$config_file" ]]; then
   echo "security.txt config file not found: $config_file" >&2
@@ -59,13 +60,32 @@ if [[ "${#blocks[@]}" -eq 0 ]]; then
   exit 1
 fi
 
-mapfile -t nginx_mapped < <(awk '/^      [a-z0-9.-]+ "[a-z0-9.-]+\.security\.txt";$/ { gsub(/[";]/, "", $2); print $2 }' "$nginx_file" | sort)
+mapfile -t nginx_mapped < <(awk '/^  [a-z0-9.-]+ "[a-z0-9.-]+\.security\.txt";$/ { gsub(/[";]/, "", $2); print $2 }' "$nginx_file" | sort)
 mapfile -t sorted_blocks < <(printf '%s\n' "${blocks[@]}" | sort)
 
 if [[ "$(printf '%s\n' "${sorted_blocks[@]}")" != "$(printf '%s\n' "${nginx_mapped[@]}")" ]]; then
   echo "mismatch between security.txt ConfigMap keys and nginx host map" >&2
   diff -u <(printf '%s\n' "${sorted_blocks[@]}") <(printf '%s\n' "${nginx_mapped[@]}") >&2 || true
   exit 1
+fi
+
+# Verify 1-to-1 parity with all public Traefik IngressRoute hosts so a new
+# domain does not silently return 404 on /.well-known/security.txt.
+if [[ -d "$manifests_dir" ]]; then
+  mapfile -t route_hosts < <(
+    grep -rhoE 'Host\(`[a-z0-9.-]+`\)' "$manifests_dir" \
+      | sed -E 's/^Host\(`([a-z0-9.-]+)`\)$/\1.security.txt/' \
+      | sort -u
+  )
+  if [[ "${#route_hosts[@]}" -eq 0 ]]; then
+    echo "no IngressRoute hosts found under $manifests_dir" >&2
+    exit 1
+  fi
+  if [[ "$(printf '%s\n' "${sorted_blocks[@]}")" != "$(printf '%s\n' "${route_hosts[@]}")" ]]; then
+    echo "mismatch between security.txt ConfigMap keys and public IngressRoute hosts" >&2
+    diff -u <(printf '%s\n' "${route_hosts[@]}") <(printf '%s\n' "${sorted_blocks[@]}") >&2 || true
+    exit 1
+  fi
 fi
 
 now_epoch="$(date -u +%s)"
@@ -130,5 +150,5 @@ for block in "${blocks[@]}"; do
   fi
 done
 
-echo "validated ${#blocks[@]} per-host security.txt files (earliest expiry in ${min_days_left} day(s))"
+echo "validated ${#blocks[@]} per-host security.txt files against nginx map and public IngressRoutes (earliest expiry in ${min_days_left} day(s))"
 echo "security.txt signature and required fields are valid"
