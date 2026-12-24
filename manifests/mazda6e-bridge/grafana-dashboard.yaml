@@ -255,6 +255,11 @@ data:
                       "text": "Unknown",
                       "color": "text",
                       "index": 4
+                    },
+                    "5": {
+                      "text": "Waiting",
+                      "color": "yellow",
+                      "index": 5
                     }
                   }
                 }
@@ -293,7 +298,7 @@ data:
                 "uid": "${datasource}"
               },
               "editorMode": "code",
-              "expr": "sum(mazda6e_charge_state{vin=~\"$vin\",state=\"charging\"}) + 2 * sum(mazda6e_charge_state{vin=~\"$vin\",state=\"completed\"}) + 3 * sum(mazda6e_charge_state{vin=~\"$vin\",state=\"paused\"}) + 4 * sum(mazda6e_charge_state{vin=~\"$vin\",state=\"unknown\"})",
+              "expr": "sum(mazda6e_charge_state{vin=~\"$vin\",state=\"charging\"}) + 2 * sum(mazda6e_charge_state{vin=~\"$vin\",state=\"completed\"}) + 3 * sum(mazda6e_charge_state{vin=~\"$vin\",state=\"paused\"}) + 4 * sum(mazda6e_charge_state{vin=~\"$vin\",state=\"unknown\"}) + 5 * sum(mazda6e_charge_state{vin=~\"$vin\",state=\"waiting\"})",
               "refId": "A",
               "legendFormat": "__auto",
               "range": false,
@@ -951,6 +956,17 @@ data:
               "expr": "mazda6e_charging{vin=~\"$vin\"}",
               "refId": "B",
               "legendFormat": "Charging",
+              "range": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "mazda6e_charge_state{vin=~\"$vin\",state=\"waiting\"}",
+              "refId": "C",
+              "legendFormat": "Waiting",
               "range": true
             }
           ]
@@ -1741,7 +1757,7 @@ data:
             "type": "prometheus",
             "uid": "${datasource}"
           },
-          "description": "Thresholds are a generic EV band (2.4–3.0 bar). Check the placard on the driver's door pillar for the car's own values.",
+          "description": "Thresholds are a generic EV band (2.4\u20133.0 bar). Check the placard on the driver's door pillar for the car's own values.",
           "gridPos": {
             "h": 8,
             "w": 8,
@@ -1899,6 +1915,100 @@ data:
           ]
         },
         {
+          "id": 38,
+          "type": "stat",
+          "title": "Tire warnings",
+          "description": "Tire warning code from the car (0=OK, 1=Warning, 2=Low pressure).",
+          "gridPos": {
+            "x": 0,
+            "y": 58,
+            "w": 24,
+            "h": 3
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "mazda6e_tire_warning_code{vin=~\"$vin\"}",
+              "refId": "A",
+              "legendFormat": "{{tire}}",
+              "range": false,
+              "instant": true
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "unit": "none",
+              "displayName": "${__field.labels.tire}",
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "0": {
+                      "text": "OK",
+                      "color": "green",
+                      "index": 0
+                    },
+                    "1": {
+                      "text": "Warning",
+                      "color": "orange",
+                      "index": 1
+                    },
+                    "2": {
+                      "text": "Low pressure",
+                      "color": "red",
+                      "index": 2
+                    }
+                  }
+                }
+              ],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "green",
+                    "value": null
+                  },
+                  {
+                    "color": "orange",
+                    "value": 1
+                  },
+                  {
+                    "color": "red",
+                    "value": 2
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "orientation": "horizontal",
+            "textMode": "value_and_name",
+            "wideLayout": true,
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            }
+          }
+        },
+        {
           "type": "row",
           "title": "Cabin",
           "collapsed": false,
@@ -1907,7 +2017,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 58
+            "y": 61
           },
           "panels": []
         },
@@ -1924,7 +2034,7 @@ data:
             "h": 8,
             "w": 12,
             "x": 0,
-            "y": 59
+            "y": 62
           },
           "fieldConfig": {
             "defaults": {
@@ -2011,7 +2121,7 @@ data:
             "h": 8,
             "w": 6,
             "x": 12,
-            "y": 59
+            "y": 62
           },
           "fieldConfig": {
             "defaults": {
@@ -2088,14 +2198,14 @@ data:
             "h": 8,
             "w": 6,
             "x": 18,
-            "y": 59
+            "y": 62
           },
           "fieldConfig": {
             "defaults": {
               "color": {
                 "mode": "palette-classic"
               },
-              "unit": "conμgm3",
+              "unit": "con\u03bcgm3",
               "custom": {
                 "drawStyle": "line",
                 "lineWidth": 2,
@@ -2172,7 +2282,7 @@ data:
             "h": 6,
             "w": 24,
             "x": 0,
-            "y": 67
+            "y": 70
           },
           "fieldConfig": {
             "defaults": {
@@ -2260,7 +2370,7 @@ data:
             "h": 1,
             "w": 24,
             "x": 0,
-            "y": 73
+            "y": 76
           },
           "panels": []
         },
@@ -2274,10 +2384,10 @@ data:
             "uid": "${datasource}"
           },
           "gridPos": {
-            "h": 4,
-            "w": 6,
             "x": 0,
-            "y": 74
+            "y": 77,
+            "w": 4,
+            "h": 4
           },
           "fieldConfig": {
             "defaults": {
@@ -2354,10 +2464,10 @@ data:
             "uid": "${datasource}"
           },
           "gridPos": {
-            "h": 4,
-            "w": 6,
-            "x": 6,
-            "y": 74
+            "x": 4,
+            "y": 77,
+            "w": 4,
+            "h": 4
           },
           "fieldConfig": {
             "defaults": {
@@ -2418,6 +2528,86 @@ data:
           ]
         },
         {
+          "id": 39,
+          "type": "stat",
+          "title": "MQTT push",
+          "description": "1 when the persistent MQTT 5 push connection is active.",
+          "gridPos": {
+            "x": 8,
+            "y": 77,
+            "w": 4,
+            "h": 4
+          },
+          "datasource": {
+            "type": "prometheus",
+            "uid": "${datasource}"
+          },
+          "targets": [
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "mazda6e_mqtt_connected",
+              "refId": "A",
+              "legendFormat": "__auto",
+              "range": false,
+              "instant": true
+            }
+          ],
+          "fieldConfig": {
+            "defaults": {
+              "color": {
+                "mode": "thresholds"
+              },
+              "unit": "none",
+              "mappings": [
+                {
+                  "type": "value",
+                  "options": {
+                    "0": {
+                      "text": "Disconnected",
+                      "color": "orange",
+                      "index": 0
+                    },
+                    "1": {
+                      "text": "Connected",
+                      "color": "green",
+                      "index": 1
+                    }
+                  }
+                }
+              ],
+              "thresholds": {
+                "mode": "absolute",
+                "steps": [
+                  {
+                    "color": "text",
+                    "value": null
+                  }
+                ]
+              }
+            },
+            "overrides": []
+          },
+          "options": {
+            "colorMode": "value",
+            "graphMode": "none",
+            "justifyMode": "auto",
+            "orientation": "auto",
+            "textMode": "auto",
+            "wideLayout": true,
+            "reduceOptions": {
+              "calcs": [
+                "lastNotNull"
+              ],
+              "fields": "",
+              "values": false
+            }
+          }
+        },
+        {
           "type": "timeseries",
           "title": "Poll success",
           "description": "",
@@ -2427,10 +2617,10 @@ data:
             "uid": "${datasource}"
           },
           "gridPos": {
-            "h": 4,
-            "w": 12,
             "x": 12,
-            "y": 74
+            "y": 77,
+            "w": 12,
+            "h": 4
           },
           "fieldConfig": {
             "defaults": {
@@ -2502,6 +2692,17 @@ data:
               "expr": "mazda6e_vehicle_scrape_success{vin=~\"$vin\"}",
               "refId": "B",
               "legendFormat": "vehicle",
+              "range": true
+            },
+            {
+              "datasource": {
+                "type": "prometheus",
+                "uid": "${datasource}"
+              },
+              "editorMode": "code",
+              "expr": "mazda6e_mqtt_connected",
+              "refId": "C",
+              "legendFormat": "mqtt",
               "range": true
             }
           ]

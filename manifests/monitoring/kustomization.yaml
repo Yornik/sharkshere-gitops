@@ -10,6 +10,7 @@ resources:
   - prometheusrule-matrix.yaml
   - prometheusrule-nodes.yaml
   - prometheusrule-tibber.yaml
+  - prometheusrule-mazda6e.yaml
   - prometheusrule-shelly-control.yaml
   - prometheusrule-siemens-home-connect.yaml
   - service-kuma-metrics.yaml
