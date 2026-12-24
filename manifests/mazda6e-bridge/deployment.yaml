@@ -28,7 +28,7 @@ spec:
         - name: mazda6e-bridge
           # Read-only exporter for the Mazda 6e cloud API.
           # Source + CI: github.com/Yornik/mazda6e-grafana-bridge
-          image: ghcr.io/yornik/mazda6e-grafana-bridge:v1.2.0
+          image: ghcr.io/yornik/mazda6e-grafana-bridge:v1.3.0
           imagePullPolicy: IfNotPresent
           # MAZDA_EMAIL, MAZDA_PASSWORD and MAZDA_DEVICE_ID. Together they are a
           # full login to the Mazda account. Keep them only in the SOPS file.
@@ -36,10 +36,18 @@ spec:
             - secretRef:
                 name: mazda6e-api
           env:
-            # Every 2 minutes, so the dashboard follows a drive or a charge
-            # closely. The bridge refuses an interval below 60 s.
+            # Fallback HTTPS poll interval when MQTT is disconnected, or the
+            # sole interval on images before v1.3.0. Refuses values below 60 s.
             - name: POLL_INTERVAL_SECONDS
               value: "120"
+            # Persistent read-only MQTT 5 push (v1.3.0+). Falls back to
+            # POLL_INTERVAL_SECONDS automatically if MQTT disconnects.
+            - name: ENABLE_MQTT
+              value: "true"
+            # Full HTTPS reconciliation every 15 minutes while MQTT push is
+            # connected (matches upstream Home Assistant UPDATE_INTERVAL).
+            - name: MQTT_RECONCILE_INTERVAL_SECONDS
+              value: "900"
             - name: LISTEN_PORT
               value: "9120"
             # Off. The Mazda cloud sent no position for this car when tested
@@ -79,10 +87,10 @@ spec:
             allowPrivilegeEscalation: false
           resources:
             # No cpu limit by design - see fedishark/deployment.yaml for the full
-            # reasoning. Same exporter shape as dirigera-exporter. The memory
-            # limit stays.
+            # reasoning. Raised from 128Mi to 192Mi after a 2026-12-22 exit-137
+            # restart and to give the asyncio MQTT 5 loop headroom.
             requests:
               cpu: 20m
               memory: 48Mi
             limits:
-              memory: 128Mi
+              memory: 192Mi

@@ -1,0 +1,116 @@
+# Alerts for the Mazda 6e bridge. The runbook is
+# docs/runbooks/mazda6e-bridge.md.
+#
+# The chart alerts see the pod, not the data. The bridge keeps serving
+# /metrics when Mazda refuses a login or the cloud fails, and sets
+# mazda6e_scrape_success to 0 instead of crashing. Only these rules see
+# data-path failures, MQTT disconnects and tire warnings.
+#
+# The release label is required. Prometheus ignores a PrometheusRule without
+# it and gives no error. See
+# docs/incidents/2026-09-09-prometheus-release-label-selector.md.
+#
+# Backtest (2026-12-24, 30 days from 2026-11-24 to 2026-12-24 at 60 s step):
+# - mazda6e_scrape_success == 0 occurred in 6 episodes (178 samples total):
+#   2026-12-02 (2 min), 2026-12-04 (56 min), 2026-12-11 07:45 UTC (60 min),
+#   2026-12-11 13:26 UTC (56 min), 2026-12-14 (2 min), 2026-12-23 (2 min).
+#   The 56-60 min windows match AUTH_BACKOFF_SECONDS=3600 after transient
+#   auth refusals; every episode recovered on the next try. With `for: 75m`,
+#   Mazda6eScrapeFailed fired 0 times.
+# - absent_over_time(mazda6e_scrape_success[1h]) fired 0 times in 30 days.
+# - Mazda6eTireWarning and Mazda6eMqttDisconnected use metrics added in
+#   v1.3.0; no history exists yet. Revisit their tuning after 30 days.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: mazda6e-alerts
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: mazda6e-bridge
+      rules:
+        # 75 minutes clears one full 60-minute AUTH_BACKOFF_SECONDS cycle plus
+        # the retry poll, so transient Mazda refusals do not page. A bad
+        # password, unverified device ID or prolonged cloud outage persists
+        # past 75 minutes and fires. Backtest: 0 fires in 30 days.
+        - alert: Mazda6eScrapeFailed
+          expr: |-
+            max by (namespace, job) (
+              mazda6e_scrape_success{namespace="monitoring", job="mazda6e-bridge"}
+            ) == 0
+          for: 75m
+          labels:
+            severity: warning
+          annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/mazda6e-bridge.md#mazda6escrapefailed
+            summary: The Mazda 6e bridge has failed to poll Mazda for 75 minutes.
+            description: >-
+              The mazda6e-bridge pod runs, but mazda6e_scrape_success has stayed
+              at 0 beyond one 60-minute auth backoff window. Follow the section
+              "Mazda6eScrapeFailed" in docs/runbooks/mazda6e-bridge.md.
+
+        # Covers a dead pod, removed Deployment or broken scrape. 1 hour plus
+        # `for: 15m` gives 75 minutes without a sample. Backtest: 0 fires in
+        # 30 days.
+        - alert: Mazda6eExporterNoData
+          expr: |-
+            absent_over_time(mazda6e_scrape_success{namespace="monitoring", job="mazda6e-bridge"}[1h])
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/mazda6e-bridge.md#mazda6eexporternodata
+            summary: Prometheus has stored no Mazda 6e sample for 75 minutes.
+            description: >-
+              No mazda6e-bridge scrape answered for 75 minutes. Check the pod
+              and ServiceMonitor. Follow the section "Mazda6eExporterNoData" in
+              docs/runbooks/mazda6e-bridge.md.
+
+        # From v1.3.0 the bridge exports tire warning codes (0=ok, 1=warning,
+        # 2=low_pressure). Returns nothing on earlier images. 15 minutes filters
+        # out single-sample glitches while alerting promptly on a real flat or
+        # low-pressure warning. No history yet; revisit after 30 days.
+        - alert: Mazda6eTireWarning
+          expr: |-
+            max by (namespace, job, vin, tire) (
+              mazda6e_tire_warning_code{namespace="monitoring", job="mazda6e-bridge"}
+            ) > 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/mazda6e-bridge.md#mazda6etirewarning
+            summary: The Mazda 6e reports a tire pressure warning on {{ $labels.tire }}.
+            description: >-
+              mazda6e_tire_warning_code is {{ $value }} on {{ $labels.tire }}
+              (2 means low pressure, 1 is a generic warning). Check tire
+              pressure on the dashboard and at the car. Follow the section
+              "Mazda6eTireWarning" in docs/runbooks/mazda6e-bridge.md.
+
+        # From v1.3.0 the bridge keeps a persistent MQTT 5 push session and
+        # falls back to HTTPS polling when disconnected. Gated on
+        # scrape_success == 1 and `for: 75m` so a shared 60-minute auth
+        # backoff does not duplicate Mazda6eScrapeFailed. Returns nothing on
+        # earlier images. No history yet; revisit after 30 days.
+        - alert: Mazda6eMqttDisconnected
+          expr: |-
+            max by (namespace, job) (
+              mazda6e_mqtt_connected{namespace="monitoring", job="mazda6e-bridge"}
+            ) == 0
+            and on (namespace, job)
+            max by (namespace, job) (
+              mazda6e_scrape_success{namespace="monitoring", job="mazda6e-bridge"}
+            ) == 1
+          for: 75m
+          labels:
+            severity: warning
+          annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/mazda6e-bridge.md#mazda6emqttdisconnected
+            summary: The Mazda 6e MQTT push connection has been down for 75 minutes.
+            description: >-
+              HTTPS polling still succeeds, but MQTT push has stayed down for
+              75 minutes. Check egress to ca-m.iov.changanauto.com.de:443 and
+              the broker host on TCP port 8883. Follow the section
+              "Mazda6eMqttDisconnected" in docs/runbooks/mazda6e-bridge.md.
