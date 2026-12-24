@@ -41,7 +41,7 @@ spec:
       containers:
         - name: shelfmark
           # amd64 manifest digest of v1.8.0 read from ghcr.io.
-          image: ghcr.io/calibrain/shelfmark-lite:v1.8.0@sha256:2b6d401f6ba7441ed4394b32be2e96340bf88aa14475f39fd246fdf66f269b1d
+          image: ghcr.io/calibrain/shelfmark-lite:v1.9.0@sha256:08a375d74fc500f13dd2423c293dafdb6c838512e491535241ad4f55fd11db3e
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
