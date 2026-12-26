@@ -7,6 +7,7 @@ resources:
   - ingress-grafana-tailnet.yaml
   - ingress-alertmanager-tailnet.yaml
   - prometheusrule-cnpg.yaml
+  - prometheusrule-gotosocial.yaml
   - prometheusrule-matrix.yaml
   - prometheusrule-nodes.yaml
   - prometheusrule-tibber.yaml

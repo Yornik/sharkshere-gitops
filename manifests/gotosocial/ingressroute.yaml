@@ -10,12 +10,14 @@ spec:
     - match: Host(`pub.fedishark.eu`)
       kind: Rule
       middlewares:
+        # Run security-headers first so rejected 429 (rate-limit) and 403
+        # (fail2ban) responses still carry HSTS and browser security headers.
+        - name: security-headers
+          namespace: traefik
         - name: rate-limit-gotosocial
           namespace: gotosocial
         - name: fail2ban-gotosocial
           namespace: gotosocial
-        - name: security-headers
-          namespace: traefik
         - name: no-compression
           namespace: traefik
       services:

@@ -1,8 +1,14 @@
+# Wazero WebAssembly ffmpeg compilation cache (/gotosocial/.cache) on ssd_pool
+# NFS.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: gotosocial-cache
   namespace: gotosocial
+  annotations:
+    # truenas-ssd has reclaimPolicy Delete. Keep the cache volume if the PVC
+    # leaves git by mistake.
+    argocd.argoproj.io/sync-options: Prune=false
 spec:
   accessModes:
     - ReadWriteOnce

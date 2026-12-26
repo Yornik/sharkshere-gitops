@@ -1,8 +1,18 @@
+# SQLite database (/gotosocial/data/sqlite.db) and nightly compressed backups
+# (/gotosocial/data/backups/sqlite-<Day>.db.gz) on ssd_pool NFS.
+# Sizing: live DB (~414 MiB apparent, ~187 MiB ZFS-compressed) + 7 gzipped
+# weekday backups (~1.3 GiB) + 1 uncompressed staging copy during the backup
+# window (~414 MiB) stays under ~2.1 GiB peak on 5 Gi.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: gotosocial-sqlite-ssd
   namespace: gotosocial
+  annotations:
+    # truenas-ssd has reclaimPolicy Delete. Keep the SQLite database if the PVC
+    # leaves git by mistake. Removing the Application from apps/values.yaml
+    # still deletes the PVC through the Application finalizer.
+    argocd.argoproj.io/sync-options: Prune=false
 spec:
   accessModes:
     - ReadWriteOnce

@@ -116,7 +116,7 @@ This script prints nothing when the cluster is drained.
 
 NFS clients survive a NAS restart without data loss. They stall on I/O while the NAS is down, probes fail, and Kubernetes restarts them several times. On 2026-11-01 the NFS apps restarted 4 to 6 times and recovered without action.
 
-Vaultwarden, Vikunja and GoToSocial keep SQLite on NFS. Scale them to 0 if the window is long or the update touches NFS:
+Vaultwarden, Vikunja and [GoToSocial](gotosocial.md) keep SQLite on NFS. Scale them to 0 if the window is long or the update touches NFS:
 
 ```console
 for app in gotosocial vaultwarden vikunja; do

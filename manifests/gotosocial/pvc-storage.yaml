@@ -1,8 +1,14 @@
+# Local uploads and cached remote Fediverse media (/gotosocial/storage) on
+# ssd_pool NFS.
 apiVersion: v1
 kind: PersistentVolumeClaim
 metadata:
   name: gotosocial-storage-ssd
   namespace: gotosocial
+  annotations:
+    # truenas-ssd has reclaimPolicy Delete. Keep uploaded media if the PVC
+    # leaves git by mistake.
+    argocd.argoproj.io/sync-options: Prune=false
 spec:
   accessModes:
     - ReadWriteOnce

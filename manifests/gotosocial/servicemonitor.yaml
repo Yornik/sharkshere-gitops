@@ -1,0 +1,23 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: gotosocial
+  namespace: gotosocial
+  labels:
+    # Required by kube-prometheus-stack serviceMonitorSelector; Prometheus
+    # ignores ServiceMonitors without this label silently.
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app: gotosocial
+  namespaceSelector:
+    matchNames:
+      - gotosocial
+  endpoints:
+    # Separate OpenTelemetry Prometheus listener (:9464), not routed by
+    # IngressRoute/gotosocial.
+    - port: metrics
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
