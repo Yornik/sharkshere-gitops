@@ -30,6 +30,7 @@ This repo is one of three:
 | Postgres | 4 CloudNativePG Clusters (shared / OpenProject / GitLab / soiree), 3-instance HA each. See [`database.md`](database.md). |
 | Matrix | Tuwunel homeserver + Heisenbridge IRC bridge on `finfra.party`, media in Hetzner S3, Cinny web client on `chat.yornik.eu`. See [`matrix.md`](matrix.md). |
 | Books | Shelfmark book search (`shelfmark.hedgehog-wage.ts.net`) feeding Grimmory (`books.yornik.eu`) on dedicated MariaDB 12.3 LTS with nightly SQL dumps. See [`books.md`](books.md). |
+| GoToSocial | Fediverse instance on `pub.fedishark.eu` (SQLite + local media on `truenas-ssd` NFS, Resend SMTP, DANE TLSA) plus static landing site on `fedishark.eu`. See [`gotosocial.md`](gotosocial.md). |
 | Object storage | 11 buckets in Hetzner Object Storage (WAL archive + per-app backends + Matrix media + Foundry assets and backups) |
 | Edge | 2 Hetzner jump hosts (Nuremberg + Helsinki) with HAProxy L4 + Tailscale. The LiveKit SFU for Matrix calls also runs on the Nuremberg host, with its own public media ports. |
 | Storage backend | TrueNAS SCALE (7-disk raidz1 HDD pool + 2-disk SSD mirror) over NFS + iSCSI + SMB |
@@ -251,7 +252,7 @@ manifests/      per-app manifests and Kustomize overlays
 | `shelly-bridge` | `monitoring` | read-only Shelly relay metrics exporter for the boiler (local device API) — see [runbook](../runbooks/shelly-bridge.md) |
 | `siemens-home-connect-exporter` | `monitoring` | read-only Siemens/Bosch Home Connect metrics exporter: dishwasher, coffee maker and hob state and programs (Home Connect cloud API, signed images) — see [runbook](../runbooks/siemens-home-connect-exporter.md) |
 | `shelly-control` | `shelly-control` | **switches** the boiler's Shelly relay by the Tibber price from `tibber-exporter`; web page on the tailnet only (`boiler.hedgehog-wage.ts.net`), no login; `ALLOW_SWITCHING` is `"true"`, so an override switches; the rules switch only in Live mode, which needs a confirmation on the page; Live since 2026-10-26 (it starts in Shadow mode on a fresh volume); the Pi cron job is gone since 2026-10-26; dashboard ConfigMap in `monitoring`; 8 alerts on the switches, the relay, the prices, the decisions, the volume and the mode — see [runbook](../runbooks/shelly-control.md) |
-| `gotosocial` | `gotosocial` | fediverse service (`pub.fedishark.eu`) |
+| `gotosocial` | `gotosocial` | fediverse service (`pub.fedishark.eu`) — see [`gotosocial.md`](gotosocial.md) and [runbook](../runbooks/gotosocial.md) |
 | `jellyfin` | `jellyfin` | media service (`jelly.yornik.eu`) |
 | `intel-gpu-plugin` | `kube-system` | Intel GPU device plugin DaemonSet; offers each node's iGPU as `gpu.intel.com/i915`, so a pod can use it without a hostPath mount of `/dev/dri` |
 | `omni-tools` | `omni-tools` | utility services |
@@ -276,7 +277,7 @@ manifests/      per-app manifests and Kustomize overlays
 | `vaultwarden` | `vaultwarden` | password manager (`passwords.yornik.eu`); admin panel on the tailnet only |
 | `vikunja` | `vikunja` | task management (`todo.yornik.eu`) |
 | `asf` | `asf` | ArchiSteamFarm; IPC interface on the tailnet only |
-| `fedishark` | `fedishark` | public landing site |
+| `fedishark` | `fedishark` | public landing site (`fedishark.eu`, `www.fedishark.eu`) — see [`gotosocial.md`](gotosocial.md) |
 | `yornik` | `yornik` | professional site (`yornik.eu`) |
 | `privatebin` | `privatebin` | secure paste service (`secrets.yornik.eu`) |
 | `secure-file-share` | `secure-file-share` | zero-knowledge file sharing (`secure-share.yornik.eu`) — see [runbook](../runbooks/secure-file-share.md) |
@@ -337,7 +338,7 @@ manifests/      per-app manifests and Kustomize overlays
 |---|---|
 | `yornik.eu` | professional site |
 | `fedishark.eu` | landing site |
-| `pub.fedishark.eu` | GoToSocial (Fediverse) |
+| `pub.fedishark.eu` | GoToSocial (Fediverse) — see [`gotosocial.md`](gotosocial.md) and [the runbook](../runbooks/gotosocial.md). |
 | `argocd.fedishark.eu` | ArgoCD webhook receiver only (`/api/webhook`) |
 | `omni.fedishark.eu` | omni-tools |
 | `jelly.yornik.eu` | Jellyfin |
