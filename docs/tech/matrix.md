@@ -1,6 +1,6 @@
 # Matrix
 
-This file describes the Matrix deployment of the cluster. It covers the homeserver, the IRC bridge, the media storage, the zone that carries them and how to operate all of it. Facts from the cluster were read on 2026-11-28.
+This file describes the Matrix deployment of the cluster. It covers the homeserver, the IRC bridge, MatrixRTC calls, the Cinny web client, media storage, DNS zones and operations. Initial cluster facts were read on 2026-11-28.
 
 ## Documents
 
@@ -18,7 +18,7 @@ This file describes the Matrix deployment of the cluster. It covers the homeserv
 | Item | Value |
 |---|---|
 | Homeserver | Tuwunel, the official successor to conduwuit. 1 replica. |
-| Zone | `finfra.party`, its own Cloudflare zone, for Matrix alone. |
+| Zones | `finfra.party` (homeserver, media links, MatrixRTC) and `yornik.eu` (`chat.yornik.eu` for Cinny). |
 | Public hosts | `finfra.party` (client API, federation, well-known), `media.finfra.party` (IRC media links), `rtc.finfra.party` (MatrixRTC calls) and `chat.yornik.eu` (Cinny web client). |
 | User IDs | `@user:finfra.party`. The `server_name` is the apex. IT CANNOT CHANGE after the first boot. |
 | Federation | On `:443`, and not on `:8448`. The homeserver serves its own `/.well-known/matrix/server`. |
@@ -26,10 +26,12 @@ This file describes the Matrix deployment of the cluster. It covers the homeserv
 | Media | `s3://tuwunel-media` in Hetzner Object Storage (`nbg1`). No local media. |
 | S3 keys | The same Hetzner credentials the CNPG clusters archive WAL with. |
 | Bridge | Heisenbridge, an appservice. IRC users get media links on `media.finfra.party`. |
+| Calls | LiveKit SFU on `jump-eu-central` (Ansible) and `lk-jwt-service` in namespace `livekit`. |
+| Web client | Cinny v5 on `chat.yornik.eu` in namespace `cinny`, locked to `finfra.party`. |
 | Backups | Nightly online RocksDB backup, 3 generations, on its own NAS volume. |
 | Registration | Token-gated. The first account to register becomes the server admin. |
 | Mail | None. The zone publishes a reject-all SPF and DMARC. |
-| DANE | TLSA records for both hosts, published daily. DNSSEC was switched on with this deployment. |
+| DANE | TLSA records for all 4 public hosts, published daily. Both zones run DNSSEC. |
 
 ## How the parts connect
 
@@ -38,37 +40,57 @@ flowchart TB
   Net(["Internet"])
   subgraph Edge["Hetzner Cloud (edge)"]
     HAProxy["HAProxy (L4 :443)<br/>PROXY v2"]
+    SFU["LiveKit SFU (jump-eu-central)<br/>systemd / Ansible<br/>signal :7880 (tailnet)<br/>media UDP :7882, TCP :7881"]
   end
   Mesh{{"Tailscale mesh"}}
   subgraph Cluster["Home cluster (Talos, Intel N150)"]
     Traefik["Traefik<br/>TLS termination (Let's Encrypt)"]
+    subgraph CinnyNS["Namespace cinny"]
+      Cinny["Cinny (nginx :8080)<br/>static SPA, locked to finfra.party<br/>/public/element-call/"]
+      CinnyCM["ConfigMap cinny-config<br/>config.json + nginx.conf"]
+    end
     subgraph Matrix["Namespace matrix"]
-      Tuwunel["Tuwunel :8008<br/>@user:finfra.party, token-gated<br/>1 replica, Recreate, x86-64-v3"]
       Bridge["Heisenbridge :9898<br/>IRC bridge appservice"]
-      Reg["Shared Secret<br/>registration file"]
+      Tuwunel["Tuwunel :8008<br/>@user:finfra.party, OIDC<br/>URL previews, x86-64-v3<br/>1 replica, Recreate"]
+      Reg["Appservice Secrets<br/>heisenbridge + lk-jwt"]
+    end
+    subgraph LiveKit["Namespace livekit"]
+      LKJwt["lk-jwt-service :8080<br/>appservice mode<br/>Secret lk-jwt-as<br/>CreateRoom via /twirp/"]
+      SFUEgress["Service livekit-sfu :7880<br/>Tailscale ExternalName egress"]
     end
     subgraph DNSNS["Namespace external-dns"]
-      ExtDNS["external-dns<br/>dummy Service annotations"]
+      ExtDNS["external-dns<br/>Service annotations"]
       Cron["DNS policy CronJobs"]
     end
   end
   ISCSI[("TrueNAS truenas-ssd-iscsi<br/>RWO ext4 zvol, real fsync<br/>RocksDB, not NFS")]
   S3[("Hetzner Object Storage (nbg1)<br/>s3://tuwunel-media<br/>shared CNPG S3 keys")]
-  CF["Cloudflare DNSSEC zone<br/>finfra.party (Matrix only)"]
+  CF["Cloudflare DNSSEC zones<br/>finfra.party + yornik.eu"]
 
   Net -->|"HTTPS :443 (no :8448)"| HAProxy
+  Net <-->|"ICE media: UDP :7882, TCP :7881<br/>(direct, bypasses home)"| SFU
   HAProxy -->|"PROXY v2"| Mesh
+  SFU <-->|":7880 (signalling + /twirp/)"| Mesh
+  SFU -.->|"signed /sfu_webhook<br/>(via rtc.finfra.party)"| HAProxy
   Mesh -->|":443"| Traefik
-  Traefik -->|"finfra.party (client, federation,<br/>/.well-known), security-headers,<br/>fail2ban, no rate-limit"| Tuwunel
+  Mesh <-->|"tailnet :7880"| SFUEgress
+
+  Traefik -->|"chat.yornik.eu<br/>SAMEORIGIN, rate-limit"| Cinny
   Traefik -->|"media.finfra.party<br/>/m, rewrite middleware"| Bridge
-  Tuwunel -->|"appservice txns :9898"| Bridge
-  Bridge -->|"tuwunel.matrix.svc.cluster.local:8008"| Tuwunel
-  Reg -.->|"appservice_dir"| Tuwunel
-  Reg -.->|"-c"| Bridge
-  Tuwunel -->|"RocksDB"| ISCSI
-  Tuwunel -->|"S3 media"| S3
+  Traefik -->|"finfra.party<br/>client, federation, /.well-known,<br/>OIDC; fail2ban (auth), reg rate-limit"| Tuwunel
+  Traefik -->|"rtc.finfra.party<br/>/sfu/get, /get_token,<br/>/delegate_delayed_leave,<br/>/sfu_webhook, /healthz"| LKJwt
+  Traefik -->|"rtc.finfra.party<br/>/rtc, /twirp/"| SFUEgress
+
+  CinnyCM -.->|"read-only subPath"| Cinny
+  LKJwt <-->|"MSC4512 rtc/livekit<br/>MSC4502 is_joined :8008"| Tuwunel
+  Tuwunel <-->|"appservice :9898 / :8008"| Bridge
+  Reg -.->|"appservice_dir (both)"| Tuwunel
+  Reg -.->|"-c (heisenbridge)"| Bridge
+
+  Tuwunel --->|"RocksDB"| ISCSI
+  Tuwunel --->|"S3 media"| S3
   ExtDNS -.->|"DNS records"| CF
-  Cron -.->|"CAA (LE only), reject-all SPF/DMARC,<br/>TLSA _443._tcp (apex + media)"| CF
+  Cron -.->|"CAA, SPF/DMARC (finfra.party)<br/>TLSA _443._tcp (4 hosts)"| CF
 ```
 
 ## The zone
@@ -78,7 +100,8 @@ flowchart TB
 - The apex `finfra.party` routes everything to Tuwunel: the client API, the federation API and both well-known files. Tuwunel serves `/.well-known/matrix/server` and `/.well-known/matrix/client` itself, so no second web server publishes them. Traefik cannot serve static files, which makes this the simple option.
 - Federation peers default to port `:8448`. This cluster does not forward `:8448`; the well-known server file answers `{"m.server": "finfra.party:443"}` and peers follow it. Federation rides the same Traefik entrypoint as every other host.
 - DNSSEC was switched on in Cloudflare on 2026-11-28. The DS record was live at the `.party` registry the same day, verified against the TLD nameservers.
-- A daily CronJob publishes the TLSA record for `_443._tcp.finfra.party` and one for `_443._tcp.media.finfra.party`. See `manifests/external-dns/`.
+- Daily CronJobs publish TLSA records for `_443._tcp.finfra.party`, `_443._tcp.media.finfra.party`, `_443._tcp.rtc.finfra.party` and `_443._tcp.chat.yornik.eu`. See `manifests/external-dns/`.
+- ExternalDNS annotations on `svc/cinny` publish `chat.yornik.eu` as a CNAME to `jump.fedishark.eu` in the `yornik.eu` zone, which runs DNSSEC.
 - A weekly CronJob publishes a CAA record: only Let's Encrypt issues for the zone.
 - A weekly CronJob publishes a reject-all SPF and DMARC. The zone sends no mail: the homeserver sends no password-reset or verification mail.
 
@@ -133,8 +156,12 @@ The database backs up nightly, online, through the engine that owns it.
 Calls use LiveKit. The SFU runs on the jump host `jump-eu-central` under Ansible, not in the cluster. The edge forwards TCP only, so an SFU in the cluster has no public UDP path and would advertise the home IP address. The runbook: [`../runbooks/livekit.md`](../runbooks/livekit.md).
 
 - The token service `lk-jwt-service` runs in the namespace `livekit`. Clients reach it on `rtc.finfra.party`.
+- `lk-jwt-service` runs as an application service of Tuwunel. Tuwunel forwards `rtc/livekit` endpoints to it (MSC4512). `lk-jwt-service` checks caller room membership through `tuwunel.matrix.svc.cluster.local:8008` (MSC4502).
+- The application service tokens sit in 2 SOPS files: `manifests/matrix/lk-jwt-registration.enc.yaml` and `manifests/livekit/lk-jwt-as.enc.yaml`. Rotate both files together.
 - Tuwunel publishes the service URL with `TUWUNEL_WELL_KNOWN__LIVEKIT_URL`. Element X and Element Web read it from `/_matrix/client/v1/rtc/transports`, not from the well-known file.
 - The signalling WebSocket (`/rtc`) and the admin API (`/twirp/`, which `lk-jwt-service` uses to create the room) go to `rtc.finfra.party`, through Traefik and a Tailscale egress Service, to port 7880 of the SFU on the tailnet.
+- The SFU posts signed room events to `https://rtc.finfra.party/sfu_webhook`. `lk-jwt-service` sends delegated leaves from those events without polling.
+- The `rtc.finfra.party` IngressRoute carries `traefik/security-headers`, no fail2ban and no rate-limit. Call setup produces legitimate 4xx retries from 1 home NAT address.
 - The media goes straight to the jump host: UDP 7882 and TCP 7881. It never crosses the home uplink.
 - The SFU advertises 1 IPv4 address. There is no failover to the second jump host.
 - The key pair is in 2 SOPS files: `manifests/livekit/livekit-app.enc.yaml` and the Ansible `secrets.sops.yml`.
@@ -144,8 +171,12 @@ Calls use LiveKit. The SFU runs on the jump host `jump-eu-central` under Ansible
 Cinny serves the browser client at `https://chat.yornik.eu` from namespace `cinny`. The runbook: [`../runbooks/cinny.md`](../runbooks/cinny.md).
 
 - The pod is stateless: 1 non-root nginx replica (`ghcr.io/cinnyapp/cinny`, UID 101) with a read-only root filesystem and a 16 Mi `/tmp` `emptyDir`.
-- `manifests/cinny/cinny-config.txt` (mounted as `/app/config.json`) locks the client to `finfra.party` (`allowCustomHomeservers: false`) and disables email notification settings.
-- Cinny embeds its bundled Element Call page from `/public/element-call/index.html` on the same origin, so the IngressRoute uses `cinny/security-headers` (`X-Frame-Options: SAMEORIGIN`) instead of the shared `traefik/security-headers` (`DENY`).
+- The browser runs the static app and calls `https://finfra.party` and `https://rtc.finfra.party` directly. The Cinny pod makes no in-cluster requests to Tuwunel or LiveKit.
+- Kustomize builds a hashed ConfigMap (`cinny-config`) from `manifests/cinny/cinny-config.txt` and `manifests/cinny/nginx.conf`, mounted read-only via `subPath`. Config edits roll the Deployment automatically.
+- `config.json` locks the client to `finfra.party` (`allowCustomHomeservers: false`) and disables email notification settings.
+- Cinny embeds its bundled Element Call page from `/public/element-call/index.html` on the same origin. `cinny/security-headers` sets `X-Frame-Options: SAMEORIGIN` and restricts camera, microphone and display-capture to `self`.
+- The IngressRoute applies `traefik/rate-limit` and omits fail2ban because the static pod handles no login requests.
+- `manifests/traefik-config/` serves a signed `/.well-known/security.txt` for `chat.yornik.eu`.
 - Cinny v5 uses classic password login (`m.login.password`). Native OIDC and QR device linking are not supported in Cinny yet.
 
 ## Monitoring
@@ -198,3 +229,19 @@ Tuwunel serves no Prometheus endpoint, so there is no ServiceMonitor for it and 
    ```
 
    Expected result: `homeserverList` holds `["finfra.party"]` and `allowCustomHomeservers` is `false`.
+
+7. Check the MatrixRTC token service:
+
+   ```sh
+   curl -s -o /dev/null -w '%{http_code}\n' https://rtc.finfra.party/healthz
+   ```
+
+   Expected result: `200`.
+
+8. Check the MatrixRTC signalling path:
+
+   ```sh
+   curl -s -o /dev/null -w '%{http_code}\n' https://rtc.finfra.party/rtc/validate
+   ```
+
+   Expected result: `401` from the SFU.
