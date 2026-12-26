@@ -76,7 +76,7 @@ spec:
         # A sidecar also stops after qBittorrent on shutdown, so qBittorrent
         # saves its resume data while the tunnel is still up.
         - name: gluetun
-          image: qmcgaw/gluetun:v3.41.3
+          image: qmcgaw/gluetun:v3.41.4
           restartPolicy: Always
           securityContext:
             capabilities:
