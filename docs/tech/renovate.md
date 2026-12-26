@@ -88,21 +88,20 @@ The rules apply in order. A later rule replaces the `labels` of an earlier one. 
 |---|---|---|---|
 | 1 | Every patch bump | Automerge, group `patch updates`, label `automerge`. | A patch bump is a bug fix. |
 | 2 | A minor bump of a container image | Automerge, label `automerge`. | A minor image bump keeps compatibility. |
-| 3 | `go-practice-web` and `go-practice-runner` | 1 group, a person merges. | The 2 images share an API and move together. |
-| 4 | `nginx` in `truenas-ui` and `truenas-smb` | A person merges. | The relays carry the access to the NAS. CI does not run nginx. |
-| 5 | Every major bump | A person merges, label `major`. | A major bump can break compatibility. |
-| 6 | Every Helm chart | A person merges, label `helm`. No group: each chart bump gets a pull request of its own. | A chart bump can change many objects at once. A group automerges only when every bump in it does, so a chart patch in `patch updates` held back the image patches. |
-| 7 | KSOPS | A person merges, then applies. Label `manual-apply`. | `KSOPS_SHA256` needs an update by hand. CI fails until it matches. |
-| 8 | ArgoCD | A person merges, then applies. Label `manual-apply`. Versioning `semver`. | `bootstrap/` is not managed by ArgoCD. Docker versioning rejected the stable tags after an `-rc` pin. |
-| 9 | Every other image under `bootstrap/` | A person merges, then applies. Label `manual-apply`. | The same reason as rule 8. |
-| 10 | Jellyfin | Regex versioning. | Jellyfin went from `10.11.11` to `12.0`. Docker versioning needs the same number of segments. |
-| 11, 12 | qBittorrent | Regex versioning. A person merges a patch or a minor. | The tag carries the libtorrent version and a build counter. libtorrent writes the resume data. |
-| 13 to 18 | Sonarr, Radarr, Prowlarr | Regex versioning. A person merges a patch or a minor. | The tag carries a LinuxServer build counter. Each app migrates its database at start. The database is on `shared-pg`. |
-| 19 | Seerr | A person merges a patch or a minor. | Seerr migrates its database at start. The database is on `shared-pg`. |
-| 20 | shelly-control | A person merges a patch or a minor. | It switches the relay of the boiler. |
-| 21 | Foundry VTT | A person merges a patch or a minor. A major carries the same note. | The image tag names the Foundry build. A build bump can migrate world data at first start. |
-| 22 | Grimmory | A person merges a patch or a minor. | Grimmory runs Flyway database migrations against MariaDB on startup. |
-| 23 | The CNPG image catalog | 1 pull request a week, Monday after 12:00 UTC. A person merges. | The merge restarts every Postgres cluster once. |
+| 3 | `nginx` in `truenas-ui` and `truenas-smb` | A person merges. | The relays carry the access to the NAS. CI does not run nginx. |
+| 4 | Every major bump | A person merges, label `major`. | A major bump can break compatibility. |
+| 5 | Every Helm chart | A person merges, label `helm`. No group: each chart bump gets a pull request of its own. | A chart bump can change many objects at once. A group automerges only when every bump in it does, so a chart patch in `patch updates` held back the image patches. |
+| 6 | KSOPS | A person merges, then applies. Label `manual-apply`. | `KSOPS_SHA256` needs an update by hand. CI fails until it matches. |
+| 7 | ArgoCD | A person merges, then applies. Label `manual-apply`. Versioning `semver`. | `bootstrap/` is not managed by ArgoCD. Docker versioning rejected the stable tags after an `-rc` pin. |
+| 8 | Every other image under `bootstrap/` | A person merges, then applies. Label `manual-apply`. | The same reason as rule 7. |
+| 9 | Jellyfin | Regex versioning. | Jellyfin went from `10.11.11` to `12.0`. Docker versioning needs the same number of segments. |
+| 10, 11 | qBittorrent | Regex versioning. A person merges a patch or a minor. | The tag carries the libtorrent version and a build counter. libtorrent writes the resume data. |
+| 12 to 17 | Sonarr, Radarr, Prowlarr | Regex versioning. A person merges a patch or a minor. | The tag carries a LinuxServer build counter. Each app migrates its database at start. The database is on `shared-pg`. |
+| 18 | Seerr | A person merges a patch or a minor. | Seerr migrates its database at start. The database is on `shared-pg`. |
+| 19 | shelly-control | A person merges a patch or a minor. | It switches the relay of the boiler. |
+| 20 | Foundry VTT | A person merges a patch or a minor. A major carries the same note. | The image tag names the Foundry build. A build bump can migrate world data at first start. |
+| 21 | Grimmory | A person merges a patch or a minor. | Grimmory runs Flyway database migrations against MariaDB on startup. |
+| 22 | The CNPG image catalog | 1 pull request a week, Monday after 12:00 UTC. A person merges. | The merge restarts every Postgres cluster once. |
 
 NOTE: MeTube has no rule of its own. Its tag is a date, such as `2026.11.06`, and the default versioning reads it as `major.minor.patch`. A new month is a minor bump and a new day is a patch bump. Both merge themselves. The merge restarts the pod, and the `emptyDir` of MeTube deletes the downloads. Download a finished file from the UI before a bump merges. A bump of qBittorrent or gluetun restarts the qBittorrent pod. The proxy is down for about 1 minute and a running MeTube download fails and can be retried. The first tag of a new year is a major bump and waits for a person.
 
@@ -157,8 +156,8 @@ Renovate reports nothing when it opens no pull request. A frozen version looks t
 | Cause | Example | Write-up |
 |---|---|---|
 | A tag suffix that changes with each build | `5.1.4-r2-ls440` for qBittorrent | [`2026-10-21-renovate-frozen-by-tag-suffix.md`](../incidents/2026-10-21-renovate-frozen-by-tag-suffix.md) |
-| A prerelease pin | `v3.4.0-rc7` for ArgoCD | the comment on rule 8 |
-| A new number of version segments | `10.11.11` to `12.0` for Jellyfin | the comment on rule 10 |
+| A prerelease pin | `v3.4.0-rc7` for ArgoCD | the comment on rule 7 |
+| A new number of version segments | `10.11.11` to `12.0` for Jellyfin | the comment on rule 9 |
 | A version that no file names | the CNPG webhook wrote `18.3` into each Cluster at creation | [`2026-10-29-cnpg-image-frozen-at-creation.md`](../incidents/2026-10-29-cnpg-image-frozen-at-creation.md) |
 
 To find the next one:

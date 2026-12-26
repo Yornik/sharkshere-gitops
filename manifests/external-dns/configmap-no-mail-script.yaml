@@ -9,8 +9,7 @@ data:
   # in the zone, and a receiver has no policy that tells it to refuse the mail.
   #
   # No service sends from these zones. GoToSocial, soiree, Vaultwarden, GitLab
-  # and OpenProject send from @yornik.eu, and go-practice sends from
-  # @vesper-labs.org.
+  # and OpenProject send from @yornik.eu.
   #
   # The script takes over an existing record of the same kind, whatever its
   # comment. A second SPF or DMARC record makes the policy invalid, so the

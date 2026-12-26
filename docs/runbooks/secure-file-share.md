@@ -114,7 +114,7 @@ daily base backup. Follow
   (source of truth: `dashboards/secure-file-share.json` in the app repo).
 - DANE: `external-dns/cronjob-dane-updater-secure-share.yaml` publishes
   the TLSA `3 1 1` record for `_443._tcp.secure-share.yornik.eu` daily
-  (03:53, ten minutes after the vesper job). The zone is DNSSEC-signed,
+  (03:53). The zone is DNSSEC-signed,
   so a DANE client can authenticate the endpoint without a CA. Traefik
   keeps the private key across Let's Encrypt renewals, so the record is
   stable; a DANE failure self-heals within a day after a key loss.
