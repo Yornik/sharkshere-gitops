@@ -31,8 +31,9 @@ This file describes the Fediverse deployment of the cluster. It covers GoToSocia
 | WASM cache | Wazero compilation cache at `/gotosocial/.cache` on `gotosocial-cache` (5 Gi, `truenas-ssd` NFS). |
 | Outbound mail | Resend SMTPS (`smtp.resend.com:465`), sender `noreply@yornik.eu`, password in SOPS Secret `gotosocial-smtp`. |
 | DNS and DANE | `pub.fedishark.eu` CNAME to `jump.fedishark.eu`. Daily DANE TLSA `3 1 1` at `08:33 UTC`, weekly CAA and reject-all mail records on `fedishark.eu`. |
-| Edge middleware | `rate-limit-gotosocial` (150 req/s, burst 300), `fail2ban-gotosocial` (15x 401-403 in 10m -> 30m ban), `traefik/security-headers`, `traefik/no-compression`. |
-| Monitoring | No Prometheus metrics scrape or app-specific alert rules. Pod logs flow through Alloy to Loki. |
+| Edge middleware | `traefik/security-headers`, `rate-limit-gotosocial` (150 req/s, burst 300), `fail2ban-gotosocial` (15x 401-403 in 10m -> 30m ban), `traefik/no-compression`. |
+| Monitoring | `ServiceMonitor/gotosocial` scrapes `:9464/metrics` in-cluster. `PrometheusRule/gotosocial-alerts` alerts if nightly backups stall. Pod logs flow through Alloy to Loki. |
+| SQLite backup | `CronJob/gotosocial-sqlite-backup` (`keinos/sqlite3:3.55.0`) runs nightly at `23:35` (`Europe/Amsterdam`), writes 7 rotating `.db.gz` backups to `/gotosocial/data/backups/`. |
 
 ## How the parts connect
 
@@ -46,8 +47,9 @@ flowchart TB
   subgraph Cluster["Home cluster (Talos, Intel N150)"]
     Traefik["Traefik<br/>TLS termination (Let's Encrypt HTTP-01)<br/>security.txt router"]
     subgraph GtsNS["Namespace gotosocial"]
-      GtsMW["Middlewares<br/>rate-limit-gotosocial<br/>fail2ban-gotosocial<br/>security-headers + no-compression"]
-      Gts["GoToSocial :8080<br/>pub.fedishark.eu<br/>1 replica, Recreate"]
+      GtsMW["Middlewares<br/>security-headers<br/>rate-limit-gotosocial<br/>fail2ban-gotosocial + no-compression"]
+      Gts["GoToSocial :8080 / :9464<br/>pub.fedishark.eu<br/>1 replica, Recreate, UID 1000"]
+      BackupJob["CronJob gotosocial-sqlite-backup<br/>23:35 Europe/Amsterdam<br/>same-node podAffinity"]
       SmtpSec["Secret gotosocial-smtp<br/>(SOPS / KSOPS)"]
     end
     subgraph LandingNS["Namespace fedishark"]
@@ -73,6 +75,7 @@ flowchart TB
   Traefik -->|"fedishark.eu / www"| Landing
   SmtpSec -.->|"GTS_SMTP_PASSWORD"| Gts
   Gts --> SQLite
+  BackupJob -.->|"Online .backup + gzip"| SQLite
   Gts --> Media
   Gts --> Cache
   Gts -->|"SMTPS :465"| Resend
@@ -110,32 +113,29 @@ flowchart TB
   Redir["redirect-https-gotosocial<br/>301 -> HTTPS"]
   Req(["HTTPS :443 request<br/>pub.fedishark.eu"])
   subgraph Chain["IngressRoute gotosocial (websecure)"]
-    RL["1. rate-limit-gotosocial<br/>150 req/s, burst 300"]
-    F2B["2. fail2ban-gotosocial<br/>15x 401-403 in 10m -> 30m ban"]
-    SecHdr["3. traefik/security-headers<br/>HSTS + browser headers"]
+    SecHdr["1. traefik/security-headers<br/>HSTS + browser headers"]
+    RL["2. rate-limit-gotosocial<br/>150 req/s, burst 300"]
+    F2B["3. fail2ban-gotosocial<br/>15x 401-403 in 10m -> 30m ban"]
     NoComp["4. traefik/no-compression<br/>Accept-Encoding: identity"]
   end
   App["Service gotosocial:8080<br/>GTS_TRUSTED_PROXIES=10.244.0.0/16"]
 
   HTTP --> Redir --> Req
-  Req --> RL --> F2B --> SecHdr --> NoComp --> App
+  Req --> SecHdr --> RL --> F2B --> NoComp --> App
 ```
 
 A chain of 4 middlewares sits on `IngressRoute/gotosocial` on entrypoint `websecure`:
 
+- `traefik/security-headers` runs first and adds HSTS and standard response security headers, including on rejected 429 and 403 responses.
 - `rate-limit-gotosocial` caps traffic at 150 requests per second average with a burst of 300.
 - `fail2ban-gotosocial` bans a client IP for 30 minutes after 15 HTTP 401 to 403 responses inside 10 minutes.
-- `traefik/security-headers` adds HSTS and standard response security headers.
 - `traefik/no-compression` rewrites the request header to `Accept-Encoding: identity`. Pull request #189 added this middleware on dynamic routes to disable upstream HTTP compression (BREACH mitigation).
 
 `IngressRoute/gotosocial-web` listens on entrypoint `web` (`:80`) and permanently redirects `pub.fedishark.eu` to HTTPS with `middleware-redirect-https`. Traefik serves `/.well-known/security.txt` for both `pub.fedishark.eu` and `fedishark.eu` from the shared `security-txt` deployment in namespace `traefik`.
 
 GoToSocial sets `GTS_TRUSTED_PROXIES=10.244.0.0/16` (the Cilium pod CIDR). Because HAProxy forwards PROXY v2 to Traefik and Traefik forwards `X-Forwarded-For` from that CIDR, GoToSocial logs real client IPv4 and IPv6 addresses. GoToSocial also enforces its own built-in rate limit (default 300 requests per 5 minutes per IP).
 
-The current manifests carry 2 edge caveats:
-
-- `rate-limit-gotosocial` and `fail2ban-gotosocial` run before `traefik/security-headers`. A rejected 429 or 403 response leaves Traefik without HSTS headers.
-- `fail2ban-gotosocial` attaches to the catch-all `Host(pub.fedishark.eu)` route rather than login endpoints alone. A noisy remote ActivityPub server or misconfigured client that hits 15 auth failures in 10 minutes triggers a 30-minute IP ban.
+`fail2ban-gotosocial` attaches to the catch-all `Host(pub.fedishark.eu)` route rather than login endpoints alone. A noisy remote ActivityPub server or misconfigured client that hits 15 auth failures in 10 minutes triggers a 30-minute IP ban.
 
 Traefik loads the `fail2ban` plugin through Yaegi at startup. If the plugin fails to load, Traefik drops the `gotosocial` router along with other `fail2ban`-protected routers, as documented in [`../incidents/2026-12-02-traefik-fail2ban-plugin-yaegi.md`](../incidents/2026-12-02-traefik-fail2ban-plugin-yaegi.md) and [`../incidents/2026-12-17-traefik-fail2ban-plugin-download-cni-window.md`](../incidents/2026-12-17-traefik-fail2ban-plugin-download-cni-window.md).
 
@@ -155,7 +155,9 @@ GoToSocial runs its built-in media cleanup daily at `00:00` (`TZ=Europe/Amsterda
 
 GoToSocial processes image and video attachments with an embedded WebAssembly ffmpeg binary run inside wazero. Setting `GTS_WAZERO_COMPILATION_CACHE=/gotosocial/.cache` stores compiled native code on `gotosocial-cache` so pod restarts skip recompiling WebAssembly.
 
-CAUTION: None of the 3 GoToSocial PVCs currently carry `argocd.argoproj.io/sync-options: Prune=false`, while `truenas-ssd` uses `reclaimPolicy: Delete`. Removing a PVC manifest from git causes ArgoCD to delete the PVC and the backing TrueNAS dataset.
+All 3 GoToSocial PVCs carry `argocd.argoproj.io/sync-options: Prune=false` because `truenas-ssd` uses `reclaimPolicy: Delete`. Removing a single PVC manifest from git leaves the volume intact. Removing the `gotosocial` entry from `apps/values.yaml` still deletes all resources through the Application finalizer.
+
+The pod runs with `automountServiceAccountToken: false`, `runAsNonRoot: true`, UID `1000`, GID `1000`, `seccompProfile: RuntimeDefault`, `allowPrivilegeEscalation: false` and `capabilities.drop: [ALL]`. `fsGroup` stays unset because all 3 NFS mount roots are `0777` and every file already belongs to UID `1000`. `readOnlyRootFilesystem` stays unset because `/gotosocial/data` does not exist in the container image layers, so containerd cannot create the mountpoint on a read-only root filesystem.
 
 ## Outbound email
 
@@ -179,21 +181,19 @@ Traefik reuses its ACME private key across Let's Encrypt renewals, so the SPKI h
 
 ## Backups, upgrades and monitoring
 
-No dedicated Kubernetes backup CronJob dumps `sqlite.db`. Recovery relies on TrueNAS nightly ZFS snapshots of `ssd_pool` (synced off-site to Hetzner Storage Box) plus on-demand JSON exports from `gotosocial admin export`. ZFS captures filesystem snapshots while SQLite runs in WAL mode. A snapshot restore stays clean only when the operator restores `sqlite.db` with its matching `-wal` and `-shm` files, or takes a snapshot at 0 replicas.
+`CronJob/gotosocial-sqlite-backup` runs nightly at `23:35` (`Europe/Amsterdam`), 25 minutes before the TrueNAS `00:00` ZFS snapshot and off-site Hetzner Storage Box cloudsync. It runs `keinos/sqlite3:3.55.0` as UID `1000` with `readOnlyRootFilesystem: true` and required `podAffinity` to `app: gotosocial` so WAL `-shm` locks stay on 1 node. Each run uses SQLite's online `.backup` API, validates the copy with `PRAGMA integrity_check`, compresses it with `gzip -6` and atomically replaces `/gotosocial/data/backups/sqlite-<Day>.db.gz` (7-day weekday rotation).
 
-Renovate tracks `superseriousbusiness/gotosocial` in `manifests/gotosocial/deployment.yaml`. GoToSocial applies SQLite schema migrations automatically on startup; downgrading across a schema migration requires restoring a pre-upgrade database copy.
+On-demand logical JSON exports remain available via `gotosocial admin export`. TrueNAS nightly ZFS snapshots of `ssd_pool` capture both the live database and the verified `.db.gz` backups.
 
-Observability coverage for GoToSocial has 3 known gaps:
+Renovate tracks `superseriousbusiness/gotosocial` in `manifests/gotosocial/deployment.yaml` and `keinos/sqlite3` in `manifests/gotosocial/cronjob-sqlite-backup.yaml`. GoToSocial applies SQLite schema migrations automatically on startup; downgrading across a schema migration requires restoring a pre-upgrade database copy.
 
-- `GTS_METRICS_ENABLED` stays off, so Prometheus collects no application metrics and no `ServiceMonitor` exists.
-- `manifests/monitoring/` contains no `PrometheusRule` alerts specific to GoToSocial or `pub.fedishark.eu`.
-- Uptime monitoring relies on external Uptime Kuma polls against `/` and generic Kubernetes pod alerts in kube-prometheus-stack. Application logs reach Loki via Alloy.
+GoToSocial enables OpenTelemetry Prometheus metrics (`GTS_METRICS_ENABLED=true`, `OTEL_METRICS_PRODUCERS=prometheus`, `OTEL_METRICS_EXPORTER=prometheus`) on port `9464` (`0.0.0.0:9464/metrics`). `Service/gotosocial` exposes port `9464` for `ServiceMonitor/gotosocial` (`release: kube-prometheus-stack`), while `IngressRoute/gotosocial` routes only port `8080`, keeping `/metrics` private to the cluster.
+
+`manifests/monitoring/prometheusrule-gotosocial.yaml` defines `GoToSocialBackupCronStale` (fires after 26 hours without a scheduled backup, with the standing 60-minute gate). Default kube-prometheus-stack rules cover failed backup Jobs (`KubeJobFailed`), scrape drops (`TargetDown`), pod health and PVC fill alerts. External Uptime Kuma polls `pub.fedishark.eu`, and Alloy ships container logs to Loki.
 
 ## Known hardening follow-ups
 
-The current manifests operate cleanly, with 4 documented hardening items left for future pull requests:
+2 follow-up items remain for separate pull requests:
 
-- Add `argocd.argoproj.io/sync-options: Prune=false` to all 3 GoToSocial PVCs.
-- Move `traefik/security-headers` ahead of `rate-limit-gotosocial` and `fail2ban-gotosocial` so 429 and 403 responses keep HSTS headers.
-- Add an explicit pod `securityContext` (`runAsNonRoot: true`, `runAsUser: 1000`, `seccompProfile: RuntimeDefault`) rather than relying only on the container image default UID 1000.
-- Evaluate moving `gotosocial-sqlite-ssd` from `truenas-ssd` NFS to `truenas-ssd-iscsi` and adding a nightly SQLite online-backup CronJob.
+- Evaluate migrating `gotosocial-sqlite-ssd` from `truenas-ssd` NFS to `truenas-ssd-iscsi` (requires a maintenance window and data copy because PVC `storageClassName` is immutable).
+- Evaluate scoping `fail2ban-gotosocial` to authentication paths and setting `automerge: false` on GoToSocial minor bumps in `renovate.json5` before `0.23.0` lands.

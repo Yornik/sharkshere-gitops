@@ -1,0 +1,48 @@
+# Alerts for GoToSocial in namespace `gotosocial`.
+#
+# What already covers this stack without this file: the default
+# kube-prometheus-stack rules. KubeJobFailed fires when the nightly
+# gotosocial-sqlite-backup Job fails. TargetDown covers ServiceMonitor/gotosocial
+# on :9464/metrics. KubePodCrashLooping, the deployment-availability rules and
+# KubePersistentVolumeFillingUp cover the pod and all 3 PVCs.
+#
+# The release label is required. Prometheus ignores a PrometheusRule without it
+# and gives no error. See
+# docs/incidents/2026-09-09-prometheus-release-label-selector.md.
+#
+# Threshold is 26 hours (1 day plus 2 hours slack on a daily schedule) with the
+# standing 60-minute gate. Revisit after 30 days of actual backup runs.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: gotosocial-alerts
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: gotosocial
+      rules:
+        # KubeJobFailed sees a job that ran and failed. This rule catches the
+        # silent case where no job schedules at all (suspended CronJob, bad
+        # schedule or broken controller), because
+        # kube_cronjob_status_last_schedule_time stops advancing. The series
+        # exists only after the first schedule, so a fresh deployment does not
+        # fire before its first night.
+        - alert: GoToSocialBackupCronStale
+          expr: |-
+            time() - max(kube_cronjob_status_last_schedule_time{namespace="gotosocial", cronjob="gotosocial-sqlite-backup"}) > 93600
+          for: 60m
+          labels:
+            severity: warning
+          annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/gotosocial.md#gotosocialbackupcronstale
+            summary: The nightly GoToSocial SQLite backup has not been scheduled for over a day.
+            description: >-
+              The CronJob gotosocial-sqlite-backup in namespace gotosocial did
+              not schedule a Job for more than 26 hours, so the SQLite backup is
+              not running. A failed Job fires KubeJobFailed; this alert means no
+              Job started. Check `kubectl -n gotosocial get cronjob
+              gotosocial-sqlite-backup` for SUSPEND, then check the schedule
+              against the clock. Follow GoToSocialBackupCronStale in
+              docs/runbooks/gotosocial.md.

@@ -1,0 +1,110 @@
+apiVersion: batch/v1
+kind: CronJob
+metadata:
+  name: gotosocial-sqlite-backup
+  namespace: gotosocial
+  labels:
+    app: gotosocial-sqlite-backup
+spec:
+  # 23:35 NAS-local time (Europe/Amsterdam): 5 minutes after Vaultwarden
+  # (23:30) and 25 minutes before the 00:00 ZFS snapshot on TrueNAS (and its
+  # off-site cloudsync runs), so every snapshot carries a consistent backup
+  # taken through SQLite's online backup API.
+  schedule: "35 23 * * *"
+  timeZone: "Europe/Amsterdam"
+  concurrencyPolicy: Forbid
+  successfulJobsHistoryLimit: 2
+  failedJobsHistoryLimit: 3
+  jobTemplate:
+    spec:
+      backoffLimit: 2
+      activeDeadlineSeconds: 900
+      ttlSecondsAfterFinished: 86400
+      template:
+        metadata:
+          labels:
+            app: gotosocial-sqlite-backup
+        spec:
+          automountServiceAccountToken: false
+          restartPolicy: OnFailure
+          # gotosocial-sqlite-ssd is RWO on NFS and SQLite runs in WAL mode.
+          # WAL -shm relies on same-kernel POSIX locks/mmap, so this job must
+          # land on the same node as deploy/gotosocial.
+          affinity:
+            podAffinity:
+              requiredDuringSchedulingIgnoredDuringExecution:
+                - labelSelector:
+                    matchLabels:
+                      app: gotosocial
+                  topologyKey: kubernetes.io/hostname
+          # Match GoToSocial UID/GID (1000:1000). UID 1000 owns sqlite.db and
+          # its -wal/-shm sidecars with rw- access, so opening the WAL-mode
+          # database does not require root.
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 1000
+            runAsGroup: 1000
+            seccompProfile:
+              type: RuntimeDefault
+          containers:
+            - name: sqlite-backup
+              # Statically linked sqlite3 CLI on Alpine with busybox gzip.
+              # Same image as Vaultwarden and Jellyfin backups; tracked by Renovate.
+              image: keinos/sqlite3:3.55.0
+              imagePullPolicy: IfNotPresent
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
+              env:
+                - name: HOME
+                  value: /tmp
+                - name: SQLITE_TMPDIR
+                  value: /tmp
+              command:
+                - /bin/sh
+                - -c
+                - |
+                  set -eu
+                  OUT=/mnt/backups
+                  DAY="$(date +%a)"
+                  TMP="${OUT}/.tmp-sqlite-${DAY}.db"
+                  DEST="${OUT}/sqlite-${DAY}.db.gz"
+                  trap 'rm -f "${TMP}" "${TMP}.gz"' EXIT
+                  mkdir -p "${OUT}"
+                  rm -f "${TMP}" "${TMP}.gz"
+
+                  # The online backup API takes only a shared lock and includes
+                  # WAL contents, producing a consistent standalone database
+                  # without interrupting GoToSocial.
+                  /usr/bin/sqlite3 /mnt/sqlite.db ".backup '${TMP}'"
+                  RESULT="$(/usr/bin/sqlite3 "${TMP}" 'PRAGMA integrity_check;')"
+                  if [ "${RESULT}" != "ok" ]; then
+                    echo "integrity_check failed for ${TMP}: ${RESULT}" >&2
+                    exit 1
+                  fi
+                  gzip -6 "${TMP}"
+                  mv -f "${TMP}.gz" "${DEST}"
+                  echo "backup OK: ${DEST} ($(du -h "${DEST}" | cut -f1))"
+              volumeMounts:
+                # /mnt and /tmp exist in keinos/sqlite3:3.55.0 so
+                # readOnlyRootFilesystem: true mounts cleanly without StartError.
+                - name: sqlite
+                  mountPath: /mnt
+                - name: tmp
+                  mountPath: /tmp
+              resources:
+                requests:
+                  cpu: 50m
+                  memory: 64Mi
+                limits:
+                  cpu: 500m
+                  memory: 256Mi
+          volumes:
+            - name: sqlite
+              persistentVolumeClaim:
+                claimName: gotosocial-sqlite-ssd
+            - name: tmp
+              emptyDir: {}

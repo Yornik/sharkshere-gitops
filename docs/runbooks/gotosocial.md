@@ -25,6 +25,7 @@ The failure mode decides the path. Find yours in the decision table, then follow
 | `pub.fedishark.eu` returns 403, 404 or cert error | Edge, bans, TLS | [C. Edge bans, federation and TLS](#c-edge-bans-federation-and-tls) |
 | Media PVC fills up or stale remote files accumulate | Media cleanup | [D. Media and status pruning](#d-media-and-status-pruning) |
 | Back up before a change or restore corrupted SQLite | Backup and restore | [E. Backup and restore](#e-backup-and-restore) |
+| Alert `GoToSocialBackupCronStale` fires | Stale backup CronJob | [GoToSocialBackupCronStale](#gotosocialbackupcronstale) |
 | Planned NAS reboot or NFS stall on `sqlite.db` | NAS maintenance | [F. NAS maintenance and SQLite recovery](#f-nas-maintenance-and-sqlite-recovery) |
 | Renovate opens a GoToSocial image bump | Upgrade | [G. Upgrades and rollbacks](#g-upgrades-and-rollbacks) |
 | Password reset or confirmation email does not arrive | Outbound email | [H. Outbound email (Resend)](#h-outbound-email-resend) |
@@ -39,10 +40,11 @@ flowchart LR
   end
   Tailscale{{"Tailscale mesh"}}
   subgraph Home["Home cluster (Talos)"]
-    Traefik["Traefik<br/>TLS (Let's Encrypt HTTP-01)<br/>rate-limit, fail2ban, security-headers, no-compression"]
+    Traefik["Traefik<br/>TLS (Let's Encrypt HTTP-01)<br/>security-headers, rate-limit, fail2ban, no-compression"]
     subgraph NS["namespace gotosocial"]
-      Svc["Service gotosocial:8080<br/>pub.fedishark.eu"]
+      Svc["Service gotosocial :8080 / :9464<br/>pub.fedishark.eu"]
       Pod["Pod gotosocial<br/>UID 1000, Recreate"]
+      Backup["CronJob gotosocial-sqlite-backup<br/>23:35 Europe/Amsterdam"]
       Sec["Secret gotosocial-smtp"]
     end
   end
@@ -56,6 +58,7 @@ flowchart LR
   Clients -->|HTTPS| HAProxy -->|"PROXY v2"| Tailscale --> Traefik --> Svc --> Pod
   Sec -.-> Pod
   Pod --> DBPVC
+  Backup -.-> DBPVC
   Pod --> MediaPVC
   Pod --> CachePVC
   Pod -->|"SMTPS :465"| Resend
@@ -68,10 +71,10 @@ Run these checks after an upgrade, a NAS reboot or a Traefik restart.
 1. List the namespace resources:
 
    ```console
-   kubectl --context yornik-sharkshere -n gotosocial get pods,pvc,svc,ingressroute,middleware
+   kubectl --context yornik-sharkshere -n gotosocial get pods,pvc,svc,cronjob,servicemonitor,ingressroute,middleware
    ```
 
-   Expected result: 1 `Running` pod (`1/1`), 3 `Bound` PVCs, 2 IngressRoutes (`gotosocial`, `gotosocial-web`) and 3 middlewares.
+   Expected result: 1 `Running` pod (`1/1`), 3 `Bound` PVCs, 1 `CronJob`, 1 `ServiceMonitor`, 2 IngressRoutes (`gotosocial`, `gotosocial-web`) and 3 middlewares.
 
 2. Query the public HTTP endpoints:
 
@@ -244,11 +247,63 @@ NOTE: `admin media prune remote` and `admin media prune orphaned` default to `--
 
 ## E. Backup and restore
 
-No automated Kubernetes CronJob dumps `sqlite.db`. The cluster relies on nightly TrueNAS ZFS snapshots of `ssd_pool` (synced off-site to Hetzner Storage Box) plus manual exports via `gotosocial admin export`.
+`CronJob/gotosocial-sqlite-backup` runs nightly at `23:35` (`Europe/Amsterdam`), before the `00:00` TrueNAS ZFS snapshot and off-site Hetzner cloudsync. It runs `keinos/sqlite3:3.55.0` on the same node as `deploy/gotosocial`, copies `sqlite.db` with `.backup`, runs `PRAGMA integrity_check` and saves `/gotosocial/data/backups/sqlite-<Day>.db.gz` (7-day weekday rotation).
 
-CAUTION: The GoToSocial container image does not include the `sqlite3` CLI binary. Use `gotosocial admin export` or cold file copies while the pod sits at 0 replicas.
+All 3 PVCs carry `argocd.argoproj.io/sync-options: Prune=false`.
 
-WARNING: The 3 GoToSocial PVCs do not set `argocd.argoproj.io/sync-options: Prune=false`, and `truenas-ssd` uses `reclaimPolicy: Delete`. Do not delete or prune a PVC manifest in git without backing up the dataset first.
+WARNING: Removing the `gotosocial` entry from `apps/values.yaml` still deletes all PVCs through the Application finalizer because `truenas-ssd` uses `reclaimPolicy: Delete`.
+
+### Run a manual SQLite backup before risky changes
+
+1. Start an immediate backup job from the CronJob template:
+
+   ```console
+   kubectl --context yornik-sharkshere -n gotosocial create job \
+     --from=cronjob/gotosocial-sqlite-backup gotosocial-sqlite-backup-manual
+   ```
+
+2. Wait for the manual backup job to finish:
+
+   ```console
+   kubectl --context yornik-sharkshere -n gotosocial wait \
+     --for=condition=complete job/gotosocial-sqlite-backup-manual --timeout=300s
+   ```
+
+3. Read the job logs to confirm integrity check completion:
+
+   ```console
+   kubectl --context yornik-sharkshere -n gotosocial logs job/gotosocial-sqlite-backup-manual
+   ```
+
+   Expected result: `backup OK: /mnt/backups/sqlite-<Day>.db.gz (<size>)`.
+
+4. Remove the manual job object once finished:
+
+   ```console
+   kubectl --context yornik-sharkshere -n gotosocial delete job gotosocial-sqlite-backup-manual
+   ```
+
+### GoToSocialBackupCronStale
+
+`PrometheusRule/gotosocial-alerts` fires `GoToSocialBackupCronStale` when `CronJob/gotosocial-sqlite-backup` does not schedule a Job for more than 26 hours.
+
+1. Check the CronJob schedule, `SUSPEND` column and last schedule timestamp:
+
+   ```console
+   kubectl --context yornik-sharkshere -n gotosocial get cronjob gotosocial-sqlite-backup
+   ```
+
+2. List recent backup Jobs and inspect any stalled or failed pods:
+
+   ```console
+   kubectl --context yornik-sharkshere -n gotosocial get jobs --sort-by=.metadata.creationTimestamp | grep gotosocial-sqlite-backup | tail -n 5
+   ```
+
+3. If `SUSPEND` reads `True`, check git and ArgoCD for why it changed, then resume it through git.
+
+4. If `deploy/gotosocial` is scaled to 0 or unscheduled, restore `deploy/gotosocial` first because the CronJob uses required `podAffinity` to `app: gotosocial`.
+
+5. Trigger a manual backup job using the steps in [Run a manual SQLite backup before risky changes](#run-a-manual-sqlite-backup-before-risky-changes).
 
 ### Take a logical export before risky changes
 
@@ -274,7 +329,7 @@ WARNING: The 3 GoToSocial PVCs do not set `argocd.argoproj.io/sync-options: Prun
      rm -f /gotosocial/data/export-$(date +%F).json
    ```
 
-### Restore `sqlite.db` from a TrueNAS ZFS snapshot
+### Restore `sqlite.db` from a nightly backup or TrueNAS ZFS snapshot
 
 WARNING: Scaling GoToSocial to 0 stops federation and API access until restore completes. Do not copy over `sqlite.db` while GoToSocial is running; concurrent WAL writes corrupt the restored database.
 
@@ -305,32 +360,31 @@ WARNING: Scaling GoToSocial to 0 stops federation and API access until restore c
 
 5. On TrueNAS, locate the dataset under `ssd_pool` matching that PV name.
 
-6. List the snapshots in that dataset under `.zfs/snapshot/` to pick the restore point.
+6. Choose the restore source in that dataset:
 
-7. Copy `sqlite.db` plus any matching `sqlite.db-wal` or `sqlite.db-shm` files from that snapshot, preserving UID `1000:1000` ownership.
+   - From a nightly online backup: decompress `backups/sqlite-<Day>.db.gz` into `sqlite.db` (owned by `1000:1000`) and delete `sqlite.db-wal` and `sqlite.db-shm`.
+   - From a ZFS snapshot under `.zfs/snapshot/`: copy `sqlite.db`, `sqlite.db-wal` and `sqlite.db-shm`, preserving `1000:1000` ownership. Delete leftover `-wal` and `-shm` files if the snapshot has none.
 
-8. If the snapshot contains no `-wal` file, delete any leftover `sqlite.db-wal` or `sqlite.db-shm` files in the live directory.
-
-9. Scale GoToSocial back to 1:
+7. Scale GoToSocial back to 1:
 
    ```console
    kubectl --context yornik-sharkshere -n gotosocial scale deploy/gotosocial --replicas=1
    ```
 
-10. Wait for the rollout to reach `Ready`:
+8. Wait for the rollout to reach `Ready`:
 
-    ```console
-    kubectl --context yornik-sharkshere -n gotosocial rollout status deploy/gotosocial
-    ```
+   ```console
+   kubectl --context yornik-sharkshere -n gotosocial rollout status deploy/gotosocial
+   ```
 
-11. Re-enable ArgoCD automated sync on `gotosocial`:
+9. Re-enable ArgoCD automated sync on `gotosocial`:
 
-    ```console
-    kubectl --context yornik-sharkshere -n argocd patch application gotosocial \
-      --type merge -p '{"spec":{"syncPolicy":{"automated":{"prune":true,"selfHeal":true}}}}'
-    ```
+   ```console
+   kubectl --context yornik-sharkshere -n argocd patch application gotosocial \
+     --type merge -p '{"spec":{"syncPolicy":{"automated":{"prune":true,"selfHeal":true}}}}'
+   ```
 
-12. Run [A. Health check](#a-health-check) to verify startup migrations, probes and WebFinger.
+10. Run [A. Health check](#a-health-check) to verify startup migrations, probes and WebFinger.
 
 ## F. NAS maintenance and SQLite recovery
 

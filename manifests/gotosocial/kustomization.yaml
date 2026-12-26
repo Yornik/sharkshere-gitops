@@ -12,5 +12,7 @@ resources:
   - pvc-sqlite.yaml
   - pvc-storage.yaml
   - pvc-cache.yaml
+  - servicemonitor.yaml
+  - cronjob-sqlite-backup.yaml
 generators:
   - smtp-secret-generator.yaml

@@ -17,3 +17,9 @@ spec:
       port: 8080
       targetPort: http
       protocol: TCP
+    # Selected by ServiceMonitor/gotosocial. Absent from IngressRoute/gotosocial
+    # so /metrics stays reachable from Prometheus only and never from the edge.
+    - name: metrics
+      port: 9464
+      targetPort: metrics
+      protocol: TCP

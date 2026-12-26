@@ -17,9 +17,29 @@ spec:
       labels:
         app: gotosocial
     spec:
+      automountServiceAccountToken: false
+      # Explicit non-root UID/GID matching the image default (1000:1000).
+      # fsGroup stays unset: all 3 mounts are truenas-ssd NFS volumes with 0777
+      # roots and every existing file is already owned by UID 1000, so setting
+      # fsGroup would only trigger needless recursive chgrp calls over NFS.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
       containers:
         - name: gotosocial
           image: superseriousbusiness/gotosocial:0.22.6
+          securityContext:
+            allowPrivilegeEscalation: false
+            # readOnlyRootFilesystem stays false: /gotosocial/data is absent
+            # from the image layers (only /gotosocial/{.cache,storage,web}
+            # ship in the image), so containerd fails with StartError creating
+            # the /gotosocial/data mountpoint on a read-only rootfs.
+            capabilities:
+              drop:
+                - ALL
           env:
             - name: TZ
               value: Europe/Amsterdam
@@ -58,9 +78,25 @@ spec:
               value: noreply@yornik.eu
             - name: GTS_SMTP_DISCLOSE_RECIPIENTS
               value: "false"
+            # Expose OpenTelemetry Prometheus runtime, HTTP and DB metrics on a
+            # separate internal port (9464). IngressRoute/gotosocial routes only
+            # port 8080, so /metrics stays reachable only inside the cluster.
+            - name: GTS_METRICS_ENABLED
+              value: "true"
+            - name: OTEL_METRICS_PRODUCERS
+              value: prometheus
+            - name: OTEL_METRICS_EXPORTER
+              value: prometheus
+            - name: OTEL_EXPORTER_PROMETHEUS_HOST
+              value: 0.0.0.0
+            - name: OTEL_EXPORTER_PROMETHEUS_PORT
+              value: "9464"
           ports:
             - name: http
               containerPort: 8080
+              protocol: TCP
+            - name: metrics
+              containerPort: 9464
               protocol: TCP
           livenessProbe:
             httpGet:
