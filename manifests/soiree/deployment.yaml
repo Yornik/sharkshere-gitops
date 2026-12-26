@@ -82,6 +82,11 @@ spec:
                 secretKeyRef:
                   name: soiree-app
                   key: EVENT_DATE
+            # Keep the event name, tagline, and date out of the public HTML
+            # shell and manifest. They travel only inside authenticated
+            # GET /api/v1/auth/session responses once a user signs in.
+            - name: SOIREE_PUBLIC_EVENT_DETAILS
+              value: "false"
             - name: SOIREE_CURRENCY
               value: "IDR"
             - name: SOIREE_LOCALE
