@@ -1,11 +1,12 @@
 # Matrix
 
-This file describes the Matrix deployment of the cluster. It covers the homeserver, the IRC bridge, MatrixRTC calls, the Cinny web client, media storage, DNS zones and operations. Initial cluster facts were read on 2026-11-28.
+This file describes the Matrix deployment of the cluster. It covers the homeserver, the IRC bridge, MatrixRTC calls, the Cinny web client, media storage, DNS zones and operations. We read the initial cluster facts on 2026-11-28.
 
 ## Documents
 
 | Document | Read it when |
 |---|---|
+| [`../styleguide.md`](../styleguide.md) | You write or edit documents and manifest comments. |
 | [`README.md`](README.md) | You need the storage classes or the application inventory. |
 | [`../runbooks/tuwunel.md`](../runbooks/tuwunel.md) | You deploy, register a user, check, restore or repair the stack. |
 | [`database.md`](database.md) | You need where the shared Hetzner S3 credentials come from. |
@@ -99,7 +100,7 @@ flowchart TB
 
 - The apex `finfra.party` routes everything to Tuwunel: the client API, the federation API and both well-known files. Tuwunel serves `/.well-known/matrix/server` and `/.well-known/matrix/client` itself, so no second web server publishes them. Traefik cannot serve static files, which makes this the simple option.
 - Federation peers default to port `:8448`. This cluster does not forward `:8448`; the well-known server file answers `{"m.server": "finfra.party:443"}` and peers follow it. Federation rides the same Traefik entrypoint as every other host.
-- DNSSEC was switched on in Cloudflare on 2026-11-28. The DS record was live at the `.party` registry the same day, verified against the TLD nameservers.
+- We enabled DNSSEC in Cloudflare on 2026-11-28. The DS record went live at the `.party` registry the same day.
 - Daily CronJobs publish TLSA records for `_443._tcp.finfra.party`, `_443._tcp.media.finfra.party`, `_443._tcp.rtc.finfra.party` and `_443._tcp.chat.yornik.eu`. See `manifests/external-dns/`.
 - ExternalDNS annotations on `svc/cinny` publish `chat.yornik.eu` as a CNAME to `jump.fedishark.eu` in the `yornik.eu` zone, which runs DNSSEC.
 - A weekly CronJob publishes a CAA record: only Let's Encrypt issues for the zone.
@@ -107,16 +108,19 @@ flowchart TB
 
 ## The homeserver
 
-Tuwunel keeps all local state in one RocksDB database directory.
+Tuwunel keeps all local state in 1 RocksDB database directory.
 
 - The database lives on a `ReadWriteOnce` PVC on `truenas-ssd-iscsi`: ext4 on a zvol of the SSD mirror, with `sync=standard`. Each commit gets a real `fsync`. RocksDB takes file locks that NFS cannot provide, so the volume is block storage by design. See [`database.md`](database.md#storage) for the NFS-lock incidents that moved the other databases to this class first.
 - The Deployment uses the `Recreate` strategy. A rolling update on an RWO volume deadlocks on `FailedAttachVolume`.
-- The image is pinned to the `x86-64-v3` platform digest of the `latest` index, because the nodes are Intel N150 (Twin Lake) and v3 is the highest level they run (no AVX-512). Upstream recommends v2 or better for RocksDB CRC32 performance. Renovate tracks `latest`, but a digest bump of this image does not automerge: `renovate.json5` turns automerge off, because a multi-arch bump can name the index or the baseline amd64 manifest, and a person re-pins the v3 manifest of the new latest.
-- The node seccomp default blocks the three `io_uring` syscalls. Upstream documents this as harmless: the engine falls back to synchronous reads. The default profile is not relaxed.
-- Registration is token-gated. The token sits in the Secret `tuwunel-app`; tell it only to people who can create an account. The first account to register joins the admin room and holds the server.
-- The built-in OIDC authorization server runs with native authentication (`TUWUNEL_AUTHENTICATION__OIDC__NATIVE_AUTH`). It is the server side of next-generation Matrix auth. Clients that speak OAuth talk to Tuwunel directly. The local login page serves under `/_tuwunel/oidc/native`. The issuer is the well-known client URL, `https://finfra.party`. The server starts at boot, so a flip of the switch needs one pod restart. The classic password login stays as it was. Element's "Link new device" (QR sign-in) rides this server. The rendezvous handshake finishes as an OAuth device grant, which carries no redirect URI.
-- The phishing gate of that OAuth surface is `oidc_require_client_approval`, on by default. A newly registered client receives no grant until one click on the consent page approves it. Dynamic client registration stays open on purpose. A redirect-host allowlist would break the scheme redirects of mobile clients. The registration endpoint carries its own rate limit (`middleware-registration-ratelimit.yaml`): a registration flood answers 2xx, so fail2ban never sees it, and every record lands in the RocksDB database.
-- The fail2ban route in `ingressroute.yaml` covers the OIDC login and device pages. It does not cover the OIDC token endpoint. The QR device grant polls it with `400 authorization_pending` until approval. Counting those 400s would ban the linking device itself.
+- The Deployment pins the `x86-64-v3` platform digest of `latest`. The Intel N150 (Twin Lake) nodes run up to v3 without AVX-512. Upstream recommends v2 or better for RocksDB CRC32 performance.
+- Renovate tracks `latest`, but `renovate.json5` disables automerge on this image. A multi-arch bump can name the index or the baseline amd64 manifest. A person re-pins the v3 manifest of each new release.
+- The node seccomp default blocks the 3 `io_uring` syscalls. Upstream documents this as harmless: the engine falls back to synchronous reads. We keep the default profile unchanged.
+- Registration requires a token from the Secret `tuwunel-app`. Share the token only with people who can create an account. The first account to register joins the admin room and holds the server.
+- The built-in OIDC authorization server runs with native authentication (`TUWUNEL_AUTHENTICATION__OIDC__NATIVE_AUTH`). OAuth clients talk to Tuwunel directly, with the local login page under `/_tuwunel/oidc/native` and issuer `https://finfra.party`. The server starts at boot, so a switch change needs 1 pod restart.
+- Classic password login stays active alongside OIDC. Element's "Link new device" (QR sign-in) uses this OIDC server. The rendezvous handshake finishes as an OAuth device grant without a redirect URI.
+- The phishing gate `oidc_require_client_approval` stays on by default. A new client receives no grant until 1 click on the consent page approves it. Dynamic client registration stays open on purpose, because a redirect-host allowlist breaks mobile scheme redirects.
+- The registration endpoint carries its own rate limit (`middleware-registration-ratelimit.yaml`). A registration flood answers 2xx, so fail2ban does not see it, while every record writes to RocksDB.
+- The fail2ban route in `ingressroute.yaml` covers the OIDC login and device pages, not the token endpoint. The QR device grant polls the token endpoint with `400 authorization_pending` until approval. Counting those 400 answers bans the linking device.
 - The admin commands run from the admin room `#admins:finfra.party` with the `!admin` prefix.
 
 ## Media
@@ -124,21 +128,22 @@ Tuwunel keeps all local state in one RocksDB database directory.
 No media touches the PVC.
 
 - Tuwunel stores media through its S3 storage provider in the bucket `s3://tuwunel-media` on `nbg1.your-objectstorage.com`. The provider list holds only `media_on_s3`, so uploads bypass the volume and the RocksDB directory stays small.
-- The credentials are the Secret `cnpg-s3-wal` in the namespace `matrix`: the same Hetzner S3 keys the CNPG clusters archive WAL with. One key reaches every bucket of the project. See [`database.md`](database.md#backups-and-restore) for the other copies.
+- The credentials are the Secret `cnpg-s3-wal` in the namespace `matrix`: the same Hetzner S3 keys the CNPG clusters archive WAL with. 1 key reaches every bucket of the project. See [`database.md`](database.md#backups-and-restore) for the other copies.
 - Tuwunel pings the bucket at startup. Wrong credentials stop the pod with a clear error, so a broken secret copy is loud here.
-- The bucket was created on 2026-11-28, before the first sync, with the same keys.
-- Server-side URL previews are enabled for any host that resolves to a public IP (`TUWUNEL_MEDIA__URL_PREVIEW__DOMAIN_EXPLICIT_ALLOWLIST='["*"]'`). Tuwunel keeps its default `network.http.ip_range_denylist` (RFC1918 covering the home LAN and 10.x cluster CIDRs, CGNAT `100.64.0.0/10` and ULA `fc00::/7` covering Tailscale, loopback, and link-local), with preview spider and media limits raised to `6 MiB` and `75 MiB`.
+- We created the bucket on 2026-11-28, before the first sync, with the same keys.
+- Tuwunel enables server-side URL previews for any host that resolves to a public IP (`TUWUNEL_MEDIA__URL_PREVIEW__DOMAIN_EXPLICIT_ALLOWLIST='["*"]'`).
+- Tuwunel keeps its default `network.http.ip_range_denylist` (RFC1918, CGNAT `100.64.0.0/10`, ULA `fc00::/7`, loopback and link-local). The Deployment raises the preview spider limit to `6 MiB` and media limit to `75 MiB`.
 
 ## The bridge
 
 Heisenbridge brings IRC to Matrix as a bouncer. It holds no database; its state lives in the rooms it creates, so a restart needs no volume.
 
-- Tuwunel and Heisenbridge read one registration file from one Secret. The `as_token` and `hs_token` in it are the whole of the trust between the two.
+- Tuwunel and Heisenbridge read 1 registration file from 1 Secret. The `as_token` and `hs_token` in it form the full trust between the 2 services.
 - Tuwunel pushes transactions to `http://heisenbridge.matrix.svc.cluster.local:9898` over the in-cluster Service. The bridge calls back on `http://tuwunel.matrix.svc.cluster.local:8008`. Nothing between them crosses the edge.
 - The control room owner is `@yorde:finfra.party`. A DM with `@heisenbridge:finfra.party` opens the bridge help.
 - A Matrix user who sends a file to a bridged channel gets a link on IRC, not a DCC transfer. The bridge prints `https://media.finfra.party/m/<media_id>/<checksum>/<filename>` and streams the file from the homeserver when someone opens it.
-- The short `/m/` path comes from the registration file. The Traefik middleware `media-rewrite` restores the bridge's hardcoded route shape, `/_heisenbridge/media/finfra.party/...`, before the request reaches the bridge. The two halves must change together.
-- The checksum in the link is an HMAC over the media ID. It stops enumeration of other people's uploads. That part of the URL cannot be shortened.
+- The short `/m/` path comes from the registration file. The Traefik middleware `media-rewrite` restores the bridge's hardcoded route shape, `/_heisenbridge/media/finfra.party/...`, before the request reaches the bridge. The 2 halves must change together.
+- The checksum in the link is an HMAC over the media ID. It stops enumeration of other people's uploads. Do not shorten that part of the URL.
 
 ## Backups
 
@@ -146,23 +151,23 @@ The database backs up nightly, online, through the engine that owns it.
 
 - Tuwunel copies its RocksDB database with the RocksDB Backup engine: `!admin server backup-database` in the admin room, or a SIGUSR2 that runs the same command (`admin.signal_execute`). The server keeps serving while the copy runs.
 - The CronJob `tuwunel-backup` sends that signal at 04:43 Europe/Amsterdam every night. It execs into the server pod with a Role that reaches nothing but `pods/exec` in this namespace.
-- The copies land on the PVC `tuwunel-backup-ssd` (class `truenas-ssd`). A backup is a plain file copy, so it needs none of the locks that keep the live database on iSCSI, and the NAS carries it off the node. 3 generations stay; the engine shares unchanged files between them.
+- The copies land on the PVC `tuwunel-backup-ssd` (class `truenas-ssd`). A backup is a plain file copy without iSCSI lock requirements, and the NAS stores it off the node. 3 generations stay; the engine shares unchanged files between them.
 - Restore: stop the server, start it once with `--restore-backup`, and it replaces the database from the newest generation before opening it. The steps are in the runbook.
 - Media needs no backup step: it lives in the S3 bucket, outside the cluster.
 - The nightly ZFS snapshot of the NAS `ssd_pool` covers both volumes as a second, crash-consistent layer.
 
 ## Calls (MatrixRTC)
 
-Calls use LiveKit. The SFU runs on the jump host `jump-eu-central` under Ansible, not in the cluster. The edge forwards TCP only, so an SFU in the cluster has no public UDP path and would advertise the home IP address. The runbook: [`../runbooks/livekit.md`](../runbooks/livekit.md).
+Calls use LiveKit. The SFU runs on the jump host `jump-eu-central` under Ansible, not in the cluster. The edge forwards TCP only, so an SFU in the cluster lacks a public UDP path and advertises the home IP address. See [`../runbooks/livekit.md`](../runbooks/livekit.md).
 
 - The token service `lk-jwt-service` runs in the namespace `livekit`. Clients reach it on `rtc.finfra.party`.
 - `lk-jwt-service` runs as an application service of Tuwunel. Tuwunel forwards `rtc/livekit` endpoints to it (MSC4512). `lk-jwt-service` checks caller room membership through `tuwunel.matrix.svc.cluster.local:8008` (MSC4502).
 - The application service tokens sit in 2 SOPS files: `manifests/matrix/lk-jwt-registration.enc.yaml` and `manifests/livekit/lk-jwt-as.enc.yaml`. Rotate both files together.
 - Tuwunel publishes the service URL with `TUWUNEL_WELL_KNOWN__LIVEKIT_URL`. Element X and Element Web read it from `/_matrix/client/v1/rtc/transports`, not from the well-known file.
-- The signalling WebSocket (`/rtc`) and the admin API (`/twirp/`, which `lk-jwt-service` uses to create the room) go to `rtc.finfra.party`, through Traefik and a Tailscale egress Service, to port 7880 of the SFU on the tailnet.
+- The signalling WebSocket (`/rtc`) and admin API (`/twirp/`) enter on `rtc.finfra.party`. Traefik forwards them through a Tailscale egress Service to port 7880 of the SFU. `lk-jwt-service` uses `/twirp/` to create each room.
 - The SFU posts signed room events to `https://rtc.finfra.party/sfu_webhook`. `lk-jwt-service` sends delegated leaves from those events without polling.
 - The `rtc.finfra.party` IngressRoute carries `traefik/security-headers`, no fail2ban and no rate-limit. Call setup produces legitimate 4xx retries from 1 home NAT address.
-- The media goes straight to the jump host: UDP 7882 and TCP 7881. It never crosses the home uplink.
+- The media goes straight to the jump host on UDP 7882 and TCP 7881. It does not cross the home uplink.
 - The SFU advertises 1 IPv4 address. There is no failover to the second jump host.
 - The key pair is in 2 SOPS files: `manifests/livekit/livekit-app.enc.yaml` and the Ansible `secrets.sops.yml`.
 
@@ -177,13 +182,13 @@ Cinny serves the browser client at `https://chat.yornik.eu` from namespace `cinn
 - Cinny embeds its bundled Element Call page from `/public/element-call/index.html` on the same origin. `cinny/security-headers` sets `X-Frame-Options: SAMEORIGIN` and restricts camera, microphone and display-capture to `self`.
 - The IngressRoute applies `traefik/rate-limit` and omits fail2ban because the static pod handles no login requests.
 - `manifests/traefik-config/` serves a signed `/.well-known/security.txt` for `chat.yornik.eu`.
-- Cinny v5 uses classic password login (`m.login.password`). Native OIDC and QR device linking are not supported in Cinny yet.
+- Cinny v5 uses classic password login (`m.login.password`). Cinny does not support native OIDC or QR device linking yet.
 
 ## Monitoring
 
-Tuwunel serves no Prometheus endpoint, so there is no ServiceMonitor for it and no application metric. The stack rides on the default rules plus one of its own:
+Tuwunel serves no Prometheus endpoint, so it has no ServiceMonitor and no application metric. The stack uses the default rules plus 1 custom rule:
 
-- Default rules: `KubePodCrashLooping` sees a restart loop, the deployment rules see a pod that leaves the Service, `KubePersistentVolumeFillingUp` sees a filling volume, and `KubeJobFailed` fires when the nightly backup Job fails - the same path the jellyfin-backup Job pages through.
+- Default rules: `KubePodCrashLooping` catches restart loops, and deployment rules catch missing Service endpoints. `KubePersistentVolumeFillingUp` catches filling volumes. `KubeJobFailed` fires when the nightly backup Job fails, on the same path as `jellyfin-backup`.
 - Own rule: `MatrixBackupCronStale` (in `manifests/monitoring/prometheusrule-matrix.yaml`) fires when the backup CronJob has not scheduled a Job for over 26 hours. That is the failure a Job-level alert cannot see: nothing ran at all. The gate is the standing 60 minutes.
 
 ## How to check
@@ -212,7 +217,7 @@ Tuwunel serves no Prometheus endpoint, so there is no ServiceMonitor for it and 
    curl -s https://finfra.party/_matrix/client/v1/auth_metadata | jq -r .issuer
    ```
 
-   Expected result: `https://finfra.party`. A "Not supported by your account provider" answer from Element means the switch is off, or the pod has not restarted since it was turned on.
+   Expected result: `https://finfra.party`. If Element answers "Not supported by your account provider", check the OIDC switch or restart the pod.
 
 5. Check the homeserver version:
 

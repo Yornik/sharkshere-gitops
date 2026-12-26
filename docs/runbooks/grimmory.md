@@ -17,6 +17,7 @@ then follow that section.
 |---|---|
 | [`../styleguide.md`](../styleguide.md) | Rules for this file and comments. |
 | [`../tech/README.md`](../tech/README.md) | Traffic flow, storage classes and inventory. |
+| [`../tech/books.md`](../tech/books.md) | Books stack: Shelfmark pipeline, metadata providers, storage and MariaDB backups. |
 | [`../tech/renovate.md`](../tech/renovate.md) | Why Grimmory bumps wait for a person. |
 | [`nas.md`](nas.md) | Planned NAS restarts and iSCSI recovery. |
 | [`verification.md`](verification.md) | Claim verification log for this runbook. |

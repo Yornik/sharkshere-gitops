@@ -28,6 +28,7 @@ This repository is one of three:
 | [`docs/tech/monitoring.md`](docs/tech/monitoring.md) | How metrics, logs, dashboards and alerts work, and the gaps in them. |
 | [`docs/tech/database.md`](docs/tech/database.md) | The 4 Postgres clusters: which app uses which, storage, backups, alerts, upgrades, how to add a database. |
 | [`docs/tech/matrix.md`](docs/tech/matrix.md) | The Matrix stack: homeserver, IRC bridge, media storage, the zone that carries them, how to operate it. |
+| [`docs/tech/books.md`](docs/tech/books.md) | The books stack: Shelfmark request pipeline, Grimmory library, metadata providers, storage and MariaDB backups. |
 | [`docs/tech/renovate.md`](docs/tech/renovate.md) | How Renovate updates the versions: what it reads, which bump merges itself, which waits for a person. |
 | [`AGENTS.md`](AGENTS.md) | Instructions for a coding agent. `CLAUDE.md` points here. |
 | [`REVIEW.md`](REVIEW.md) | 2 checklists for a pull request: A for a dependency bump, B for a change. The `Claude review` CI job uses them. |

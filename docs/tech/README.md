@@ -29,6 +29,7 @@ This repo is one of three:
 | Workloads | 70 ArgoCD Applications, 22 public HTTPS domains, 17 tailnet-only web interfaces, 1 tailnet-only SMB service |
 | Postgres | 4 CloudNativePG Clusters (shared / OpenProject / GitLab / soiree), 3-instance HA each. See [`database.md`](database.md). |
 | Matrix | Tuwunel homeserver + Heisenbridge IRC bridge on `finfra.party`, media in Hetzner S3, Cinny web client on `chat.yornik.eu`. See [`matrix.md`](matrix.md). |
+| Books | Shelfmark book search (`shelfmark.hedgehog-wage.ts.net`) feeding Grimmory (`books.yornik.eu`) on dedicated MariaDB 12.3 LTS with nightly SQL dumps. See [`books.md`](books.md). |
 | Object storage | 11 buckets in Hetzner Object Storage (WAL archive + per-app backends + Matrix media + Foundry assets and backups) |
 | Edge | 2 Hetzner jump hosts (Nuremberg + Helsinki) with HAProxy L4 + Tailscale. The LiveKit SFU for Matrix calls also runs on the Nuremberg host, with its own public media ports. |
 | Storage backend | TrueNAS SCALE (7-disk raidz1 HDD pool + 2-disk SSD mirror) over NFS + iSCSI + SMB |
@@ -201,6 +202,10 @@ WARNING: The AniList plugin searches by title for each series that has no AniLis
 
 NOTE: Sonarr numbers anime episodes by absolute number only when the series type is Anime. Set the Anime Series Type to Anime in the Sonarr settings of Seerr, so new anime requests get it.
 
+## Book request flow
+
+Books use a separate pipeline from Shelfmark (`shelfmark.hedgehog-wage.ts.net`, namespace `jellyfin`) to Grimmory (`books.yornik.eu`, namespace `grimmory`). Shelfmark searches Direct Download mirrors, IRC and Prowlarr, shares `books-downloads-ssd` with qBittorrent for book torrents, and uploads ebooks to Grimmory BookDrop over HTTP. The pipeline diagram, metadata provider diagram and MariaDB backup write-up live in [`books.md`](books.md).
+
 ## Engineering highlights
 
 - **Per-app CloudNativePG pattern.** `shared-pg` hosts multi-tenant app DBs; OpenProject, GitLab CE and soiree each get their own dedicated 3-instance HA Cluster so a runaway migration on one doesn't touch the others. All four ship continuous WAL archive + scheduled base backup to Hetzner Object Storage via the barman-cloud plugin, and all four take their Postgres image from one ClusterImageCatalog (`manifests/cnpg-catalog`).
@@ -258,7 +263,7 @@ manifests/      per-app manifests and Kustomize overlays
 | `prowlarr` | `jellyfin` | indexer manager; syncs indexers to Sonarr and Radarr; no VPN, so searches leave from the home address; WebUI on the tailnet only — see [runbook](../runbooks/seerr-sonarr.md) |
 | `recyclarr` | `jellyfin` | hourly CronJob that syncs the TRaSH Guides profiles `Remux 2160p (Alternative)` and `[Anime] Remux-1080p` and their custom formats into Sonarr and Radarr — see [runbook](../runbooks/seerr-sonarr.md#recyclarr) |
 | `flaresolverr` | `jellyfin` | browser that solves the Cloudflare challenge of an indexer for Prowlarr; ClusterIP Service only, no login, no tailnet address and no public route — see [runbook](../runbooks/seerr-sonarr.md) |
-| `shelfmark` | `jellyfin` | book search and request frontend (`shelfmark.hedgehog-wage.ts.net`, `tag:k8s`); Direct Downloads and FlareSolverr solves leave from the home address while torrents route through `qbittorrent`, sharing `books-downloads-ssd` (`/books`), and ebooks upload to Grimmory over HTTP — see [runbook](../runbooks/shelfmark.md) |
+| `shelfmark` | `jellyfin` | book search and request frontend (`shelfmark.hedgehog-wage.ts.net`, `tag:k8s`); Direct Downloads, IRC and FlareSolverr solves leave from the home address while torrents route through `qbittorrent`, sharing `books-downloads-ssd` (`/books`), and ebooks upload to Grimmory over HTTP — see [`books.md`](books.md) and [runbook](../runbooks/shelfmark.md) |
 | `democratic-csi` | `democratic-csi` | CSI config bootstrap |
 | `muse` | `muse` | app workload |
 | `argocd-config` | `argocd` | public IngressRoute for `/api/webhook` only, tailnet Ingress for the UI and CLI, fail2ban middleware |
@@ -277,7 +282,7 @@ manifests/      per-app manifests and Kustomize overlays
 | `secure-file-share` | `secure-file-share` | zero-knowledge file sharing (`secure-share.yornik.eu`) — see [runbook](../runbooks/secure-file-share.md) |
 | `artex` | `artex` | autonomous penetration testing, tailnet only (`artex.hedgehog-wage.ts.net`), database on shared-pg — see [runbook](../runbooks/artex.md) |
 | `pancakeslicer` | `pancakeslicer` | OrcaSlicer-engine web slicer for the Troodon 2.0 printer, tailnet only (`pancakeslicer.hedgehog-wage.ts.net`); pushes G-code through the Moonraker egress Service `troodon-moonraker` — see [runbook](../runbooks/pancakeslicer.md) |
-| `grimmory` | `grimmory` | self-hosted digital library for ebooks, comics and audiobooks (`books.yornik.eu`) with dedicated MariaDB 11.8 on `truenas-ssd-iscsi` and nightly SQL dump to `truenas-ssd` — see [runbook](../runbooks/grimmory.md) |
+| `grimmory` | `grimmory` | self-hosted digital library for ebooks, comics and audiobooks (`books.yornik.eu`) with dedicated MariaDB 12.3 LTS on `truenas-ssd-iscsi` and nightly SQL dump to `truenas-ssd` — see [`books.md`](books.md) and [runbook](../runbooks/grimmory.md) |
 | `traefik-config` | `traefik` | shared edge middleware and `security.txt` |
 | `tailscale` | `tailscale` | cluster-side tailscale resources |
 | `backup-prune` | `backup-prune` | thins old backups in object storage by age (GitLab tarballs, Omni etcd snapshots) |

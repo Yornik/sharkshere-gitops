@@ -17,6 +17,7 @@ then follow that section.
 | [`tailnet-only-admin-uis.md`](tailnet-only-admin-uis.md) | Proxy device model, signing and curl checks. |
 | [`seerr-sonarr.md`](seerr-sonarr.md) | Prowlarr, FlareSolverr and qBittorrent setup in `jellyfin`. |
 | [`grimmory.md`](grimmory.md) | Grimmory library target and Send to Kindle setup. |
+| [`../tech/books.md`](../tech/books.md) | Books stack: Shelfmark pipeline, metadata providers, storage and MariaDB backups. |
 | [`verification.md`](verification.md) | Claim verification log for this runbook. |
 
 ## Decision table
