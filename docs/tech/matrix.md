@@ -35,40 +35,40 @@ This file describes the Matrix deployment of the cluster. It covers the homeserv
 
 ```mermaid
 flowchart TB
-  Net([\"Internet\"])
-  subgraph Edge[\"Hetzner Cloud (edge)\"]
-    HAProxy[\"HAProxy (L4 :443)<br/>PROXY v2\"]
+  Net(["Internet"])
+  subgraph Edge["Hetzner Cloud (edge)"]
+    HAProxy["HAProxy (L4 :443)<br/>PROXY v2"]
   end
-  Mesh{{\"Tailscale mesh\"}}
-  subgraph Cluster[\"Home cluster (Talos, Intel N150)\"]
-    Traefik[\"Traefik<br/>TLS termination (Let's Encrypt)\"]
-    subgraph Matrix[\"Namespace matrix\"]
-      Tuwunel[\"Tuwunel :8008<br/>@user:finfra.party, token-gated<br/>1 replica, Recreate, x86-64-v3\"]
-      Bridge[\"Heisenbridge :9898<br/>IRC bridge appservice\"]
-      Reg[\"Shared Secret<br/>registration file\"]
+  Mesh{{"Tailscale mesh"}}
+  subgraph Cluster["Home cluster (Talos, Intel N150)"]
+    Traefik["Traefik<br/>TLS termination (Let's Encrypt)"]
+    subgraph Matrix["Namespace matrix"]
+      Tuwunel["Tuwunel :8008<br/>@user:finfra.party, token-gated<br/>1 replica, Recreate, x86-64-v3"]
+      Bridge["Heisenbridge :9898<br/>IRC bridge appservice"]
+      Reg["Shared Secret<br/>registration file"]
     end
-    subgraph DNSNS[\"Namespace external-dns\"]
-      ExtDNS[\"external-dns<br/>dummy Service annotations\"]
-      Cron[\"DNS policy CronJobs\"]
+    subgraph DNSNS["Namespace external-dns"]
+      ExtDNS["external-dns<br/>dummy Service annotations"]
+      Cron["DNS policy CronJobs"]
     end
   end
-  ISCSI[(\"TrueNAS truenas-ssd-iscsi<br/>RWO ext4 zvol, real fsync<br/>RocksDB, not NFS\")]
-  S3[(\"Hetzner Object Storage (nbg1)<br/>s3://tuwunel-media<br/>shared CNPG S3 keys\")]
-  CF[\"Cloudflare DNSSEC zone<br/>finfra.party (Matrix only)\"]
+  ISCSI[("TrueNAS truenas-ssd-iscsi<br/>RWO ext4 zvol, real fsync<br/>RocksDB, not NFS")]
+  S3[("Hetzner Object Storage (nbg1)<br/>s3://tuwunel-media<br/>shared CNPG S3 keys")]
+  CF["Cloudflare DNSSEC zone<br/>finfra.party (Matrix only)"]
 
-  Net -->|\"HTTPS :443 (no :8448)\"| HAProxy
-  HAProxy -->|\"PROXY v2\"| Mesh
-  Mesh -->|\":443\"| Traefik
-  Traefik -->|\"finfra.party (client, federation,<br/>/.well-known), security-headers,<br/>fail2ban, no rate-limit\"| Tuwunel
-  Traefik -->|\"media.finfra.party<br/>/m, rewrite middleware\"| Bridge
-  Tuwunel -->|\"appservice txns :9898\"| Bridge
-  Bridge -->|\"tuwunel.matrix.svc.cluster.local:8008\"| Tuwunel
-  Reg -.->|\"appservice_dir\"| Tuwunel
-  Reg -.->|\"-c\"| Bridge
-  Tuwunel -->|\"RocksDB\"| ISCSI
-  Tuwunel -->|\"S3 media\"| S3
-  ExtDNS -.->|\"DNS records\"| CF
-  Cron -.->|\"CAA (LE only), reject-all SPF/DMARC,<br/>TLSA _443._tcp (apex + media)\"| CF
+  Net -->|"HTTPS :443 (no :8448)"| HAProxy
+  HAProxy -->|"PROXY v2"| Mesh
+  Mesh -->|":443"| Traefik
+  Traefik -->|"finfra.party (client, federation,<br/>/.well-known), security-headers,<br/>fail2ban, no rate-limit"| Tuwunel
+  Traefik -->|"media.finfra.party<br/>/m, rewrite middleware"| Bridge
+  Tuwunel -->|"appservice txns :9898"| Bridge
+  Bridge -->|"tuwunel.matrix.svc.cluster.local:8008"| Tuwunel
+  Reg -.->|"appservice_dir"| Tuwunel
+  Reg -.->|"-c"| Bridge
+  Tuwunel -->|"RocksDB"| ISCSI
+  Tuwunel -->|"S3 media"| S3
+  ExtDNS -.->|"DNS records"| CF
+  Cron -.->|"CAA (LE only), reject-all SPF/DMARC,<br/>TLSA _443._tcp (apex + media)"| CF
 ```
 
 ## The zone
