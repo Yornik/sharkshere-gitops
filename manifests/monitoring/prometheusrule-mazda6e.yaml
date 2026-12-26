@@ -20,6 +20,16 @@
 # - absent_over_time(mazda6e_scrape_success[1h]) fired 0 times in 30 days.
 # - Mazda6eTireWarning and Mazda6eMqttDisconnected use metrics added in
 #   v1.3.0; no history exists yet. Revisit their tuning after 30 days.
+#
+# Backtest (2026-12-25, 30 days at 60 s step):
+# - Mazda6eDoorOpen (`for: 15m`): 18 episodes (longest 8 min), 0 fires.
+# - Mazda6eWindowOpen (`for: 15m`): 5 episodes (longest 8 min), 0 fires.
+# - Mazda6eUnlocked (`for: 15m`): 22 episodes (longest 8 min), 0 fires.
+# - Mazda6eTirePressureLow (`< 220 kPa`, `for: 15m`): 0 episodes, 0 fires.
+# - Mazda6eBatteryLow (`< 15%`, not charging, `for: 2h`): 1 episode (82 min),
+#   0 fires.
+# - Mazda6eChargingPaused (`for: 15m`): 1 episode (2 min), 0 fires.
+# - Mazda6eOffline (`for: 6h`): 1 episode (2 min), 0 fires.
 apiVersion: monitoring.coreos.com/v1
 kind: PrometheusRule
 metadata:
@@ -114,3 +124,181 @@ spec:
               75 minutes. Check egress to ca-m.iov.changanauto.com.de:443 and
               the broker host on TCP port 8883. Follow the section
               "Mazda6eMqttDisconnected" in docs/runbooks/mazda6e-bridge.md.
+
+        # Gated on parked + power off so normal stops and sitting inside the
+        # car do not alert. Backtest (30 d): 18 episodes, longest 8 min,
+        # 0 fires.
+        - alert: Mazda6eDoorOpen
+          expr: |-
+            (
+              max by (namespace, job, vin, door) (
+                mazda6e_door_open{namespace="monitoring", job="mazda6e-bridge"}
+              ) == 1
+            )
+            and on (namespace, job, vin) (
+              max by (namespace, job, vin) (
+                mazda6e_vehicle_state{namespace="monitoring", job="mazda6e-bridge", state="parked"}
+              ) == 1
+            )
+            and on (namespace, job, vin) (
+              max by (namespace, job, vin) (
+                mazda6e_power_state{namespace="monitoring", job="mazda6e-bridge", state="off"}
+              ) == 1
+            )
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/mazda6e-bridge.md#mazda6edooropen
+            summary: Mazda 6e door {{ $labels.door }} has been open for 15 minutes while parked.
+            description: >-
+              Door or trunk {{ $labels.door }} stayed open while the car is
+              parked with power off. Follow the section "Mazda6eDoorOpen" in
+              docs/runbooks/mazda6e-bridge.md.
+
+        # Gated on parked + power off. Backtest (30 d): 5 episodes, longest
+        # 8 min, 0 fires.
+        - alert: Mazda6eWindowOpen
+          expr: |-
+            (
+              max by (namespace, job, vin, window) (
+                mazda6e_window_open{namespace="monitoring", job="mazda6e-bridge"}
+              ) == 1
+            )
+            and on (namespace, job, vin) (
+              max by (namespace, job, vin) (
+                mazda6e_vehicle_state{namespace="monitoring", job="mazda6e-bridge", state="parked"}
+              ) == 1
+            )
+            and on (namespace, job, vin) (
+              max by (namespace, job, vin) (
+                mazda6e_power_state{namespace="monitoring", job="mazda6e-bridge", state="off"}
+              ) == 1
+            )
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/mazda6e-bridge.md#mazda6ewindowopen
+            summary: Mazda 6e window {{ $labels.window }} has been open for 15 minutes while parked.
+            description: >-
+              Window {{ $labels.window }} stayed open while the car is parked
+              with power off. Follow the section "Mazda6eWindowOpen" in
+              docs/runbooks/mazda6e-bridge.md.
+
+        # Gated on parked + power off. Backtest (30 d): 22 episodes, longest
+        # 8 min, 0 fires.
+        - alert: Mazda6eUnlocked
+          expr: |-
+            (
+              max by (namespace, job, vin, side) (
+                mazda6e_unlocked{namespace="monitoring", job="mazda6e-bridge"}
+              ) == 1
+            )
+            and on (namespace, job, vin) (
+              max by (namespace, job, vin) (
+                mazda6e_vehicle_state{namespace="monitoring", job="mazda6e-bridge", state="parked"}
+              ) == 1
+            )
+            and on (namespace, job, vin) (
+              max by (namespace, job, vin) (
+                mazda6e_power_state{namespace="monitoring", job="mazda6e-bridge", state="off"}
+              ) == 1
+            )
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/mazda6e-bridge.md#mazda6eunlocked
+            summary: Mazda 6e {{ $labels.side }} side has been unlocked for 15 minutes while parked.
+            description: >-
+              Doors on the {{ $labels.side }} side stayed unlocked while the
+              car is parked with power off. Follow the section "Mazda6eUnlocked"
+              in docs/runbooks/mazda6e-bridge.md.
+
+        # Independent floor below 2.2 bar (220 kPa), matching the dashboard red
+        # threshold. Backs up Mazda6eTireWarning if the car's own flag lags.
+        # Backtest (30 d): 0 episodes, 0 fires.
+        - alert: Mazda6eTirePressureLow
+          expr: |-
+            min by (namespace, job, vin, tire) (
+              mazda6e_tire_pressure_kpa{namespace="monitoring", job="mazda6e-bridge"}
+            ) < 220
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/mazda6e-bridge.md#mazda6etirepressurelow
+            summary: Mazda 6e tire {{ $labels.tire }} pressure is below 2.2 bar.
+            description: >-
+              mazda6e_tire_pressure_kpa on {{ $labels.tire }} is {{ $value }} kPa
+              for 15 minutes. Check the tire before driving. Follow the section
+              "Mazda6eTirePressureLow" in docs/runbooks/mazda6e-bridge.md.
+
+        # 2-hour gate avoids paging on brief errands below 15%. Backtest
+        # (30 d): 1 episode (82 min), 0 fires.
+        - alert: Mazda6eBatteryLow
+          expr: |-
+            (
+              min by (namespace, job, vin) (
+                mazda6e_battery_soc_percent{namespace="monitoring", job="mazda6e-bridge"}
+              ) < 15
+            )
+            and on (namespace, job, vin) (
+              max by (namespace, job, vin) (
+                mazda6e_charging{namespace="monitoring", job="mazda6e-bridge"}
+              ) == 0
+            )
+          for: 2h
+          labels:
+            severity: warning
+          annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/mazda6e-bridge.md#mazda6ebatterylow
+            summary: Mazda 6e battery has been below 15% and not charging for 2 hours.
+            description: >-
+              State of charge is {{ $value }}% and the car is not charging.
+              Follow the section "Mazda6eBatteryLow" in
+              docs/runbooks/mazda6e-bridge.md.
+
+        # Catches a tripped wallbox or failed fast-charge session. Backtest
+        # (30 d): 1 episode (2 min), 0 fires.
+        - alert: Mazda6eChargingPaused
+          expr: |-
+            (
+              max by (namespace, job, vin) (
+                mazda6e_charge_state{namespace="monitoring", job="mazda6e-bridge", state="paused"}
+              ) == 1
+            )
+            and on (namespace, job, vin) (
+              max by (namespace, job, vin) (
+                mazda6e_plugged_in{namespace="monitoring", job="mazda6e-bridge"}
+              ) == 1
+            )
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/mazda6e-bridge.md#mazda6echargingpaused
+            summary: Mazda 6e charging has been paused while plugged in for 15 minutes.
+            description: >-
+              A charge cable is connected, but chargeStatus reports paused for
+              15 minutes. Check the charger and the Mazda app. Follow the
+              section "Mazda6eChargingPaused" in docs/runbooks/mazda6e-bridge.md.
+
+        # 6 hours clears underground garages and brief cellular drops.
+        # Backtest (30 d): 1 episode (2 min), 0 fires.
+        - alert: Mazda6eOffline
+          expr: |-
+            max by (namespace, job, vin) (
+              mazda6e_online{namespace="monitoring", job="mazda6e-bridge"}
+            ) == 0
+          for: 6h
+          labels:
+            severity: warning
+          annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/mazda6e-bridge.md#mazda6eoffline
+            summary: The Mazda 6e has been offline from the Mazda cloud for 6 hours.
+            description: >-
+              The exporter polls normally, but the car reports connectStatus 0
+              for 6 hours. Check cellular coverage or the 12 V battery. Follow
+              the section "Mazda6eOffline" in docs/runbooks/mazda6e-bridge.md.

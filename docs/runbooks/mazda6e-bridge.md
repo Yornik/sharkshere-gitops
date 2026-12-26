@@ -24,6 +24,13 @@ WARNING: The Secret holds the Mazda email, the password and a verified device ID
 | `Mazda6eExporterNoData` fires | Pod stopped or Prometheus scrape failed | [Mazda6eExporterNoData](#mazda6eexporternodata) |
 | `Mazda6eTireWarning` fires | Car reports a low-pressure or generic tire warning | [Mazda6eTireWarning](#mazda6etirewarning) |
 | `Mazda6eMqttDisconnected` fires | MQTT 5 push session dropped; HTTPS fallback runs | [Mazda6eMqttDisconnected](#mazda6emqttdisconnected) |
+| `Mazda6eDoorOpen` fires | Door or trunk open for 15 minutes while parked and off | [Mazda6eDoorOpen](#mazda6edooropen) |
+| `Mazda6eWindowOpen` fires | Window open for 15 minutes while parked and off | [Mazda6eWindowOpen](#mazda6ewindowopen) |
+| `Mazda6eUnlocked` fires | Car unlocked for 15 minutes while parked and off | [Mazda6eUnlocked](#mazda6eunlocked) |
+| `Mazda6eTirePressureLow` fires | Tire pressure below 2.2 bar (220 kPa) for 15 minutes | [Mazda6eTirePressureLow](#mazda6etirepressurelow) |
+| `Mazda6eBatteryLow` fires | Battery below 15% and not charging for 2 hours | [Mazda6eBatteryLow](#mazda6ebatterylow) |
+| `Mazda6eChargingPaused` fires | Charging paused while plugged in for 15 minutes | [Mazda6eChargingPaused](#mazda6echargingpaused) |
+| `Mazda6eOffline` fires | Car offline from the Mazda cloud for 6 hours | [Mazda6eOffline](#mazda6eoffline) |
 | Log shows auth or connection errors | Device verification, bad password or cloud outage | [Problems](#problems) |
 | Password changed or Secret leaked | Rotate credentials in SOPS and restart pod | [How to replace the credentials](#how-to-replace-the-credentials) |
 | New Mazda account or device ID | Verify device ID and create Secret | [How to set up the bridge from the start](#how-to-set-up-the-bridge-from-the-start) |
@@ -91,6 +98,62 @@ Prometheus has stored no `mazda6e_scrape_success` sample for 75 minutes.
 2. Confirm cluster egress reaches `ca-m.iov.changanauto.com.de` on TCP port 443 and the broker host on TCP port 8883.
 3. If the Mazda cloud had a brief outage, the bridge reconnects automatically with backoff.
 4. To disable MQTT push permanently, set `ENABLE_MQTT: "false"` in `manifests/mazda6e-bridge/deployment.yaml` and remove `Mazda6eMqttDisconnected` from `manifests/monitoring/prometheusrule-mazda6e.yaml` in the same pull request.
+
+### Mazda6eDoorOpen
+
+A door or the trunk stayed open for 15 minutes while the car is parked with power off.
+
+1. Check the "Doors & trunk" panel on the "Mazda 6e" dashboard.
+2. Check the car physically and close the door or trunk.
+3. Confirm the alert clears after the car reports closed.
+
+### Mazda6eWindowOpen
+
+A window stayed open for 15 minutes while the car is parked with power off.
+
+1. Check the "Windows" panel on the "Mazda 6e" dashboard.
+2. Check the car and close the window in the car or the Mazda app.
+3. Confirm the alert clears after the car reports closed.
+
+### Mazda6eUnlocked
+
+The driver or passenger side stayed unlocked for 15 minutes while the car is parked with power off.
+
+1. Check the "Locks" panel on the "Mazda 6e" dashboard.
+2. Lock the car in the Mazda app or at the car.
+3. Confirm the alert clears after the car reports locked.
+
+### Mazda6eTirePressureLow
+
+One tire reported pressure below 220 kPa (2.2 bar) for 15 minutes. This backs up `Mazda6eTireWarning`.
+
+1. Check the "Tire pressure" panel on the "Mazda 6e" dashboard.
+2. Inspect the tire and inflate it before driving.
+3. Confirm the alert clears when pressure rises above 220 kPa.
+
+### Mazda6eBatteryLow
+
+Battery state of charge stayed below 15% and not charging for 2 hours.
+
+1. Check the "State of charge" and "Plug & charge state" panels on the "Mazda 6e" dashboard.
+2. Plug the car into a charger.
+3. Confirm the alert clears when charging starts or SoC reaches 15%.
+
+### Mazda6eChargingPaused
+
+A charge cable is connected, but `chargeStatus` reports `paused` for 15 minutes.
+
+1. Check the charger status or charging app for a fault or stop event.
+2. Check the Mazda app for a charge schedule or limit.
+3. Resume charging or unplug the cable.
+
+### Mazda6eOffline
+
+The exporter polls Mazda normally, but the car reports `connectStatus` `0` for 6 hours.
+
+1. Check whether the car is parked in an underground garage or low-signal area.
+2. Wake or check the car in the Mazda app.
+3. If the car is parked outside with good signal, check the 12 V battery.
 
 ## How to set up the bridge from the start
 
