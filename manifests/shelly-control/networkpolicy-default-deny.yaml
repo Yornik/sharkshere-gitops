@@ -2,7 +2,7 @@
 # The CNI is Cilium since 2026-12-16, and it enforces NetworkPolicy (verified
 # on 2026-12-16, see docs/tech/README.md). This policy has effect. A pod in
 # another namespace can no longer call the service. To check the CNI again,
-# see docs/runbooks/go-practice.md.
+# see docs/runbooks/cilium.md.
 #
 # No ingress and no egress for any pod in this namespace, except what
 # networkpolicy-ingress.yaml and networkpolicy-egress.yaml allow. Before a
