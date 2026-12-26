@@ -10,7 +10,6 @@ enforcement check and the rollback. The Application `cilium` in
 |---|---|
 | [`../tech/README.md`](../tech/README.md) | You need the cluster inventory or the CNI row. |
 | [`../tech/database.md`](../tech/database.md) | You hibernate or resume a CNPG cluster. |
-| [`go-practice.md`](go-practice.md) | You need the runner view of the enforcement check. |
 | [`tailnet-only-admin-uis.md`](tailnet-only-admin-uis.md) | You need the Alertmanager or Uptime Kuma UI. |
 | [`nas.md`](nas.md) | A pod on an iSCSI volume does not come back. |
 | [`../incidents/README.md`](../incidents/README.md) | You record an action that git cannot express. |
@@ -66,9 +65,8 @@ for the full record.
 WARNING: Cilium enforces every NetworkPolicy object in the cluster. No
 CNI enforced them before 2026-12-16. The objects in `argocd` come from
 the vendored ArgoCD install manifest in `bootstrap/argocd/install.yaml`.
-A person wrote the objects in `artex`, `go-practice`,
-`go-practice-runner` and `shelly-control`. If a pod cannot reach a
-Service after the migration, read these objects first.
+A person wrote the objects in `artex` and `shelly-control`. If a pod
+cannot reach a Service after the migration, read these objects first.
 
 ## How to check that the CNI enforces NetworkPolicy
 
@@ -78,18 +76,18 @@ Service after the migration, read these objects first.
    kubectl --context yornik-sharkshere get daemonsets -A
    ```
 
-2. Call the runner from a pod in the `default` namespace:
+2. Call `shelly-control` from a pod in the `default` namespace:
 
    ```sh
    kubectl --context yornik-sharkshere -n default run np-test --rm -it --restart=Never --image=alpine:3.24 -- \
-     wget -qO- -T 5 http://runner.go-practice-runner.svc.cluster.local:8081/healthz
+     wget -qO- -T 5 http://shelly-control.shelly-control.svc.cluster.local:9123/metrics
    ```
 
-3. Call the runner from a labeled pod in the `artex` namespace:
+3. Call `shelly-control` from a labeled pod in the `artex` namespace:
 
    ```sh
    kubectl --context yornik-sharkshere -n artex run np-test --rm -it --restart=Never --labels=app.kubernetes.io/name=artex --image=alpine:3.24 -- \
-     wget -qO- -T 5 http://runner.go-practice-runner.svc.cluster.local:8081/healthz
+     wget -qO- -T 5 http://shelly-control.shelly-control.svc.cluster.local:9123/metrics
    ```
 
    NOTE: The label makes the pod match the `artex-egress` rule, not only
@@ -100,8 +98,6 @@ Service after the migration, read these objects first.
 
 | Path | Check |
 |---|---|
-| Traefik to `go-practice-web:8080` | Open the public URL of go-practice. |
-| `go-practice-web` to the runner `:8081` | Run 1 learner build. |
 | The tailscale proxy to `shelly-control:9123` | Read the metrics endpoint over the tailnet. |
 | `shelly-control` to `192.168.1.25:80` | Read the boiler page. |
 | `artex` to `shared-pg:5432` | Start 1 artex task that reads the database. |
@@ -112,7 +108,6 @@ Service after the migration, read these objects first.
 Expected result: step 1 shows `cilium` and no `kube-flannel`. Steps 2 and
 3 get no answer within 5 seconds. Every path in the table works. If a
 step gets an unexpected answer, the CNI does not enforce the objects.
-Read [`go-practice.md`](go-practice.md) for the full procedure.
 
 ## Migration window
 
@@ -353,10 +348,9 @@ web interface. A URL from a command that already exited is dead.
 
 ## Rollback
 
-WARNING: A rollback gives the artex panel and the go-practice runner the
-network access of an ordinary pod. The NetworkPolicy objects have no
-effect again. Do not give these workloads untrusted input until Cilium
-returns.
+WARNING: A rollback gives the artex panel the network access of an
+ordinary pod. The NetworkPolicy objects have no effect again. Do not
+give this workload untrusted input until Cilium returns.
 
 1. Hibernate the CNPG clusters. See step 3 of the migration window.
 
@@ -399,9 +393,9 @@ returns.
 
 ## Known issues
 
-- Pods resolve names through CoreDNS in `kube-system`. The policies in
-  `artex` and `go-practice` allow port 53 to `kube-system`. The check
-  confirms that DNS works.
+- Pods resolve names through CoreDNS in `kube-system`. The policy in
+  `artex` allows port 53 to `kube-system`. The check confirms that DNS
+  works.
 - The Cilium connectivity test fails under baseline PodSecurity. The
   test pods request `NET_RAW`. Label the test namespace
   `pod-security.kubernetes.io/enforce=privileged` for the run.

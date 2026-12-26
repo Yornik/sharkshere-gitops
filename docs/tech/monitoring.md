@@ -52,7 +52,7 @@ flowchart LR
     direction TB
     K8s["Kubernetes<br/>kubelet, cAdvisor, kube-state-metrics,<br/>node-exporter, API server, CoreDNS"]
     PG["CloudNativePG<br/>4 Postgres clusters + operator"]
-    Apps["soiree, go-practice<br/>web + runner, shelly-control"]
+    Apps["soiree, shelly-control"]
     Logs["Pod logs<br/>/var/log/pods"]
     TibberAPI(["Tibber API"])
     Hub(["DIRIGERA hub<br/>on the LAN"])
@@ -160,8 +160,6 @@ The chart creates 9 ServiceMonitors: Alertmanager, API server, CoreDNS, kubelet,
 | shelly-control | ServiceMonitor | 30 s | `manifests/shelly-control/servicemonitor.yaml`, in the namespace `shelly-control` |
 | graphite-exporter | ServiceMonitor | 30 s | `manifests/truenas-monitoring/servicemonitor.yaml` |
 | soiree | ServiceMonitor | 30 s | `manifests/soiree/servicemonitor.yaml` |
-| go-practice web | ServiceMonitor | 30 s | `manifests/go-practice/servicemonitor-web.yaml` |
-| go-practice runner | ServiceMonitor | 30 s | `manifests/go-practice/servicemonitor-runner.yaml` |
 | Postgres `shared-pg` | PodMonitor | default | `manifests/shared-pg/podmonitor.yaml` |
 | Postgres `openproject-pg` | PodMonitor | default | `manifests/openproject/podmonitor.yaml` |
 | Postgres `gitlab-pg` | PodMonitor | default | `manifests/gitlab/podmonitor.yaml` |
@@ -460,7 +458,7 @@ flowchart TB
   A2["Prometheus, Alertmanager,<br/>Grafana"]
   A3["Postgres: 4 clusters<br/>1 dashboard, 12 alerts"]
   A4["Home exporters<br/>metrics + dashboards<br/>Tibber: 3 alerts"]
-  A5["soiree, go-practice"]
+  A5["soiree"]
   A6["shelly-control<br/>metrics + dashboard,<br/>8 alerts"]
 
   H2["Partial<br/>data but no alert"]
