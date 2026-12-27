@@ -58,6 +58,18 @@ spec:
     initdb:
       database: soiree
       owner: soiree
+  # Additional app roles hosted on soiree-pg. Each role's password lives in a
+  # basic-auth Secret next to this Cluster (role-<app>.enc.yaml) and its
+  # database is declared in databases.yaml.
+  managed:
+    roles:
+      # Login role of the sharkwedding Soiree planner instance. Connects from
+      # namespace sharkwedding with sslmode=disable.
+      - name: sharkwedding
+        ensure: present
+        login: true
+        passwordSecret:
+          name: soiree-pg-role-sharkwedding
   monitoring:
     # Deprecated in CNPG; will be removed. We ship our own PodMonitor in
     # podmonitor.yaml so we control the release label Prometheus filters on.

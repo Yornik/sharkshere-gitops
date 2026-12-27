@@ -1,0 +1,17 @@
+# Additional databases hosted on soiree-pg alongside the primary `soiree`
+# database created by bootstrap.initdb. Each app owns its database through its
+# managed role in cluster.yaml.
+#
+# NOTE: databaseReclaimPolicy is retain. Deleting a Database resource does not
+# drop the database and its data.
+apiVersion: postgresql.cnpg.io/v1
+kind: Database
+metadata:
+  name: sharkwedding
+  namespace: soiree
+spec:
+  cluster:
+    name: soiree-pg
+  name: sharkwedding
+  owner: sharkwedding
+  databaseReclaimPolicy: retain
