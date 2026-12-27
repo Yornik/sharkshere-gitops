@@ -1,13 +1,13 @@
 # sharkwedding: wedding planner and public invitation runbook
 
-This runbook covers the `sharkwedding` application stack. It runs 2 workloads in namespace `sharkwedding`: Soiree at `https://plan.sharkwedding.men` for organisers and `soiree-public-invite` at `https://sharkwedding.men` for guests. Both share one database (`sharkwedding`) on the `shared-pg` CloudNativePG cluster.
+This runbook covers the `sharkwedding` application stack. It runs 2 workloads in namespace `sharkwedding`: Soiree at `https://plan.sharkwedding.men` for organisers and `soiree-public-invite` at `https://sharkwedding.men` for guests. Both share one database (`sharkwedding`) on the `soiree-pg` CloudNativePG cluster.
 
 ## Documents
 
 | Document | Read it when |
 |---|---|
 | [`../tech/README.md`](../tech/README.md) | You need the traffic path, DNS layout or application inventory. |
-| [`../tech/database.md`](../tech/database.md) | You work on `shared-pg`, roles or backups. |
+| [`../tech/database.md`](../tech/database.md) | You work on `soiree-pg`, roles or backups. |
 | [`../styleguide.md`](../styleguide.md) | You edit this runbook or another document. |
 | [`verification.md`](verification.md) | You record post-merge verification results. |
 
@@ -18,12 +18,12 @@ This runbook covers the `sharkwedding` application stack. It runs 2 workloads in
 | `soiree` (`:8080`) | `https://plan.sharkwedding.men` | Private planner UI and API for organisers (budget, tasks, vendors, guests, invitation editor). |
 | `soiree` (`:8081`) | `http://soiree.sharkwedding.svc.cluster.local:8081` | ClusterIP-only internal API for `soiree-public-invite`, protected by a constant-time bearer token. |
 | `soiree-public-invite` (`:8080`) | `https://sharkwedding.men` | Stateless Rust frontend for trilingual (`en`, `nl`, `id`) invitations, `.ics` calendar export, and email-OTP RSVPs. |
-| `shared-pg` (`sharkwedding`) | `shared-pg-rw.shared-pg.svc.cluster.local:5432` | Dedicated PostgreSQL database owned by managed role `sharkwedding`. |
+| `soiree-pg` (`sharkwedding`) | `soiree-pg-rw.soiree.svc.cluster.local:5432` | Dedicated PostgreSQL database owned by managed role `sharkwedding`. |
 | Resend | `smtp.resend.com:465`, `https://api.resend.com/emails` | Transactional mail for planner resets (`plan.sharkwedding.men`) and guest OTP codes (`sharkwedding.men`). |
 
 - Cilium enforces default-deny `NetworkPolicy` rules in namespace `sharkwedding`.
 - `soiree-public-invite` can reach only `soiree:8081`, cluster DNS on port 53, and public HTTPS on port 443.
-- `soiree-public-invite` cannot reach `shared-pg`, `soiree:8080`, RFC1918 networks, or the tailnet.
+- `soiree-public-invite` cannot reach `soiree-pg`, `soiree:8080`, RFC1918 networks, or the tailnet.
 - Both workloads run as non-root UID 65532 with read-only root filesystems and zero Linux capabilities.
 - Both workloads expose Prometheus metrics on port 9090, scraped by `ServiceMonitor` resources in namespace `sharkwedding`.
 
@@ -45,7 +45,7 @@ sops manifests/sharkwedding/sharkwedding-app.enc.yaml
 
 ## First-boot verification
 
-1. Wait for ArgoCD to sync `shared-pg`, `external-dns`, `traefik-config`, and `sharkwedding`.
+1. Wait for ArgoCD to sync `soiree`, `external-dns`, `traefik-config`, and `sharkwedding`.
 2. Check that both deployments are ready.
 
 ```sh
@@ -118,7 +118,7 @@ kubectl --context yornik-sharkshere -n sharkwedding rollout restart deploy/soire
 
 ## Rotate the database password
 
-WARNING: A mismatch between the role password in `shared-pg` and `DATABASE_URL` in `sharkwedding` stops `soiree` from connecting.
+WARNING: A mismatch between the role password in `soiree-pg` and `DATABASE_URL` in `sharkwedding` stops `soiree` from connecting.
 
 1. Generate a new 32-byte hex password.
 
@@ -126,10 +126,10 @@ WARNING: A mismatch between the role password in `shared-pg` and `DATABASE_URL` 
 openssl rand -hex 32
 ```
 
-2. Update `stringData.password` in `manifests/shared-pg/role-sharkwedding.enc.yaml` with SOPS.
+2. Update `stringData.password` in `manifests/soiree/role-sharkwedding.enc.yaml` with SOPS.
 3. Update the password inside `stringData.DATABASE_URL` in `manifests/sharkwedding/sharkwedding-app.enc.yaml` with SOPS.
 4. Commit both files in one pull request and merge it.
-5. Wait for ArgoCD to sync `shared-pg` and `sharkwedding`.
+5. Wait for ArgoCD to sync `soiree` and `sharkwedding`.
 6. Restart `soiree` so it opens fresh connections with the new password.
 
 ```sh

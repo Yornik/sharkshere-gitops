@@ -117,17 +117,3 @@ spec:
   name: artex
   owner: artex
   databaseReclaimPolicy: retain
----
-# One database of the sharkwedding Soiree instance. Holds the wedding budget,
-# tasks, households, public invitation settings, RSVPs and OTP sessions.
-apiVersion: postgresql.cnpg.io/v1
-kind: Database
-metadata:
-  name: sharkwedding
-  namespace: shared-pg
-spec:
-  cluster:
-    name: shared-pg
-  name: sharkwedding
-  owner: sharkwedding
-  databaseReclaimPolicy: retain
