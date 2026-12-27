@@ -43,7 +43,7 @@ spec:
           # apex domain (SOIREE_INVITE_BASE_URL / SOIREE_INVITE_SMTP_FROM) on top
           # of v1.8.0. Never pin older than v1.0.0 (pre-v1.0.0 lacked
           # RequireWrite auth on /api/v1).
-          image: ghcr.io/yornik/soiree:v1.9.2
+          image: ghcr.io/yornik/soiree:v1.9.3
           ports:
             - name: http
               containerPort: 8080
