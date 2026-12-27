@@ -72,6 +72,8 @@ spec:
                   key: RESEND_API_KEY
             - name: SPI_EMAIL_FROM
               value: "Wedding RSVP <rsvp@sharkwedding.men>"
+            - name: SPI_EMAIL_REPLY_TO
+              value: "rsvp@sharkwedding.men"
             # Guests need an invite code from their household invitation before
             # requesting an email OTP; no passwords or passkeys exist here.
             - name: SPI_REQUIRE_INVITE_CODE
