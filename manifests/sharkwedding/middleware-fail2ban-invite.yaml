@@ -1,0 +1,19 @@
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: fail2ban-invite
+  namespace: sharkwedding
+spec:
+  plugin:
+    fail2ban:
+      rules:
+        # Backstop for /api/v1/otp/verify only (attached in
+        # ingressroute-invite.yaml). soiree-public-invite already enforces
+        # per-IP sliding-window rate limits and per-OTP attempt caps; this
+        # catches sustained brute force from a single address without banning
+        # households behind shared NAT during normal browsing.
+        statuscode: "401-403"
+        maxretry: 20
+        findtime: 10m
+        bantime: 1h
+        enabled: "true"

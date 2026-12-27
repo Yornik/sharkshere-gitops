@@ -268,3 +268,41 @@ spec:
     - name: dummy
       port: 80
       targetPort: 80
+---
+# sharkwedding.men, the public guest invitation and RSVP host at the zone
+# apex. Direct A/AAAA records pointing at the jump hosts so a CNAME never
+# sits at the apex or interferes with DANE TLSA on _443._tcp.sharkwedding.men.
+apiVersion: v1
+kind: Service
+metadata:
+  name: dns-sharkwedding-men
+  namespace: external-dns
+  annotations:
+    external-dns.kubernetes.io/hostname: sharkwedding.men
+    external-dns.kubernetes.io/target: 78.47.240.158,77.42.94.152,2a01:4f8:1c19:60c2::1,2a01:4f9:c014:e6de::1
+    external-dns.kubernetes.io/ttl: "3600"
+spec:
+  type: ClusterIP
+  ports:
+    - name: dummy
+      port: 80
+      targetPort: 80
+---
+# plan.sharkwedding.men, the private Soiree wedding planner host. Direct
+# A/AAAA records (same pattern as rtc.finfra.party) so DANE TLSA on
+# _443._tcp.plan.sharkwedding.men stays free of CNAME indirection.
+apiVersion: v1
+kind: Service
+metadata:
+  name: dns-plan-sharkwedding-men
+  namespace: external-dns
+  annotations:
+    external-dns.kubernetes.io/hostname: plan.sharkwedding.men
+    external-dns.kubernetes.io/target: 78.47.240.158,77.42.94.152,2a01:4f8:1c19:60c2::1,2a01:4f9:c014:e6de::1
+    external-dns.kubernetes.io/ttl: "3600"
+spec:
+  type: ClusterIP
+  ports:
+    - name: dummy
+      port: 80
+      targetPort: 80

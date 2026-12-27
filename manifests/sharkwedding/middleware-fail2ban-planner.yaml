@@ -1,0 +1,17 @@
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: fail2ban-planner
+  namespace: sharkwedding
+spec:
+  plugin:
+    fail2ban:
+      rules:
+        # Backstop for the Soiree organiser login endpoints only (attached in
+        # ingressroute-planner.yaml). Never attach to the catch-all route
+        # because signed-out requests to /api/v1 return 401 by design.
+        statuscode: "401-403"
+        maxretry: 30
+        findtime: 10m
+        bantime: 1h
+        enabled: "true"

@@ -19,10 +19,10 @@ data:
     Canonical: https://argocd.fedishark.eu/.well-known/security.txt
     -----BEGIN PGP SIGNATURE-----
 
-    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazBHvAAKCRBU4JjP/vBd
-    OtEDAP9VSFEnYwsoq3GbbXNc2C6h1zxrKoZnTHoBWYUrqXO0BAD/XrY06s1SzVL4
-    uSemFMrZx3Ym7IgyTedfr0vpFOFBNwY=
-    =TrEb
+    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazDYTwAKCRBU4JjP/vBd
+    OkIpAQDDa4bxEkt6g4BvKIZnBX8dBPNNbcDAnCSzm2rE2DvlGgD/bMfDFyUflJng
+    cx2QCquzhrtmfcefsNnkypRXGEMgtQA=
+    =nMaJ
     -----END PGP SIGNATURE-----
 
   bokings-driessen.party.security.txt: |
@@ -36,10 +36,10 @@ data:
     Canonical: https://bokings-driessen.party/.well-known/security.txt
     -----BEGIN PGP SIGNATURE-----
 
-    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazBHvAAKCRBU4JjP/vBd
-    OuAUAQDNQZ8o1iDCKzm9zHjI4aJjyEcPRidsxps2csA9X8fKAAD+KlhhIK5asyWn
-    wVzNgNdfwGRcStP09YpZNjIZGSmQpwU=
-    =HyNQ
+    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazDYTwAKCRBU4JjP/vBd
+    OrawAP0aTTZ757ZKw8Gk3JSSrJklh5pv/EIWeT8psyQBywZppAEAhPW5HuN0AuFs
+    rg1h9cbL0HZbiCzZT6Mrfe3Xj98GeAE=
+    =PJ2q
     -----END PGP SIGNATURE-----
 
   books.yornik.eu.security.txt: |
@@ -53,10 +53,10 @@ data:
     Canonical: https://books.yornik.eu/.well-known/security.txt
     -----BEGIN PGP SIGNATURE-----
 
-    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazBHvQAKCRBU4JjP/vBd
-    OiChAQC4fSNjnYGcO3RGvRTyR2QnQAQr21Z+GEZJ2omTJNRDEAEAwOXDPbro7oWG
-    QaLMprxELjG4i9zDsGe7akOh84h9DwA=
-    =t0XG
+    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazDYTwAKCRBU4JjP/vBd
+    OoxEAQDgB39Gi+q5CFgbfnSwrbublNReurWlJbWkyMCLNiqMGAD8DRTwUvDc7NZh
+    onoghXea/wDHQ/W6IlTewQ0uDnUw0gQ=
+    =k5rW
     -----END PGP SIGNATURE-----
 
   cavecafe.party.security.txt: |
@@ -70,10 +70,10 @@ data:
     Canonical: https://cavecafe.party/.well-known/security.txt
     -----BEGIN PGP SIGNATURE-----
 
-    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazBHvQAKCRBU4JjP/vBd
-    OgygAP927G92LHXaPJOqcguAc1gMjplhB2UdbXTVP/uL99GeJQD/dX5mbcoXJKoN
-    9zcqk26Kn5JtZvc2rcVdu8ZjwsrWEwo=
-    =zbBc
+    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazDYUAAKCRBU4JjP/vBd
+    Ov62AQCR7Mj+JLew9tpytDqYzWqrCFVRIy2OIqq8k48/RdvKXQEAirZ7os3kO6Rx
+    TWsM7Kg54xd2JevB8po0mxIFYzCE4gk=
+    =j3Ca
     -----END PGP SIGNATURE-----
 
   chat.yornik.eu.security.txt: |
@@ -87,10 +87,10 @@ data:
     Canonical: https://chat.yornik.eu/.well-known/security.txt
     -----BEGIN PGP SIGNATURE-----
 
-    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazBHvQAKCRBU4JjP/vBd
-    Ojl0APwK04QuLVs80Mjiz11BYO1BNSSarv9pYy83IDwY6GLQsAD7BsRkpdQzJvYq
-    LcJJcFdMl0QEfgQZszGGfYycFxYBVwg=
-    =ODGx
+    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazDYUAAKCRBU4JjP/vBd
+    OpzWAQCjLT97KV6o1BgWsf0uVT4Jmtsl93LmJDkUHv7zzl2OmwEA7if5w4XXCzgX
+    1D9r/iUfi8Ef7Y5PAE7pAfJBSp+Ctwg=
+    =xEj8
     -----END PGP SIGNATURE-----
 
   fedishark.eu.security.txt: |
@@ -104,10 +104,10 @@ data:
     Canonical: https://fedishark.eu/.well-known/security.txt
     -----BEGIN PGP SIGNATURE-----
 
-    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazBHvQAKCRBU4JjP/vBd
-    OlUpAP9YdHLmxOB8dby/qqPKnx8y0x+D+li/+7TqjEbDyLmtXwD+OiqFZ9TjLvdF
-    Uhb22fGskkkzaBbC9VoGdSd9mmZTUQY=
-    =XCH0
+    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazDYUAAKCRBU4JjP/vBd
+    Ojw9AP4qpYqxGLsvZjygWSVdB5wIR9XQj86NCTYI4JSzDWZMrQEAvsedXQnbx7R5
+    NLiX/LZqCnQPKpPZXA0miU+fRdqSrws=
+    =Wb/8
     -----END PGP SIGNATURE-----
 
   finfra.party.security.txt: |
@@ -121,10 +121,10 @@ data:
     Canonical: https://finfra.party/.well-known/security.txt
     -----BEGIN PGP SIGNATURE-----
 
-    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazBHvQAKCRBU4JjP/vBd
-    OkCdAQCpCzOjWrywrIoVCe0M/YefpKHnrbWAVCiws/kZbR6n2AEApB7/OoqbthqQ
-    hp3AUccyJckw61qyMKvCBWBbMQAETwU=
-    =yINp
+    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazDYUAAKCRBU4JjP/vBd
+    OrnFAP4xCTHtqznQrvnSVJVZKwwHRUXyB3AWJlM+UgjFzdSQwwD+N8a/jwe+yTfy
+    ofZZUSpeoSF/rUvwgl+6NNJ/zEG2Sws=
+    =eQdG
     -----END PGP SIGNATURE-----
 
   git.yornik.eu.security.txt: |
@@ -138,10 +138,10 @@ data:
     Canonical: https://git.yornik.eu/.well-known/security.txt
     -----BEGIN PGP SIGNATURE-----
 
-    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazBHvQAKCRBU4JjP/vBd
-    OoMFAQDvEP90KXc0XWnZF4c/x1Zn+VXSXaZfBRhDMDUAMvx5JAD+KIJ85hiMvWl4
-    sXj19x2OrARzVQ/NXNlhr51vbqt07AA=
-    =ZHGr
+    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazDYUAAKCRBU4JjP/vBd
+    Og/WAQDUdXlcd2kf0bkmBQVXwHUkdplhL/Yv2NEz0L4mhqfYyAD/aNncCiFTYBDz
+    7AoC38ceoX5DgFEAZPxiPlbXCCyO3QI=
+    =GsWr
     -----END PGP SIGNATURE-----
 
   jelly.yornik.eu.security.txt: |
@@ -155,10 +155,10 @@ data:
     Canonical: https://jelly.yornik.eu/.well-known/security.txt
     -----BEGIN PGP SIGNATURE-----
 
-    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazBHvQAKCRBU4JjP/vBd
-    OlF+APwIYSSi4rZgUxEOgZJ6xMbQ64EPGi3Ewb/3NkPxbDy93QD/SWkCwQJYRPHb
-    Py6YsJ9SsjntlWDrZ6/LnkVy3K39bAY=
-    =Oeaf
+    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazDYUAAKCRBU4JjP/vBd
+    OjKEAQDFu9mJLfuf7y7ooVaxTswagZp3BbZVFfW6SN45b12IGQEAk6nDA70EfpK/
+    dV4izRRBjZ2ZHlP4paIKk4O/WdWCHwQ=
+    =5+wV
     -----END PGP SIGNATURE-----
 
   media.finfra.party.security.txt: |
@@ -172,10 +172,10 @@ data:
     Canonical: https://media.finfra.party/.well-known/security.txt
     -----BEGIN PGP SIGNATURE-----
 
-    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazBHvQAKCRBU4JjP/vBd
-    Ov9mAP9kHfZIlfHKHk/WsQsA5tNt/DZIklukHpzXfprwriVqAwEAmh1kJr2fFn/Z
-    dh/QP6B+XJ8NEyKNC7VK5L476w1d3g4=
-    =8ULS
+    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazDYUAAKCRBU4JjP/vBd
+    OlP+AQDHrO9lZyEwzmFI3X3r2c9kuKu6pilNqkDkQ8k3+ez1bgEAluZ3ViKHebRN
+    Cv33Bxn16wVGa5+nE9bSb11uleNTjwI=
+    =Ebry
     -----END PGP SIGNATURE-----
 
   omni.fedishark.eu.security.txt: |
@@ -189,10 +189,10 @@ data:
     Canonical: https://omni.fedishark.eu/.well-known/security.txt
     -----BEGIN PGP SIGNATURE-----
 
-    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazBHvQAKCRBU4JjP/vBd
-    Ok1rAQCYyxSDH9ywc/EwVBx4bHbyPGAhmywbtMuTHG42AYt76QD9H9QEvdVW1tI9
-    VsOGpSt/pRWhM3DncZH/pUUrgiiITA4=
-    =Q6Gq
+    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazDYUAAKCRBU4JjP/vBd
+    Ot71AQC7pHLGtGIhQaml880O4Wct/ZtRXBeP+HRUIzsZqD4a1QD9HEH6+hq8hVyz
+    rWH0H/bLGNXbXQvdhBkQjvUfZVhgGwg=
+    =hgN/
     -----END PGP SIGNATURE-----
 
   passwords.yornik.eu.security.txt: |
@@ -206,10 +206,27 @@ data:
     Canonical: https://passwords.yornik.eu/.well-known/security.txt
     -----BEGIN PGP SIGNATURE-----
 
-    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazBHvQAKCRBU4JjP/vBd
-    OqJiAP9ku6c7HDkRhTueVm4FoEOpzjOsoF/1tCJvYeLSRd1oYQEAoJQwzogkD4Ch
-    X9ptivUepoRvbHCG/ElyjbuP//abtg0=
-    =CZPN
+    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazDYUAAKCRBU4JjP/vBd
+    OhtgAQDUkjupSjwtCioFVO6yKSGtZ5T0ueTsLfmWboNHqt6megD/d/g/NeI3p9GJ
+    8weAXa30flqW16S2xjIUyNSvSIFxkQY=
+    =zw/D
+    -----END PGP SIGNATURE-----
+
+  plan.sharkwedding.men.security.txt: |
+    -----BEGIN PGP SIGNED MESSAGE-----
+    Hash: SHA512
+
+    Contact: mailto:security@yornik.nl
+    Encryption: https://api.protonmail.ch/pks/lookup?op=get&search=security@yornik.nl
+    Expires: 2027-10-12T00:00:00.000Z
+    Preferred-Languages: en, nl
+    Canonical: https://plan.sharkwedding.men/.well-known/security.txt
+    -----BEGIN PGP SIGNATURE-----
+
+    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazDYUAAKCRBU4JjP/vBd
+    Ote8AP466viF3fL+Z3FstZiKpB2xaBeBYKGmvVmVRKOz3BWsmAEAo7lMvnxm00lj
+    EfBnXNeeGbeCctKd1lcZWdvVkZnbewU=
+    =UhWX
     -----END PGP SIGNATURE-----
 
   plan.yornik.eu.security.txt: |
@@ -223,10 +240,10 @@ data:
     Canonical: https://plan.yornik.eu/.well-known/security.txt
     -----BEGIN PGP SIGNATURE-----
 
-    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazBHvQAKCRBU4JjP/vBd
-    OgceAP9dz5nlAikqiDpcRv7QYznI2y1IQln2BtKvuUdtqTPHcwD9FesdSi2h/gJt
-    s9JfoOlEqn+AT7hlEp3UCbfA+susyw0=
-    =jsxj
+    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazDYUAAKCRBU4JjP/vBd
+    OguJAQDaToSjwP0O9k1bXuuM5nvSownJNWNOrAkyhvZUYWvlYAEAvJd5RK6PH9sT
+    5/AtnfBbrrk1zS0Pbll2DiA5M4NREgY=
+    =0Z/f
     -----END PGP SIGNATURE-----
 
   pub.fedishark.eu.security.txt: |
@@ -240,10 +257,10 @@ data:
     Canonical: https://pub.fedishark.eu/.well-known/security.txt
     -----BEGIN PGP SIGNATURE-----
 
-    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazBHvQAKCRBU4JjP/vBd
-    Or69AQDdV1AVrMnYJGY3oMwiAtZLJ46uIr+pjiXR8eM6mVepfwD/S/wVqkY9PaTX
-    9s7BKThAqdDOBmv2TG++9TVhNJCO2QQ=
-    =rjpZ
+    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazDYUAAKCRBU4JjP/vBd
+    OjeWAQC6rRQaGPwuwiFVsJKoLZ1QzfE35bfo3McbxOIGDdpNSwD/aMEmJggwH8tm
+    oINs20wPly50vh6zBfS0jkv/N/5JEQ4=
+    =NLYT
     -----END PGP SIGNATURE-----
 
   registry.git.yornik.eu.security.txt: |
@@ -257,10 +274,10 @@ data:
     Canonical: https://registry.git.yornik.eu/.well-known/security.txt
     -----BEGIN PGP SIGNATURE-----
 
-    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazBHvQAKCRBU4JjP/vBd
-    Oss1AP0Qxr6Ta4lJK0vekucsckyBPAef+AulSJipw1v29Pv4twEAthwOzlZMfDGh
-    Y4Rehc5dac9JAxBRTkfArkfTBPYSwgg=
-    =C57h
+    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazDYUAAKCRBU4JjP/vBd
+    OtSxAQDj7h4lPO7URA6w4GLSgEHYRqsqwUWD5jZNSuyiiCpP3wEA9ve83EYdHxDg
+    U2MjELUrwpKFIVnUGHIY5TcdKkT+2gk=
+    =MGC3
     -----END PGP SIGNATURE-----
 
   rtc.finfra.party.security.txt: |
@@ -274,10 +291,10 @@ data:
     Canonical: https://rtc.finfra.party/.well-known/security.txt
     -----BEGIN PGP SIGNATURE-----
 
-    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazBHvQAKCRBU4JjP/vBd
-    Og/BAP9wkfWk+DyouM78jMioakjxtT3OPA6G6wNgNfVWJzvWvwEAqWQhCcGsznIa
-    OWf4wVDRpMVWAipto8v9DTxsYgmZ8w0=
-    =Bo9G
+    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazDYUAAKCRBU4JjP/vBd
+    OiBmAQDGYU4gzXLLBDTG/RXW1cAXMC4cXfRpD0U76roXzaYhZQEA0D9orP7EcI9m
+    ueLF95gw6cnQFN7kN0ooWW7MlutKOQ0=
+    =qvNP
     -----END PGP SIGNATURE-----
 
   secrets.yornik.eu.security.txt: |
@@ -291,10 +308,10 @@ data:
     Canonical: https://secrets.yornik.eu/.well-known/security.txt
     -----BEGIN PGP SIGNATURE-----
 
-    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazBHvQAKCRBU4JjP/vBd
-    Oo22AP9s6TdDiBPb9jF5yhQe7fxZmSGZCyl7En+jyXI5CcE5aAD/VVgZLg3fVuN1
-    JnAWZrbCpOYC5f/gQ8UEt+Y5e77qWAo=
-    =Hc5q
+    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazDYUAAKCRBU4JjP/vBd
+    OrqSAQCzEWR7JKeoisFUdYf22imCDCkQbbwrd80EDycRnnp/xQEAg48esbMybnuz
+    BntArWhaCMgGP/6svDpyz6a+5nuGJQk=
+    =cq9/
     -----END PGP SIGNATURE-----
 
   secure-share.yornik.eu.security.txt: |
@@ -308,10 +325,27 @@ data:
     Canonical: https://secure-share.yornik.eu/.well-known/security.txt
     -----BEGIN PGP SIGNATURE-----
 
-    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazBHvQAKCRBU4JjP/vBd
-    Oj6DAQCpKaLOn9mKel4PcPUzyl2D3K9RJ0PHv4OOVVRINc9hkwD+JfuQzVoUXB/6
-    LK/1Qp3X9HClg0uDuOfHOX1zQ/pCMQU=
-    =3hBo
+    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazDYUAAKCRBU4JjP/vBd
+    OmFVAQCpMu5CXc2duMU3S1a9omrYQL9J34WyXfrQYRZAZ/JGyQEA5N3TmVDAcB6U
+    Oy1YTF2dKTa3A7aW1Zu4gFGvY5dTSAg=
+    =ECc9
+    -----END PGP SIGNATURE-----
+
+  sharkwedding.men.security.txt: |
+    -----BEGIN PGP SIGNED MESSAGE-----
+    Hash: SHA512
+
+    Contact: mailto:security@yornik.nl
+    Encryption: https://api.protonmail.ch/pks/lookup?op=get&search=security@yornik.nl
+    Expires: 2027-10-12T00:00:00.000Z
+    Preferred-Languages: en, nl
+    Canonical: https://sharkwedding.men/.well-known/security.txt
+    -----BEGIN PGP SIGNATURE-----
+
+    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazDYUAAKCRBU4JjP/vBd
+    OlDVAP4yZNTPu8hp8cLSz8HQEtAv+/JQFd8weXtQ6xOTfX2axgD/XgOJzfvG2Lvj
+    pgEHtlmAQHcN+a2JB1D3UCPzzt2KIgY=
+    =+HHJ
     -----END PGP SIGNATURE-----
 
   todo.yornik.eu.security.txt: |
@@ -325,10 +359,10 @@ data:
     Canonical: https://todo.yornik.eu/.well-known/security.txt
     -----BEGIN PGP SIGNATURE-----
 
-    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazBHvQAKCRBU4JjP/vBd
-    Oi9qAQCuTJ/RYvAhwAt3F1nHylE+uMz/pRnpOuJe9szSLIDydQD/c8BzgoQDHvUJ
-    0lQE3UOJIAfSTzWzvVhrvsI4TbM1FQI=
-    =PkG0
+    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazDYUAAKCRBU4JjP/vBd
+    OmwgAP912/sh8u3rI1rrURFqpodAz97nCXXbUnqLtufdSeTCZwEAi/pVCEIxAbyt
+    aB56/KCaExozytYxMocFKWdbA3aA4Q4=
+    =U8KH
     -----END PGP SIGNATURE-----
 
   www.bokings-driessen.party.security.txt: |
@@ -342,10 +376,10 @@ data:
     Canonical: https://www.bokings-driessen.party/.well-known/security.txt
     -----BEGIN PGP SIGNATURE-----
 
-    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazBHvQAKCRBU4JjP/vBd
-    OognAQCFzIpEz8/02K7TkduO47lj+RSED/ht0cVJ+twrMP7qYAEAu1tq7matxsLg
-    p5SpU30BNzffEBRKZGIfPACu0E4f/ww=
-    =A2v7
+    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazDYUAAKCRBU4JjP/vBd
+    OlYSAP46zHwv1OumvzURqq1i88vRXzMeKnSSEcgihAkgNMgPugD/X6TQD0CzV2CH
+    EqHr6JfwZjRbCBZ9CpqSho4QgQo0RwI=
+    =BVuG
     -----END PGP SIGNATURE-----
 
   www.fedishark.eu.security.txt: |
@@ -359,10 +393,10 @@ data:
     Canonical: https://www.fedishark.eu/.well-known/security.txt
     -----BEGIN PGP SIGNATURE-----
 
-    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazBHvQAKCRBU4JjP/vBd
-    OixqAP0ZuULuo6oedu3elEjo8fonFbg8C4R9ID7ky1IiiaAjoAEA/Qru/ojg32lH
-    tSJsxVrs9T3RxmEdIxcDxs1yOHHkGwY=
-    =nphF
+    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazDYUAAKCRBU4JjP/vBd
+    OkQRAP9f9pMeTIOJFp5/GhCdFNuQADCTiy5rOGoBuuKkUNq34QD9HJV/fgow9e5b
+    x1hKaiiPPMsr9Bh3uLUBIHc3qTfSqQs=
+    =vCXg
     -----END PGP SIGNATURE-----
 
   www.yornik.eu.security.txt: |
@@ -376,10 +410,10 @@ data:
     Canonical: https://www.yornik.eu/.well-known/security.txt
     -----BEGIN PGP SIGNATURE-----
 
-    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazBHvQAKCRBU4JjP/vBd
-    OuCnAQCiiBUcp6np/ARne/swoTxTK3iMlwScAVCQAnlKm/TihgD+LmkXc/Nxgko9
-    ReEi43yFuUArNoTVQhbYyprMTVkjuQY=
-    =+iWw
+    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazDYUAAKCRBU4JjP/vBd
+    OinZAQCNkCijGDFzkC3CcfADBYTU+8oQGUzUq8C5Oc0vT35tbwD+J3M7Q1qMTqhS
+    xJJ2akVBnU3Qqsfhd4kQM15mjvKurAg=
+    =jJTA
     -----END PGP SIGNATURE-----
 
   yornik.eu.security.txt: |
@@ -393,10 +427,10 @@ data:
     Canonical: https://yornik.eu/.well-known/security.txt
     -----BEGIN PGP SIGNATURE-----
 
-    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazBHvQAKCRBU4JjP/vBd
-    OgYhAQChpm5zIH18NuMaXJfCpwD8qJsFCwiQvSJGkxAyF6EEwgD8CduON+vIg9H2
-    ou1e744PoNyFHU0Z+pkdfTR1oLNZJgw=
-    =4sdk
+    iHUEARYKAB0WIQSoD59vXmkclgazBc1U4JjP/vBdOgUCazDYUAAKCRBU4JjP/vBd
+    OhV7AQCSpnPdBjTuGtO3KRuYS0SEeWDCGNoGxZThA+VznWgtAgD/RfiOsSUacj5p
+    usitUYNGLYdlhmIhN8Wkj6fWMUGSjQU=
+    =KyiC
     -----END PGP SIGNATURE-----
 
   pgp-key.txt: |
