@@ -10,6 +10,8 @@ spec:
     stsPreload: true
     forceSTSHeader: true
     # optional but sensible hardening
+    # Omit browserXssFilter (X-XSS-Protection): deprecated; CSP replaces it
+    # (pentest findings F-05, O-03).
     contentTypeNosniff: true
     frameDeny: true
     referrerPolicy: "no-referrer"

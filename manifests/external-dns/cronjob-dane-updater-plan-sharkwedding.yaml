@@ -3,9 +3,8 @@
 # dane-updater-sharkwedding (09:43), clear of all existing DANE, CAA and mail
 # jobs.
 #
-# DNSSEC is disabled on sharkwedding.men as of 2026-12-27; enable DNSSEC in
-# Cloudflare and publish the DS record at the registrar so DANE validators
-# enforce this TLSA record.
+# DNSSEC was enabled on sharkwedding.men on 2026-12-27 after an 8-hour unsigned
+# window; see docs/incidents/2026-12-27-sharkwedding-dnssec-missing.md.
 apiVersion: batch/v1
 kind: CronJob
 metadata:
