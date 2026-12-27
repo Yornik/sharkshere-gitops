@@ -35,11 +35,12 @@ spec:
           type: RuntimeDefault
       containers:
         - name: soiree
-          # v1.7.0 carries the :8081 internal invitation API, organiser Guests
-          # tab, sponsors toggle, linked planner task owners, and Kanban fixes.
+          # v1.8.0 carries the :8081 internal invitation API, organiser Guests
+          # tab, sponsors toggle, linked planner task owners, Kanban fixes,
+          # SOIREE_LANGUAGE / SOIREE_LANGUAGES controls, and mobile admin fixes.
           # Never pin older than v1.0.0 (pre-v1.0.0 lacked RequireWrite auth on
           # /api/v1).
-          image: ghcr.io/yornik/soiree:v1.7.0
+          image: ghcr.io/yornik/soiree:v1.8.0
           ports:
             - name: http
               containerPort: 8080
@@ -101,6 +102,13 @@ spec:
               value: "EUR"
             - name: SOIREE_LOCALE
               value: "nl-NL"
+            # Default interface, account email, and reminder language to
+            # English while keeping nl-NL EUR number formatting. Restrict the
+            # flag switcher and account selectors to English and Dutch.
+            - name: SOIREE_LANGUAGE
+              value: "en"
+            - name: SOIREE_LANGUAGES
+              value: "en,nl"
             # Enables WebAuthn passkeys bound to RP ID plan.sharkwedding.men
             # and builds absolute password-reset links.
             - name: SOIREE_BASE_URL
