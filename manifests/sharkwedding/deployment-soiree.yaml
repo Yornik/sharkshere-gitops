@@ -35,9 +35,9 @@ spec:
           type: RuntimeDefault
       containers:
         - name: soiree
-          # DRAFT gate: v1.6.0 carries the :8081 internal invitation API and
-          # the organiser Guests tab (Yornik/soiree PR #166). Never pin older
-          # than v1.0.0 (pre-v1.0.0 lacked RequireWrite auth on /api/v1).
+          # v1.6.0 carries the :8081 internal invitation API and the organiser
+          # Guests tab. Never pin older than v1.0.0 (pre-v1.0.0 lacked
+          # RequireWrite auth on /api/v1).
           image: ghcr.io/yornik/soiree:v1.6.0
           ports:
             - name: http
