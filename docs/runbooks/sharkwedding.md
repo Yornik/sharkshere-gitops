@@ -32,7 +32,7 @@ This runbook covers the `sharkwedding` application stack. It runs 2 workloads in
 NOTE: This stack relies on 2 upstream image releases that publish after their feature pull requests merge.
 
 1. Confirm `ghcr.io/yornik/soiree-public-invite:v0.1.1` exists in GHCR.
-2. Confirm `ghcr.io/yornik/soiree:v1.6.0` exists in GHCR.
+2. Confirm `ghcr.io/yornik/soiree:v1.7.0` exists in GHCR.
 3. Review the encrypted values in `manifests/sharkwedding/sharkwedding-app.enc.yaml` with SOPS.
 
 ```sh
