@@ -8,7 +8,7 @@ metadata:
     app.kubernetes.io/instance: sharkwedding
 spec:
   replicas: 1
-  # Stateless deployment backed by shared-pg. Recreate is unnecessary because
+  # Stateless deployment backed by soiree-pg. Recreate is unnecessary because
   # no PVC is mounted; RollingUpdate keeps the planner reachable across bumps.
   strategy:
     type: RollingUpdate
@@ -24,6 +24,10 @@ spec:
       labels:
         app.kubernetes.io/name: soiree
         app.kubernetes.io/instance: sharkwedding
+      annotations:
+        # Triggers an automatic rolling restart when cutting over to soiree-pg
+        # because sharkwedding-app is a fixed-name KSOPS Secret.
+        sharkshere.io/postgres-cluster: soiree-pg
     spec:
       automountServiceAccountToken: false
       securityContext:
@@ -137,8 +141,8 @@ spec:
                 secretKeyRef:
                   name: sharkwedding-app
                   key: SMTP_PASSWORD
-            # Managed login role + Database on shared-pg. Rotate together with
-            # manifests/shared-pg/role-sharkwedding.enc.yaml.
+            # Managed login role + Database on soiree-pg. Rotate together with
+            # manifests/soiree/role-sharkwedding.enc.yaml.
             - name: DATABASE_URL
               valueFrom:
                 secretKeyRef:

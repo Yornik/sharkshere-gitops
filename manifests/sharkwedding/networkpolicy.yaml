@@ -2,7 +2,7 @@
 # sharkwedding, then allow only the exact paths required by the split
 # architecture:
 #
-#   - soiree-public-invite cannot reach shared-pg, the soiree planner port
+#   - soiree-public-invite cannot reach soiree-pg, the soiree planner port
 #     :8080, any other cluster namespace, RFC1918 LAN, or the tailnet. Its
 #     only internal target is soiree:8081 (guarded by a scoped bearer token).
 #   - soiree:8081 accepts ingress solely from soiree-public-invite pods.
@@ -76,13 +76,6 @@ spec:
           port: 53
         - protocol: TCP
           port: 53
-    - to:
-        - namespaceSelector:
-            matchLabels:
-              kubernetes.io/metadata.name: shared-pg
-      ports:
-        - protocol: TCP
-          port: 5432
     - to:
         - namespaceSelector:
             matchLabels:

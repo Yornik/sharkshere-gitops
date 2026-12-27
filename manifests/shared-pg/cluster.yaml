@@ -92,14 +92,6 @@ spec:
         login: true
         passwordSecret:
           name: shared-pg-role-artex
-      # Login role of the sharkwedding Soiree planner instance. Same pattern;
-      # connects from namespace sharkwedding with sslmode=disable. See
-      # docs/runbooks/sharkwedding.md.
-      - name: sharkwedding
-        ensure: present
-        login: true
-        passwordSecret:
-          name: shared-pg-role-sharkwedding
   monitoring:
     # Deprecated in CNPG; will be removed. We ship our own PodMonitor in
     # podmonitor.yaml so we control the release label Prometheus filters on.

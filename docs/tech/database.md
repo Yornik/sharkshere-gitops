@@ -64,10 +64,10 @@ flowchart TB
   Prom["Prometheus<br/>PodMonitor + alerts"]
 
   Prowlarr & Radarr & Sonarr & Seerr -->|"shared-pg-rw:5432"| Shared
-  ARTEX & SharkWedding -->|"shared-pg-rw:5432"| Shared
+  ARTEX -->|"shared-pg-rw:5432"| Shared
   GitLab -->|"gitlab-pg-rw:5432"| GL
   OP -->|"openproject-pg-rw:5432"| OPpg
-  Soiree -->|"soiree-pg-rw:5432"| SO
+  Soiree & SharkWedding -->|"soiree-pg-rw:5432"| SO
 
   Op -->|"reads the major"| Catalog
   Op -->|"creates pods, fails over,<br/>rolls updates"| PG
@@ -80,10 +80,10 @@ flowchart TB
 
 | Cluster | Namespace | Data / WAL | Databases, size on 2026-10-29 | Used by |
 |---|---|---|---|---|
-| `shared-pg` | `shared-pg` | 10 Gi / 5 Gi | `prowlarr-main` 13 MB, `prowlarr-log` 9 MB, `radarr-main` 14 MB, `radarr-log` 9 MB, `sonarr-main` 19 MB, `sonarr-log` 9 MB, `seerr` 9 MB, `app` 8 MB, `artex` (new 2026-12-07, size not yet read), `sharkwedding` (new 2026-12-27, size not yet read) | Prowlarr, Radarr, Sonarr, Seerr, secure-file-share, ARTEX, sharkwedding |
+| `shared-pg` | `shared-pg` | 10 Gi / 5 Gi | `prowlarr-main` 13 MB, `prowlarr-log` 9 MB, `radarr-main` 14 MB, `radarr-log` 9 MB, `sonarr-main` 19 MB, `sonarr-log` 9 MB, `seerr` 9 MB, `app` 8 MB, `artex` (new 2026-12-07, size not yet read) | Prowlarr, Radarr, Sonarr, Seerr, secure-file-share, ARTEX |
 | `gitlab-pg` | `gitlab` | 20 Gi / 10 Gi | `gitlabhq_production` 152 MB | GitLab CE |
 | `openproject-pg` | `openproject` | 10 Gi / 5 Gi | `openproject` 34 MB | OpenProject |
-| `soiree-pg` | `soiree` | 10 Gi / 5 Gi | `soiree` 10 MB | Soirée |
+| `soiree-pg` | `soiree` | 10 Gi / 5 Gi | `soiree` 10 MB, `sharkwedding` (migrated 2026-12-27, ~200 kB) | Soirée, sharkwedding |
 
 - `shared-pg` holds the databases of small apps that do not need a cluster of their own. GitLab, OpenProject and Soirée each have their own cluster. A bad migration in 1 app then does not touch the others.
 - The `app` database of `shared-pg` comes from `bootstrap.initdb`. No app uses it.
