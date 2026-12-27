@@ -13,6 +13,7 @@ resources:
   - servicemonitor.yaml
   - objectstore.yaml
   - cluster.yaml
+  - databases.yaml
   - scheduled-backup.yaml
   - podmonitor.yaml
 generators:

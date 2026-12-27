@@ -83,6 +83,13 @@ spec:
       ports:
         - protocol: TCP
           port: 5432
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: soiree
+      ports:
+        - protocol: TCP
+          port: 5432
     # Outbound SMTPS (465) to Resend and HTTPS (443) for optional future web
     # push; RFC1918, link-local and CGNAT/tailnet ranges stay blocked.
     - to:
