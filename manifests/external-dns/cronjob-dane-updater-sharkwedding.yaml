@@ -2,10 +2,9 @@
 # Runs at 09:43 UTC on the 10-minute daily ladder after dane-updater-chat
 # (09:33), clear of all existing DANE, CAA and mail jobs.
 #
-# DNSSEC is disabled on sharkwedding.men as of 2026-12-27; enable DNSSEC in
-# Cloudflare and publish the DS record at the registrar so DANE validators
-# enforce this TLSA record. Until TLS is live, update-tlsa.sh exits cleanly
-# without publishing a broken record.
+# DNSSEC was enabled on sharkwedding.men on 2026-12-27 after an 8-hour unsigned
+# window; see docs/incidents/2026-12-27-sharkwedding-dnssec-missing.md. Until
+# TLS is live, update-tlsa.sh exits cleanly without publishing a broken record.
 apiVersion: batch/v1
 kind: CronJob
 metadata:

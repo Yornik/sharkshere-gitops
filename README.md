@@ -68,7 +68,16 @@ NOTE: Some corrections need one action on the cluster that git cannot express. R
 3. For plain manifests, give `path` and put the manifests in `manifests/<name>/`.
 4. If the chart uses a new Helm repository, add the URL to `sourceRepos` in `bootstrap/argocd-project.yaml`. If you do not, ArgoCD reports `repository not permitted`.
 5. Add a comment for each value that is not obvious. Give the reason, not the description.
-6. Open a pull request.
+6. If the application uses a new public domain, enable DNSSEC in Cloudflare and publish the `DS` record at the registrar before merge.
+7. Open a pull request.
+8. After merge, if the application uses a new public domain or DANE TLSA records, verify live DNSSEC validation before you mark the rollout complete:
+
+   ```sh
+   dig +short DS <domain> @1.1.1.1
+   dig +dnssec +noall +comments <domain> SOA @1.1.1.1
+   ```
+
+   Confirm that `DS` returns a record and the `SOA` flags include `ad`. See [the 2026-12-27 incident](docs/incidents/2026-12-27-sharkwedding-dnssec-missing.md).
 
 ## How to add a secret
 

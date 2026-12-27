@@ -10,6 +10,9 @@ spec:
     stsPreload: true
     forceSTSHeader: true
     # optional but sensible hardening
+    # Explicit false (not omitted) so ArgoCD 3-way diff replaces the prior true
+    # value on the CRD; Traefik omits X-XSS-Protection when false (F-05, O-03).
+    browserXssFilter: false
     contentTypeNosniff: true
     frameDeny: true
     referrerPolicy: "no-referrer"

@@ -80,7 +80,16 @@ curl -fsS https://sharkwedding.men/.well-known/security.txt | head -n 6
 curl -fsS https://plan.sharkwedding.men/.well-known/security.txt | head -n 6
 ```
 
-7. Trigger the CAA and DANE CronJobs once after TLS is live.
+7. Verify live DNSSEC validation for `sharkwedding.men` before you rely on DANE TLSA records.
+
+```sh
+dig +short DS sharkwedding.men @1.1.1.1
+dig +dnssec +noall +comments sharkwedding.men SOA @1.1.1.1
+```
+
+Confirm that `DS` returns key tag `2371` and the `SOA` flags include `ad`. See [the 2026-12-27 incident](../incidents/2026-12-27-sharkwedding-dnssec-missing.md).
+
+8. Trigger the CAA and DANE CronJobs once after TLS is live.
 
 ```sh
 kubectl --context yornik-sharkshere -n external-dns create job --from=cronjob/caa-updater-sharkwedding caa-sharkwedding-init
@@ -88,9 +97,9 @@ kubectl --context yornik-sharkshere -n external-dns create job --from=cronjob/da
 kubectl --context yornik-sharkshere -n external-dns create job --from=cronjob/dane-updater-plan-sharkwedding dane-plan-sharkwedding-init
 ```
 
-8. Sign in at `https://plan.sharkwedding.men` with `BOOTSTRAP_ADMIN` and `BOOTSTRAP_PASSWORD` from `sharkwedding-app.enc.yaml`.
-9. Change the organiser password and register a passkey in account settings.
-10. Open the Guests tab, save the public invitation settings, add a test household, and verify an email-OTP RSVP at `https://sharkwedding.men`.
+9. Sign in at `https://plan.sharkwedding.men` with `BOOTSTRAP_ADMIN` and `BOOTSTRAP_PASSWORD` from `sharkwedding-app.enc.yaml`.
+10. Change the organiser password and register a passkey in account settings.
+11. Open the Guests tab, save the public invitation settings, add a test household, and verify an email-OTP RSVP at `https://sharkwedding.men`.
 
 ## Rotate the internal API token
 
