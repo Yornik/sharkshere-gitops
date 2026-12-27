@@ -94,14 +94,12 @@ spec:
             # upgrade-insecure-requests stays consistent with other apps.
             - name: SOIREE_CSP
               value: "off"
+            # Single-currency EUR mode; omit SOIREE_SECONDARY_CURRENCY so the
+            # planner hides FX inputs and secondary currency conversions.
             - name: SOIREE_CURRENCY
               value: "EUR"
             - name: SOIREE_LOCALE
               value: "nl-NL"
-            - name: SOIREE_SECONDARY_CURRENCY
-              value: "IDR"
-            - name: SOIREE_SECONDARY_LOCALE
-              value: "id-ID"
             # Enables WebAuthn passkeys bound to RP ID plan.sharkwedding.men
             # and builds absolute password-reset links.
             - name: SOIREE_BASE_URL
