@@ -1,0 +1,174 @@
+# Enforced by Cilium CNI. Default-deny all ingress and egress in namespace
+# sharkwedding, then allow only the exact paths required by the split
+# architecture:
+#
+#   - soiree-public-invite cannot reach shared-pg, the soiree planner port
+#     :8080, any other cluster namespace, RFC1918 LAN, or the tailnet. Its
+#     only internal target is soiree:8081 (guarded by a scoped bearer token).
+#   - soiree:8081 accepts ingress solely from soiree-public-invite pods.
+#   - Metrics on :9090 accept ingress solely from namespace monitoring.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  namespace: sharkwedding
+spec:
+  podSelector: {}
+  policyTypes:
+    - Ingress
+    - Egress
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: soiree-ingress
+  namespace: sharkwedding
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: soiree
+      app.kubernetes.io/instance: sharkwedding
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+      ports:
+        - protocol: TCP
+          port: 8080
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: soiree-public-invite
+              app.kubernetes.io/instance: sharkwedding
+      ports:
+        - protocol: TCP
+          port: 8081
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - protocol: TCP
+          port: 9090
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: soiree-egress
+  namespace: sharkwedding
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: soiree
+      app.kubernetes.io/instance: sharkwedding
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: shared-pg
+      ports:
+        - protocol: TCP
+          port: 5432
+    # Outbound SMTPS (465) to Resend and HTTPS (443) for optional future web
+    # push; RFC1918, link-local and CGNAT/tailnet ranges stay blocked.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+              - 100.64.0.0/10
+      ports:
+        - protocol: TCP
+          port: 465
+        - protocol: TCP
+          port: 443
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: public-invite-ingress
+  namespace: sharkwedding
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: soiree-public-invite
+      app.kubernetes.io/instance: sharkwedding
+  policyTypes:
+    - Ingress
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: traefik
+      ports:
+        - protocol: TCP
+          port: 8080
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+      ports:
+        - protocol: TCP
+          port: 9090
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: public-invite-egress
+  namespace: sharkwedding
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: soiree-public-invite
+      app.kubernetes.io/instance: sharkwedding
+  policyTypes:
+    - Egress
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+      ports:
+        - protocol: UDP
+          port: 53
+        - protocol: TCP
+          port: 53
+    - to:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: soiree
+              app.kubernetes.io/instance: sharkwedding
+      ports:
+        - protocol: TCP
+          port: 8081
+    # Outbound HTTPS (443) to Resend API only; RFC1918, link-local and
+    # CGNAT/tailnet ranges stay blocked.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+              - 100.64.0.0/10
+      ports:
+        - protocol: TCP
+          port: 443

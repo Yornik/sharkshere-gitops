@@ -1,0 +1,20 @@
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+resources:
+  - namespace.yaml
+  - deployment-soiree.yaml
+  - service-soiree.yaml
+  - deployment-public-invite.yaml
+  - service-public-invite.yaml
+  - servicemonitor.yaml
+  - networkpolicy.yaml
+  - middleware-redirect-https.yaml
+  - middleware-csp-planner.yaml
+  - middleware-csp-invite.yaml
+  - middleware-fail2ban-planner.yaml
+  - middleware-fail2ban-invite.yaml
+  - ingressroute-planner.yaml
+  - ingressroute-invite.yaml
+  - ingressroute-web.yaml
+generators:
+  - secret-generator.yaml

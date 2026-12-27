@@ -1,0 +1,26 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: soiree-public-invite
+  namespace: sharkwedding
+  labels:
+    app.kubernetes.io/name: soiree-public-invite
+    app.kubernetes.io/instance: sharkwedding
+  # DNS for the zone apex sharkwedding.men is published via the dummy Service
+  # dns-sharkwedding-men in manifests/external-dns/dns-records.yaml, pointing
+  # directly at the jump host A/AAAA addresses so DANE TLSA remains valid.
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: soiree-public-invite
+    app.kubernetes.io/instance: sharkwedding
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP
+    # Selected by the ServiceMonitor; absent from all IngressRoutes.
+    - name: metrics
+      port: 9090
+      targetPort: metrics
+      protocol: TCP

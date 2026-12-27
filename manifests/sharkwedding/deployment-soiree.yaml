@@ -1,0 +1,171 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: soiree
+  namespace: sharkwedding
+  labels:
+    app.kubernetes.io/name: soiree
+    app.kubernetes.io/instance: sharkwedding
+spec:
+  replicas: 1
+  # Stateless deployment backed by shared-pg. Recreate is unnecessary because
+  # no PVC is mounted; RollingUpdate keeps the planner reachable across bumps.
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: soiree
+      app.kubernetes.io/instance: sharkwedding
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: soiree
+        app.kubernetes.io/instance: sharkwedding
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: soiree
+          # DRAFT gate: v1.6.0 carries the :8081 internal invitation API and
+          # the organiser Guests tab (Yornik/soiree PR #166). Never pin older
+          # than v1.0.0 (pre-v1.0.0 lacked RequireWrite auth on /api/v1).
+          image: ghcr.io/yornik/soiree:v1.6.0
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+            # ClusterIP-only private listener for soiree-public-invite.
+            # Cilium NetworkPolicy restricts ingress on :8081 to pods with
+            # app.kubernetes.io/name=soiree-public-invite in this namespace.
+            - name: internal
+              containerPort: 8081
+              protocol: TCP
+            # Dedicated Prometheus exposition listener; absent from all
+            # IngressRoutes and restricted to namespace monitoring by Cilium.
+            - name: metrics
+              containerPort: 9090
+              protocol: TCP
+          env:
+            - name: SOIREE_LISTEN_ADDR
+              value: ":8080"
+            - name: SOIREE_METRICS_ADDR
+              value: ":9090"
+            - name: SOIREE_INTERNAL_LISTEN_ADDR
+              value: ":8081"
+            - name: SOIREE_INTERNAL_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: sharkwedding-app
+                  key: SOIREE_INTERNAL_TOKEN
+            # Event identity stays inside the SOPS secret so names, taglines
+            # and dates never appear in plaintext in this public repository.
+            - name: SOIREE_EVENT_NAME
+              valueFrom:
+                secretKeyRef:
+                  name: sharkwedding-app
+                  key: EVENT_NAME
+            - name: SOIREE_EVENT_TAGLINE
+              valueFrom:
+                secretKeyRef:
+                  name: sharkwedding-app
+                  key: EVENT_TAGLINE
+            - name: SOIREE_EVENT_DATE
+              valueFrom:
+                secretKeyRef:
+                  name: sharkwedding-app
+                  key: EVENT_DATE
+            # Keep the planner private behind login; never publish event
+            # metadata in the unauthenticated HTML shell.
+            - name: SOIREE_PUBLIC_EVENT_DETAILS
+              value: "false"
+            # Disallow search indexing on the planner hostname.
+            - name: SOIREE_ALLOW_INDEXING
+              value: "false"
+            # Traefik owns the CSP header via middleware-csp-planner so
+            # upgrade-insecure-requests stays consistent with other apps.
+            - name: SOIREE_CSP
+              value: "off"
+            - name: SOIREE_CURRENCY
+              value: "EUR"
+            - name: SOIREE_LOCALE
+              value: "nl-NL"
+            - name: SOIREE_SECONDARY_CURRENCY
+              value: "IDR"
+            - name: SOIREE_SECONDARY_LOCALE
+              value: "id-ID"
+            # Enables WebAuthn passkeys bound to RP ID plan.sharkwedding.men
+            # and builds absolute password-reset links.
+            - name: SOIREE_BASE_URL
+              value: "https://plan.sharkwedding.men"
+            # Traefik terminates TLS and sets X-Forwarded-For / Proto.
+            - name: SOIREE_TRUST_PROXY_HEADERS
+              value: "true"
+            # Transactional mail through Resend on verified subdomain
+            # plan.sharkwedding.men (DKIM + SPF configured in Cloudflare).
+            - name: SOIREE_SMTP_HOST
+              value: "smtp.resend.com"
+            - name: SOIREE_SMTP_PORT
+              value: "465"
+            - name: SOIREE_SMTP_USER
+              value: "resend"
+            - name: SOIREE_SMTP_FROM
+              value: "planner@plan.sharkwedding.men"
+            - name: SOIREE_SMTP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: sharkwedding-app
+                  key: SMTP_PASSWORD
+            # Managed login role + Database on shared-pg. Rotate together with
+            # manifests/shared-pg/role-sharkwedding.enc.yaml.
+            - name: DATABASE_URL
+              valueFrom:
+                secretKeyRef:
+                  name: sharkwedding-app
+                  key: DATABASE_URL
+            - name: SOIREE_BOOTSTRAP_ADMIN
+              valueFrom:
+                secretKeyRef:
+                  name: sharkwedding-app
+                  key: BOOTSTRAP_ADMIN
+            - name: SOIREE_BOOTSTRAP_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: sharkwedding-app
+                  key: BOOTSTRAP_PASSWORD
+            - name: GOMEMLIMIT
+              value: "192MiB"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 15
+            timeoutSeconds: 3
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 5
+            periodSeconds: 10
+            timeoutSeconds: 3
+          resources:
+            requests:
+              cpu: 20m
+              memory: 64Mi
+            limits:
+              memory: 256Mi

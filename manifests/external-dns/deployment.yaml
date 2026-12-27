@@ -50,6 +50,13 @@ spec:
             # secret.enc.yaml already reaches the zone (verified against
             # the API on 2026-11-29: the token lists it).
             - --domain-filter=cavecafe.party
+            # sharkwedding.men, the wedding planner and public invitation
+            # zone of its own in the same account. The apex serves the
+            # public guest invite (dns-sharkwedding-men) and plan serves
+            # Soiree (dns-plan-sharkwedding-men). The Cloudflare token in
+            # secret.enc.yaml already reaches the zone (verified against
+            # the API on 2026-12-27: the token lists it).
+            - --domain-filter=sharkwedding.men
             - --policy=upsert-only
             - --registry=txt
             - --txt-owner-id=sharkshere

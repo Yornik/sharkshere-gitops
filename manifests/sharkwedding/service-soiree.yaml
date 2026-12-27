@@ -1,0 +1,33 @@
+apiVersion: v1
+kind: Service
+metadata:
+  name: soiree
+  namespace: sharkwedding
+  labels:
+    app.kubernetes.io/name: soiree
+    app.kubernetes.io/instance: sharkwedding
+  # DNS for plan.sharkwedding.men is published via a direct A/AAAA dummy
+  # Service in manifests/external-dns/dns-records.yaml rather than a CNAME
+  # annotation here, so DANE TLSA on _443._tcp.plan.sharkwedding.men stays
+  # free of CNAME validator indirection.
+spec:
+  type: ClusterIP
+  selector:
+    app.kubernetes.io/name: soiree
+    app.kubernetes.io/instance: sharkwedding
+  ports:
+    - name: http
+      port: 8080
+      targetPort: http
+      protocol: TCP
+    # Private guest-invitation API consumed solely by soiree-public-invite.
+    # Never referenced in any IngressRoute.
+    - name: internal
+      port: 8081
+      targetPort: internal
+      protocol: TCP
+    # Selected by the ServiceMonitor; absent from all IngressRoutes.
+    - name: metrics
+      port: 9090
+      targetPort: metrics
+      protocol: TCP

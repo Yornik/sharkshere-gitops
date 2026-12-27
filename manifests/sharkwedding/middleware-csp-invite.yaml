@@ -1,0 +1,12 @@
+apiVersion: traefik.io/v1alpha1
+kind: Middleware
+metadata:
+  name: csp-invite
+  namespace: sharkwedding
+spec:
+  headers:
+    # Strict zero-CDN policy for the public invitation app at
+    # sharkwedding.men. Fonts, stylesheets and JavaScript are vendored and
+    # embedded in the Rust binary; no third-party origins are permitted.
+    customResponseHeaders:
+      Content-Security-Policy: "default-src 'none'; base-uri 'none'; frame-ancestors 'none'; form-action 'self'; object-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; connect-src 'self'; upgrade-insecure-requests"

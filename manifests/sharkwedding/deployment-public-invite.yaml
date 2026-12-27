@@ -1,0 +1,111 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: soiree-public-invite
+  namespace: sharkwedding
+  labels:
+    app.kubernetes.io/name: soiree-public-invite
+    app.kubernetes.io/instance: sharkwedding
+spec:
+  # Single stateless replica keeps in-memory per-IP rate-limit buckets and the
+  # short event-info cache unified without adding Redis or shared state.
+  replicas: 1
+  strategy:
+    type: RollingUpdate
+    rollingUpdate:
+      maxUnavailable: 0
+      maxSurge: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: soiree-public-invite
+      app.kubernetes.io/instance: sharkwedding
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: soiree-public-invite
+        app.kubernetes.io/instance: sharkwedding
+    spec:
+      automountServiceAccountToken: false
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: soiree-public-invite
+          # DRAFT gate: v0.1.0 is cut from Yornik/soiree-public-invite PR #1.
+          image: ghcr.io/yornik/soiree-public-invite:v0.1.0
+          ports:
+            - name: http
+              containerPort: 8080
+              protocol: TCP
+            # Dedicated Prometheus exposition listener; absent from all
+            # IngressRoutes and restricted to namespace monitoring by Cilium.
+            - name: metrics
+              containerPort: 9090
+              protocol: TCP
+          env:
+            - name: SPI_LISTEN_ADDR
+              value: "0.0.0.0:8080"
+            - name: SPI_METRICS_ADDR
+              value: "0.0.0.0:9090"
+            - name: SPI_BASE_URL
+              value: "https://sharkwedding.men"
+            # Private ClusterIP endpoint on the soiree pod; never exposed via
+            # Traefik. Cilium blocks every other egress destination on the LAN.
+            - name: SPI_SOIREE_INTERNAL_URL
+              value: "http://soiree.sharkwedding.svc.cluster.local:8081"
+            - name: SPI_SOIREE_API_TOKEN
+              valueFrom:
+                secretKeyRef:
+                  name: sharkwedding-app
+                  key: SOIREE_INTERNAL_TOKEN
+            - name: SPI_EVENT_CACHE_TTL_SECS
+              value: "30"
+            # Localized 6-digit OTP and RSVP confirmation emails via Resend on
+            # verified apex domain sharkwedding.men.
+            - name: SPI_RESEND_API_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: sharkwedding-app
+                  key: RESEND_API_KEY
+            - name: SPI_EMAIL_FROM
+              value: "Wedding RSVP <rsvp@sharkwedding.men>"
+            # Guests need an invite code from their household invitation before
+            # requesting an email OTP; no passwords or passkeys exist here.
+            - name: SPI_REQUIRE_INVITE_CODE
+              value: "true"
+            - name: SPI_HIDE_PUBLIC_DETAILS
+              value: "false"
+            # Traefik forwards real client IP in X-Forwarded-For so per-IP OTP
+            # and lookup rate limiters key on the visitor instead of Traefik.
+            - name: SPI_TRUST_PROXY_HEADERS
+              value: "true"
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 15
+            timeoutSeconds: 3
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            initialDelaySeconds: 3
+            periodSeconds: 10
+            timeoutSeconds: 3
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi

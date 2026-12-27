@@ -1171,6 +1171,14 @@ apps:
     namespace: soiree
     path: manifests/soiree
 
+  # Wedding planner (Soiree on plan.sharkwedding.men) and stateless public
+  # invitation and RSVP frontend (soiree-public-invite on sharkwedding.men),
+  # backed by database sharkwedding on shared-pg. Cilium enforces default-deny
+  # NetworkPolicies restricting soiree:8081 to the public frontend pods only.
+  sharkwedding:
+    namespace: sharkwedding
+    path: manifests/sharkwedding
+
   # Zero-knowledge file sharing (secure-share.yornik.eu): the browser
   # encrypts with a hybrid post-quantum key (ML-KEM-1024 + a 256-bit random
   # value), the unlock material lives in the link fragment, ciphertext

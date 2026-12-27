@@ -1,0 +1,39 @@
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: soiree
+  namespace: sharkwedding
+  labels:
+    app.kubernetes.io/name: soiree
+    app.kubernetes.io/instance: sharkwedding
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: soiree
+      app.kubernetes.io/instance: sharkwedding
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: soiree-public-invite
+  namespace: sharkwedding
+  labels:
+    app.kubernetes.io/name: soiree-public-invite
+    app.kubernetes.io/instance: sharkwedding
+    release: kube-prometheus-stack
+spec:
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: soiree-public-invite
+      app.kubernetes.io/instance: sharkwedding
+  endpoints:
+    - port: metrics
+      path: /metrics
+      interval: 30s
+      scrapeTimeout: 10s

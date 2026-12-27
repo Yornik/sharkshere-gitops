@@ -2,7 +2,7 @@
 
 > Moved from the repository root. The root `README.md` is the short operator-facing version; this file keeps the full narrative, diagrams and inventories. Incident write-ups live in [`../incidents/`](../incidents/README.md).
 
-GitOps control plane for the sharkshere homelab platform — a 4-node Talos Kubernetes cluster reconciling 69 ArgoCD Applications that serve 20 public HTTPS domains end-to-end, including self-hosted **GitLab CE** (with container registry on `registry.git.yornik.eu` and git-over-SSH on `:2222`), **OpenProject**, **Vaultwarden**, **Jellyfin**, **Grimmory**, a Fediverse instance and a **Matrix** homeserver on its own zone.
+GitOps control plane for the sharkshere homelab platform — a 4-node Talos Kubernetes cluster reconciling 70 ArgoCD Applications that serve 22 public HTTPS domains end-to-end, including self-hosted **GitLab CE** (with container registry on `registry.git.yornik.eu` and git-over-SSH on `:2222`), **OpenProject**, **Vaultwarden**, **Jellyfin**, **Grimmory**, a Fediverse instance and a **Matrix** homeserver on its own zone.
 
 Traffic enters via two Hetzner edge nodes (HAProxy L4 TCP with PROXY v2 preserving real client IPs), tunnels through a Tailscale mesh, and terminates TLS at in-cluster Traefik via ACME (Let's Encrypt HTTP-01).
 
@@ -26,7 +26,7 @@ This repo is one of three:
 | Workload isolation | Disabled (`SecurityProfileConfig` `workloadIsolation: false`, Omni cluster ConfigPatch `500-disable-workload-isolation`, applied on 2026-12-22). Talos 1.14 `sandboxd` hides host `ext-iscsid` from `democratic-csi` (`ISCSIADM_HOST_STRATEGY: nsenter`). Temporary until `democratic-csi` is tested on `chroot`. See [`incidents/2026-12-22-talos-114-workload-isolation-iscsi.md`](../incidents/2026-12-22-talos-114-workload-isolation-iscsi.md). |
 | Conntrack | `nf_conntrack_max` 1048576 on all 4 nodes, an Omni cluster config patch on `machine.sysctls` (id `500-conntrack-max-1m`), applied on 2026-12-07, live without a reboot. The kernel default was 262144; a full-range ARTEX port scan reached 90.4 percent of it and fired `NodeHighNumberConntrackEntriesUsed` for minutes. See the ARTEX runbook. |
 | Memory | 128 GiB cluster total |
-| Workloads | 69 ArgoCD Applications, 20 public HTTPS domains, 17 tailnet-only web interfaces, 1 tailnet-only SMB service |
+| Workloads | 70 ArgoCD Applications, 22 public HTTPS domains, 17 tailnet-only web interfaces, 1 tailnet-only SMB service |
 | Postgres | 4 CloudNativePG Clusters (shared / OpenProject / GitLab / soiree), 3-instance HA each. See [`database.md`](database.md). |
 | Matrix | Tuwunel homeserver + Heisenbridge IRC bridge on `finfra.party`, media in Hetzner S3, Cinny web client on `chat.yornik.eu`. See [`matrix.md`](matrix.md). |
 | Books | Shelfmark book search (`shelfmark.hedgehog-wage.ts.net`) feeding Grimmory (`books.yornik.eu`) on dedicated MariaDB 12.3 LTS with nightly SQL dumps. See [`books.md`](books.md). |
@@ -244,7 +244,7 @@ manifests/      per-app manifests and Kustomize overlays
 | App | Namespace | Purpose |
 |-----|-----------|---------|
 | `local-path-provisioner` | `local-path-storage` | node-local default storage class |
-| `external-dns` | `external-dns` | DNS automation for `fedishark.eu`, `yornik.eu`, `bokings-driessen.party`, `finfra.party` and `cavecafe.party`, plus CronJobs for CAA, DANE TLSA and mail records |
+| `external-dns` | `external-dns` | DNS automation for `fedishark.eu`, `yornik.eu`, `bokings-driessen.party`, `finfra.party`, `cavecafe.party` and `sharkwedding.men`, plus CronJobs for CAA, DANE TLSA and mail records |
 | `monitoring` | `monitoring` | monitoring namespace, Grafana tailnet Ingress, secrets |
 | `tibber-exporter` | `monitoring` | energy metrics exporter (Tibber API), with 3 alerts on the live data and the price — see [runbook](../runbooks/tibber-exporter.md) |
 | `dirigera-exporter` | `monitoring` | IKEA DIRIGERA metrics exporter: air quality, air purifier, lights, motion and batteries. Its dashboard is Home Climate, UID `dirigera-air` |
@@ -269,6 +269,7 @@ manifests/      per-app manifests and Kustomize overlays
 | `muse` | `muse` | app workload |
 | `argocd-config` | `argocd` | public IngressRoute for `/api/webhook` only, tailnet Ingress for the UI and CLI, fail2ban middleware |
 | `soiree` | `soiree` | shared event budget/task planner + its CNPG cluster (`bokings-driessen.party`) |
+| `sharkwedding` | `sharkwedding` | wedding planner (`plan.sharkwedding.men`, Soiree) and stateless trilingual public invitation/RSVP frontend (`sharkwedding.men`, `soiree-public-invite`) backed by `shared-pg` and enforced Cilium `NetworkPolicy` — see [runbook](../runbooks/sharkwedding.md) |
 | `matrix` | `matrix` | Tuwunel homeserver + Heisenbridge IRC bridge on `finfra.party` (its own zone, DNSSEC-signed); RocksDB on the ssd iSCSI class, media in the Hetzner `tuwunel-media` bucket, nightly online backup — see [matrix.md](matrix.md) and [runbook](../runbooks/tuwunel.md) |
 | `foundry` | `foundry` | Foundry VTT virtual tabletop (`cavecafe.party`, its own zone); felddy image installs the licensed distribution, worlds in LevelDB on the ssd iSCSI class, assets from the Hetzner `yornik-foundry-assets` bucket, nightly tarball backup to `yornik-foundry-backups` — see [runbook](../runbooks/foundryvtt.md) |
 | `livekit` | `livekit` | MatrixRTC token service `lk-jwt-service` and the host `rtc.finfra.party`; the SFU itself runs on the jump host `jump-eu-central` under Ansible, signalling reaches it through a Tailscale egress Service. See [matrix.md](matrix.md) and [runbook](../runbooks/livekit.md) |
@@ -355,6 +356,8 @@ manifests/      per-app manifests and Kustomize overlays
 | `rtc.finfra.party` | livekit - MatrixRTC (Element Call) for the Matrix homeserver. `/sfu/get` and the other token paths go to `lk-jwt-service`; `/rtc` goes to the SFU on the jump host `jump-eu-central` through a Tailscale egress Service. The media does not use this host: it goes straight to the jump host on UDP 7882 and TCP 7881. See [matrix.md](matrix.md) and the [runbook](../runbooks/livekit.md). |
 | `chat.yornik.eu` | cinny — Matrix web client locked to `finfra.party` (`allowCustomHomeservers: false`). Stateless non-root nginx serving the SPA and its bundled same-origin Element Call widget (`/public/element-call/index.html`) with `X-Frame-Options: SAMEORIGIN`. See [matrix.md](matrix.md) and the [runbook](../runbooks/cinny.md). |
 | `cavecafe.party` | foundry — Foundry VTT virtual tabletop. Served from the **apex** of its own zone with A/AAAA records straight at the jump hosts; no `www.`. Worlds stay on the ssd iSCSI class; assets serve from the Hetzner bucket so they do not cross the home uplink; a nightly CronJob tars the data volume to a private bucket. See [the runbook](../runbooks/foundryvtt.md). |
+| `sharkwedding.men` | sharkwedding (`soiree-public-invite`) — stateless trilingual (`en`/`nl`/`id`) public wedding invitation and email-OTP RSVP frontend. Served from the **apex** with direct A/AAAA records; talks only to `soiree:8081` over ClusterIP and Resend HTTPS under enforced Cilium `NetworkPolicy`. See [the runbook](../runbooks/sharkwedding.md). |
+| `plan.sharkwedding.men` | sharkwedding (`soiree`) — private wedding planner for organisers (budget, Kanban tasks, vendors, guest/invitation management), backed by database `sharkwedding` on `shared-pg`. Direct A/AAAA records for DANE TLSA parity; `SOIREE_ALLOW_INDEXING` is off. See [the runbook](../runbooks/sharkwedding.md). |
 
 ### Tailnet only
 
@@ -382,7 +385,7 @@ See [`../runbooks/tailnet-only-admin-uis.md`](../runbooks/tailnet-only-admin-uis
 | `artex.hedgehog-wage.ts.net` | ARTEX console; the first visit claims the instance with the setup token — see [`../runbooks/artex.md`](../runbooks/artex.md) |
 | `pancakeslicer.hedgehog-wage.ts.net` | PancakeSlicer, the web slicer for the Troodon 2.0; no login, the tailnet policy grant for `tag:pancakeslicer` is the only gate — see [`../runbooks/pancakeslicer.md`](../runbooks/pancakeslicer.md) |
 
-ExternalDNS manages all subdomains for `fedishark.eu`, `yornik.eu`, `bokings-driessen.party`, `finfra.party` and `cavecafe.party` — the last 3 are zones of their own, so each needs its own `--domain-filter` and a Cloudflare token that reaches it. Apex records are managed via dummy Services in `manifests/external-dns/dns-records.yaml`, pointing directly at the jump host IPs (Cloudflare CNAME flattening conflicts with DANE TLSA, which is selectively applied where it provides practical value).
+ExternalDNS manages all subdomains for `fedishark.eu`, `yornik.eu`, `bokings-driessen.party`, `finfra.party`, `cavecafe.party` and `sharkwedding.men` — the last 4 are zones of their own, so each needs its own `--domain-filter` and a Cloudflare token that reaches it. Apex records are managed via dummy Services in `manifests/external-dns/dns-records.yaml`, pointing directly at the jump host IPs (Cloudflare CNAME flattening conflicts with DANE TLSA, which is selectively applied where it provides practical value).
 
 ExternalDNS runs with `--policy=upsert-only`. It creates and updates records. It does not delete a record. To remove a hostname:
 

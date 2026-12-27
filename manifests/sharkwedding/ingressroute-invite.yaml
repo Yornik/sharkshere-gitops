@@ -1,0 +1,47 @@
+apiVersion: traefik.io/v1alpha1
+kind: IngressRoute
+metadata:
+  name: sharkwedding-invite
+  namespace: sharkwedding
+spec:
+  entryPoints:
+    - websecure
+  routes:
+    # DNS for sharkwedding.men must resolve before Traefik issues the ACME
+    # order. If this route lands before external-dns creates the apex A/AAAA
+    # records, restart Traefik after DNS propagates to trigger issuance.
+
+    # Guest email-OTP verification endpoint: the only path watched by
+    # fail2ban-invite.
+    - match: Host(`sharkwedding.men`) && PathPrefix(`/api/v1/otp/verify`)
+      kind: Rule
+      priority: 10
+      middlewares:
+        - name: security-headers
+          namespace: traefik
+        - name: csp-invite
+          namespace: sharkwedding
+        - name: fail2ban-invite
+          namespace: sharkwedding
+        - name: rate-limit
+          namespace: traefik
+      services:
+        - name: soiree-public-invite
+          port: 8080
+
+    # All other public invitation and RSVP traffic without fail2ban.
+    - match: Host(`sharkwedding.men`)
+      kind: Rule
+      priority: 1
+      middlewares:
+        - name: security-headers
+          namespace: traefik
+        - name: csp-invite
+          namespace: sharkwedding
+        - name: rate-limit
+          namespace: traefik
+      services:
+        - name: soiree-public-invite
+          port: 8080
+  tls:
+    certResolver: letsencrypt
