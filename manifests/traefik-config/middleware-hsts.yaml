@@ -11,7 +11,6 @@ spec:
     forceSTSHeader: true
     # optional but sensible hardening
     contentTypeNosniff: true
-    browserXssFilter: true
     frameDeny: true
     referrerPolicy: "no-referrer"
 
