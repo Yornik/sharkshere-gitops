@@ -22,6 +22,10 @@
 # block the egress proxy starts, the transport comes up, and no
 # connection reaches the target.
 #
+# NOTE: The exporter binary on host hermes lives at
+# /usr/local/bin/uptime-kuma-exporter, not inside a Cargo target/
+# directory. See docs/incidents/2026-12-27-kuma-exporter-target-deleted.md.
+#
 # CAUTION: A new egress proxy is a new node under the tailnet lock. The
 # proxy joins locked out until a trusted signing key signs it. A
 # trusted signer on the Hermes host can run: tailscale lock sign
