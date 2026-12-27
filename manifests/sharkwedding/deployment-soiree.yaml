@@ -35,12 +35,11 @@ spec:
           type: RuntimeDefault
       containers:
         - name: soiree
-          # v1.8.0 carries the :8081 internal invitation API, organiser Guests
-          # tab, sponsors toggle, linked planner task owners, Kanban fixes,
-          # SOIREE_LANGUAGE / SOIREE_LANGUAGES controls, and mobile admin fixes.
-          # Never pin older than v1.0.0 (pre-v1.0.0 lacked RequireWrite auth on
-          # /api/v1).
-          image: ghcr.io/yornik/soiree:v1.8.0
+          # v1.9.0 adds household invitation emails sent from the public invite
+          # apex domain (SOIREE_INVITE_BASE_URL / SOIREE_INVITE_SMTP_FROM) on top
+          # of v1.8.0. Never pin older than v1.0.0 (pre-v1.0.0 lacked
+          # RequireWrite auth on /api/v1).
+          image: ghcr.io/yornik/soiree:v1.9.0
           ports:
             - name: http
               containerPort: 8080
@@ -113,11 +112,16 @@ spec:
             # and builds absolute password-reset links.
             - name: SOIREE_BASE_URL
               value: "https://plan.sharkwedding.men"
+            # Public guest RSVP origin (apex domain without plan.) used for
+            # personal household invitation links and organiser copy links.
+            - name: SOIREE_INVITE_BASE_URL
+              value: "https://sharkwedding.men"
             # Traefik terminates TLS and sets X-Forwarded-For / Proto.
             - name: SOIREE_TRUST_PROXY_HEADERS
               value: "true"
-            # Transactional mail through Resend on verified subdomain
-            # plan.sharkwedding.men (DKIM + SPF configured in Cloudflare).
+            # Transactional mail through Resend: planner account mail stays on
+            # plan.sharkwedding.men while guest household invitations send from
+            # the verified apex domain sharkwedding.men.
             - name: SOIREE_SMTP_HOST
               value: "smtp.resend.com"
             - name: SOIREE_SMTP_PORT
@@ -126,6 +130,8 @@ spec:
               value: "resend"
             - name: SOIREE_SMTP_FROM
               value: "planner@plan.sharkwedding.men"
+            - name: SOIREE_INVITE_SMTP_FROM
+              value: "Wedding RSVP <rsvp@sharkwedding.men>"
             - name: SOIREE_SMTP_PASSWORD
               valueFrom:
                 secretKeyRef:
