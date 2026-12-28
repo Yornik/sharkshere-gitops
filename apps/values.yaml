@@ -1910,11 +1910,13 @@ apps:
           https: true
           hsts: true
           # readOnlyRootFilesystem: true means /tmp and /app/tmp come from
-          # ephemeral PVCs. Default storage class is our truenas-nfs which
-          # doesn't preserve the sticky bit Ruby's Tmpdir check requires
-          # (errors with "/tmp is world-writable"). Pin to the ext4-on-zvol
-          # iSCSI class — formatted with proper 1777 root perms.
-          tmpVolumesStorageClassName: truenas-ssd-iscsi
+          # generic ephemeral PVCs (chart has no emptyDir option). Using
+          # truenas-ssd-iscsi allocated 5Gi iSCSI zvols for <100KB of temp
+          # files; nightly TrueNAS snapshots blocked deletion and left
+          # Released PVs retrying in democratic-csi. local-path keeps proper
+          # node filesystem permissions (chart also runs prepare-tmpdir), uses
+          # WaitForFirstConsumer, and deletes cleanly when a pod exits.
+          tmpVolumesStorageClassName: local-path
           admin_user:
             name: yornik
             mail: openprojects@yornik.eu
