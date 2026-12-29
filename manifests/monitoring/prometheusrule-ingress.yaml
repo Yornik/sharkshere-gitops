@@ -1,0 +1,203 @@
+# Alerts for the 4-layer public ingress stack:
+#   - cert-manager Certificate readiness and expiration
+#   - Traefik loaded TLS certificate expiration and replica availability
+#   - consolidated DANE TLSA updater CronJob freshness
+#   - dual Tailscale ingress proxy readiness (traefik + traefik-2)
+#   - Hetzner edge HAProxy backend health and scrape reachability
+#
+# Design notes:
+#   - The release: kube-prometheus-stack label is required. Prometheus
+#     ignores a PrometheusRule without it and emits no error. See
+#     docs/incidents/2026-09-09-prometheus-release-label-selector.md.
+#   - Degraded-HA warnings use a 60-minute gate so rolling upgrades and
+#     Talos node drains stay silent while the surviving replica or proxy
+#     serves traffic. Total-outage critical alerts fire after 5 minutes.
+#   - CertManagerCertificateExpiringSoon uses a 14-day threshold (below
+#     the 15-day renewBefore of barman-cloud-* in cnpg-system and the
+#     30-day renewal window of letsencrypt-prod) so healthy certificates
+#     never fire before their scheduled renewal window.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: ingress-ha-alerts
+  namespace: monitoring
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: ingress-tls
+      rules:
+        - alert: CertManagerCertificateNotReady
+          expr: |-
+            max by (namespace, name, issuer_name) (certmanager_certificate_ready_status{condition="True"}) == 0
+          for: 60m
+          labels:
+            severity: warning
+          annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/ingress-ha.md#diagnose-a-certificate-or-tls-failure
+            summary: Certificate {{ $labels.namespace }}/{{ $labels.name }} is not Ready.
+            description: >-
+              cert-manager reports Ready=False or Unknown for Certificate
+              {{ $labels.namespace }}/{{ $labels.name }} (issuer {{ $labels.issuer_name }})
+              for more than 60 minutes. Inspect CertificateRequest, Order, and
+              Challenge resources in namespace {{ $labels.namespace }}.
+
+        - alert: CertManagerCertificateExpiringSoon
+          expr: |-
+            min by (namespace, name, issuer_name) (certmanager_certificate_expiration_timestamp_seconds) - time() < 14 * 86400
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/ingress-ha.md#diagnose-a-certificate-or-tls-failure
+            summary: Certificate {{ $labels.namespace }}/{{ $labels.name }} expires in less than 14 days.
+            description: >-
+              Certificate {{ $labels.namespace }}/{{ $labels.name }} (issuer {{ $labels.issuer_name }})
+              has less than 14 days remaining. Both letsencrypt-prod (30-day renewal
+              window) and barman-cloud self-signed certificates (15-day renewBefore)
+              should already have renewed before this threshold.
+
+        - alert: CertManagerCertificateExpiryCritical
+          expr: |-
+            min by (namespace, name, issuer_name) (certmanager_certificate_expiration_timestamp_seconds) - time() < 7 * 86400
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/ingress-ha.md#diagnose-a-certificate-or-tls-failure
+            summary: Certificate {{ $labels.namespace }}/{{ $labels.name }} expires in less than 7 days.
+            description: >-
+              Certificate {{ $labels.namespace }}/{{ $labels.name }} (issuer {{ $labels.issuer_name }})
+              expires in less than 7 days. Check cert-manager logs, Cloudflare DNS-01
+              credentials, and ACME order state immediately.
+
+        - alert: TraefikLoadedCertExpiringSoon
+          expr: |-
+            min by (cn) (traefik_tls_certs_not_after{cn!="TRAEFIK DEFAULT CERT"}) - time() < 14 * 86400
+          for: 1h
+          labels:
+            severity: warning
+          annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/ingress-ha.md#diagnose-a-certificate-or-tls-failure
+            summary: Traefik serves an expiring TLS certificate for {{ $labels.cn }}.
+            description: >-
+              At least one Traefik pod serves a certificate for {{ $labels.cn }} with
+              less than 14 days left. If the matching cert-manager Certificate is fresh,
+              one Traefik replica failed to reload the updated TLS Secret.
+
+        - alert: DaneUpdaterStale
+          expr: |-
+            (time() - max(kube_cronjob_status_last_successful_time{namespace="external-dns", cronjob="dane-updater"}) > 7200)
+            or on() absent(kube_cronjob_status_last_successful_time{namespace="external-dns", cronjob="dane-updater"})
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/ingress-ha.md#diagnose-a-dane-tlsa-mismatch
+            summary: Consolidated DANE TLSA updater has not succeeded for more than 2 hours.
+            description: >-
+              CronJob external-dns/dane-updater runs every 15 minutes to keep Cloudflare
+              DANE TLSA records aligned with cert-manager TLS Secrets. No successful run
+              was recorded in the last 2 hours (or the CronJob status metric is absent).
+              Check recent jobs and pod logs in namespace external-dns.
+
+    - name: ingress-ha
+      rules:
+        - alert: TraefikReplicasDegraded
+          expr: |-
+            (sum(kube_deployment_status_replicas_available{namespace="traefik", deployment="traefik"}) or vector(0)) < 2
+          for: 60m
+          labels:
+            severity: warning
+          annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/ingress-ha.md#check-overall-ingress-health
+            summary: Traefik has fewer than 2 available replicas for 60 minutes.
+            description: >-
+              Deployment traefik/traefik is running below its 2-replica HA target for
+              more than 60 minutes. Public traffic still flows through the surviving
+              replica, but a node drain or crash will drop public ingress.
+
+        - alert: TraefikDown
+          expr: |-
+            (sum(kube_deployment_status_replicas_available{namespace="traefik", deployment="traefik"}) or vector(0)) == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/ingress-ha.md#check-overall-ingress-health
+            summary: Traefik has 0 available replicas.
+            description: >-
+              Deployment traefik/traefik has 0 available replicas for 5 minutes. All
+              public HTTPS ingress is down.
+
+        - alert: TailscaleIngressProxyDegraded
+          expr: |-
+            (sum(kube_statefulset_status_replicas_ready{namespace="tailscale", statefulset=~"ts-traefik-.*"}) or vector(0)) < 2
+          for: 60m
+          labels:
+            severity: warning
+          annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/ingress-ha.md#recover-or-replace-a-tailscale-ingress-proxy
+            summary: Fewer than 2 Tailscale ingress proxies are Ready for 60 minutes.
+            description: >-
+              Only one of the two Tailscale ingress proxies (traefik and traefik-2) is
+              Ready in namespace tailscale. Check pod status and verify with
+              tailscale lock status that no recreated proxy is locked out.
+
+        - alert: TailscaleIngressProxyDown
+          expr: |-
+            (sum(kube_statefulset_status_replicas_ready{namespace="tailscale", statefulset=~"ts-traefik-.*"}) or vector(0)) == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/ingress-ha.md#recover-or-replace-a-tailscale-ingress-proxy
+            summary: Both Tailscale ingress proxies are down.
+            description: >-
+              Neither ts-traefik nor ts-traefik-secondary is Ready in namespace
+              tailscale. Hetzner HAProxy jump hosts cannot reach the cluster.
+
+        - alert: HAProxyBackendServerDown
+          expr: |-
+            haproxy_server_status{job="haproxy-edge", proxy=~"traefik_http|traefik_https", state="UP"} == 0
+          for: 60m
+          labels:
+            severity: warning
+          annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/ingress-ha.md#debug-edge-haproxy-on-the-hetzner-jump-hosts
+            summary: HAProxy on {{ $labels.jump_host }} marks {{ $labels.proxy }}/{{ $labels.server }} not UP.
+            description: >-
+              Edge HAProxy on {{ $labels.jump_host }} has reported backend server
+              {{ $labels.server }} in {{ $labels.proxy }} as not UP for 60 minutes.
+              Traffic still fails over to the other Tailscale proxy, but edge HA is
+              degraded. Check Tailscale connectivity and Tailnet Lock status.
+
+        - alert: HAProxyBackendDown
+          expr: |-
+            haproxy_backend_active_servers{job="haproxy-edge", proxy=~"traefik_http|traefik_https"} == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/ingress-ha.md#debug-edge-haproxy-on-the-hetzner-jump-hosts
+            summary: HAProxy on {{ $labels.jump_host }} has 0 active servers in {{ $labels.proxy }}.
+            description: >-
+              Edge HAProxy on {{ $labels.jump_host }} has no UP servers in backend
+              {{ $labels.proxy }} for 5 minutes. Public clients routed to this jump
+              host receive connection errors.
+
+        - alert: HAProxyJumpHostScrapeDown
+          expr: |-
+            up{job="haproxy-edge"} == 0
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            runbook_url: https://github.com/Yornik/sharkshere-gitops/blob/main/docs/runbooks/ingress-ha.md#debug-edge-haproxy-on-the-hetzner-jump-hosts
+            summary: Prometheus cannot scrape HAProxy metrics on {{ $labels.jump_host }}.
+            description: >-
+              Scrape target {{ $labels.instance }} ({{ $labels.jump_host }}) has been
+              unreachable for 15 minutes. Check whether the jump host or HAProxy is
+              down, whether the Tailscale egress proxy in namespace tailscale is signed
+              under Tailnet Lock, and whether tailnet ACLs allow TCP 8405 from tag:k8s
+              to tag:jump-host.

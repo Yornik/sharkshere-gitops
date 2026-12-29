@@ -185,6 +185,16 @@ apps:
         name: kuma-metrics
         jsonPointers:
           - /spec/externalName
+      - group: ""
+        kind: Service
+        name: haproxy-jump-eu-central
+        jsonPointers:
+          - /spec/externalName
+      - group: ""
+        kind: Service
+        name: haproxy-jump-eu-north
+        jsonPointers:
+          - /spec/externalName
 
   kube-prometheus-stack:
     namespace: monitoring
@@ -299,6 +309,24 @@ apps:
                 static_configs:
                   - targets:
                       - kuma-metrics.monitoring.svc:9108
+              # Hetzner edge jump hosts. HAProxy 3.0 serves its built-in
+              # prometheus-exporter on port 8405 bound to the tailnet address
+              # only; Tailscale egress Services in manifests/monitoring/ carry
+              # the scrapes across the tailnet.
+              - job_name: haproxy-edge
+                scrape_interval: 30s
+                scrape_timeout: 15s
+                scheme: http
+                metrics_path: /metrics
+                static_configs:
+                  - targets:
+                      - haproxy-jump-eu-central.monitoring.svc:8405
+                    labels:
+                      jump_host: jump-eu-central
+                  - targets:
+                      - haproxy-jump-eu-north.monitoring.svc:8405
+                    labels:
+                      jump_host: jump-eu-north
 
         additionalPrometheusRulesMap:
           downsampling:
@@ -1154,6 +1182,20 @@ apps:
         # longer needs /data/acme.json or the RWO traefik-ssd PVC.
         persistence:
           enabled: false
+        # Dedicated ClusterIP Service (traefik-metrics :9100) + ServiceMonitor
+        # so Prometheus scrapes traefik_tls_certs_not_after without touching
+        # the Tailscale-exposed traefik / traefik-secondary Services.
+        # disableAPICheck is required because ArgoCD renders Helm charts
+        # without querying live cluster APIVersions.
+        metrics:
+          prometheus:
+            service:
+              enabled: true
+            serviceMonitor:
+              enabled: true
+              additionalLabels:
+                release: kube-prometheus-stack
+            disableAPICheck: true
         providers:
           kubernetesCRD:
             enabled: true
@@ -1393,6 +1435,12 @@ apps:
         crds:
           enabled: true
         replicaCount: 2
+        prometheus:
+          enabled: true
+          servicemonitor:
+            enabled: true
+            labels:
+              release: kube-prometheus-stack
 
   cert-manager-config:
     namespace: cert-manager
