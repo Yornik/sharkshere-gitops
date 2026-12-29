@@ -32,8 +32,8 @@ No manual emergency intervention was required. Omni completed the 4-node rolling
 Remove both single-replica ingress bottlenecks through an ordered PR stack:
 
 1. Add a `cert-manager` `ClusterIssuer` (`letsencrypt-prod`) using Cloudflare DNS-01 (`manifests/cert-manager-config/`).
-2. Issue `cert-manager` `Certificate` resources (`ECDSA` `384`, `rotationPolicy: Never` to preserve DANE TLSA `3 1 1` SPKI hashes across renewals) for all 25 public hostnames before modifying any `IngressRoute`.
-3. Switch all 23 TLS `IngressRoute` manifests from `tls.certResolver: letsencrypt` to `tls.secretName` (and `tls: {}` on `security-txt`), then trigger all 25 `dane-updater-*` CronJobs.
+2. Issue `cert-manager` `Certificate` resources (`ECDSA` `384`, `rotationPolicy: Always`) for all 25 public hostnames before modifying any `IngressRoute`, and run a cached 15-minute `dane-updater` CronJob so TLSA `3 1 1` records follow key rotations automatically.
+3. Switch all 23 TLS `IngressRoute` manifests from `tls.certResolver: letsencrypt` to `tls.secretName` (and `tls: {}` on `security-txt`), then trigger `dane-updater`.
 4. Disable Traefik `persistence` (`traefik-ssd`) and `certificatesResolvers.letsencrypt`, scale `deploy/traefik` to 2 stateless replicas with `maxUnavailable: 0`, `maxSurge: 1`, a `PodDisruptionBudget` (`minAvailable: 1`), pod anti-affinity across nodes, and non-zero resource requests.
 5. Expose a second Tailscale ingress proxy (`traefik-2`) through `service.additionalServices.secondary` with a `ProxyClass` (`traefik-ingress`) enforcing pod anti-affinity across nodes, then add `traefik-2` to both Hetzner HAProxy jump nodes in `sharkshere-ansible`.
 
