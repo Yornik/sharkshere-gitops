@@ -2,9 +2,9 @@
 
 > Moved from the repository root. The root `README.md` is the short operator-facing version; this file keeps the full narrative, diagrams and inventories. Incident write-ups live in [`../incidents/`](../incidents/README.md).
 
-GitOps control plane for the sharkshere homelab platform — a 4-node Talos Kubernetes cluster reconciling 70 ArgoCD Applications that serve 22 public HTTPS domains end-to-end, including self-hosted **GitLab CE** (with container registry on `registry.git.yornik.eu` and git-over-SSH on `:2222`), **OpenProject**, **Vaultwarden**, **Jellyfin**, **Grimmory**, a Fediverse instance and a **Matrix** homeserver on its own zone.
+GitOps control plane for the sharkshere homelab platform — a 4-node Talos Kubernetes cluster reconciling 71 ArgoCD Applications that serve 22 public HTTPS domains end-to-end, including self-hosted **GitLab CE** (with container registry on `registry.git.yornik.eu` and git-over-SSH on `:2222`), **OpenProject**, **Vaultwarden**, **Jellyfin**, **Grimmory**, a Fediverse instance and a **Matrix** homeserver on its own zone.
 
-Traffic enters via two Hetzner edge nodes (HAProxy L4 TCP with PROXY v2 preserving real client IPs), tunnels through a Tailscale mesh, and terminates TLS at in-cluster Traefik via ACME (Let's Encrypt HTTP-01).
+Traffic enters via two Hetzner edge nodes (HAProxy L4 TCP with PROXY v2 preserving real client IPs), crosses a Tailscale mesh through 2 ingress proxies (`traefik` and `traefik-2`), and terminates TLS at 2 stateless Traefik pods using certificates issued by `cert-manager` via Cloudflare DNS-01. See [`load-balancing.md`](load-balancing.md) and [`../runbooks/ingress-ha.md`](../runbooks/ingress-ha.md).
 
 The admin interfaces do not take that path. The ArgoCD UI, Grafana, Alertmanager, ArchiSteamFarm, qBittorrent, Seerr, Sonarr, Radarr, Prowlarr, MeTube, Shelfmark, the Vaultwarden admin panel, the TrueNAS web interface, the boiler page of shelly-control, the secure-share control page, the ARTEX console and PancakeSlicer are reachable from a tailnet device only, through Tailscale Ingress proxies that terminate TLS with a `ts.net` certificate. See [Tailnet only](#tailnet-only).
 
@@ -26,7 +26,7 @@ This repo is one of three:
 | Workload isolation | Disabled (`SecurityProfileConfig` `workloadIsolation: false`, Omni cluster ConfigPatch `500-disable-workload-isolation`, applied on 2026-12-22). Talos 1.14 `sandboxd` hides host `ext-iscsid` from `democratic-csi` (`ISCSIADM_HOST_STRATEGY: nsenter`). Temporary until `democratic-csi` is tested on `chroot`. See [`incidents/2026-12-22-talos-114-workload-isolation-iscsi.md`](../incidents/2026-12-22-talos-114-workload-isolation-iscsi.md). |
 | Conntrack | `nf_conntrack_max` 1048576 on all 4 nodes, an Omni cluster config patch on `machine.sysctls` (id `500-conntrack-max-1m`), applied on 2026-12-07, live without a reboot. The kernel default was 262144; a full-range ARTEX port scan reached 90.4 percent of it and fired `NodeHighNumberConntrackEntriesUsed` for minutes. See the ARTEX runbook. |
 | Memory | 128 GiB cluster total |
-| Workloads | 70 ArgoCD Applications, 22 public HTTPS domains, 17 tailnet-only web interfaces, 1 tailnet-only SMB service |
+| Workloads | 71 ArgoCD Applications, 22 public HTTPS domains, 17 tailnet-only web interfaces, 1 tailnet-only SMB service |
 | Postgres | 4 CloudNativePG Clusters (shared / OpenProject / GitLab / soiree), 3-instance HA each. See [`database.md`](database.md). |
 | Matrix | Tuwunel homeserver + Heisenbridge IRC bridge on `finfra.party`, media in Hetzner S3, Cinny web client on `chat.yornik.eu`. See [`matrix.md`](matrix.md). |
 | Books | Shelfmark book search (`shelfmark.hedgehog-wage.ts.net`) feeding Grimmory (`books.yornik.eu`) on dedicated MariaDB 12.3 LTS with nightly SQL dumps. See [`books.md`](books.md). |
@@ -52,7 +52,7 @@ flowchart LR
     Mesh{{tailnet}}
   end
   subgraph Home["Home cluster (Talos)"]
-    Traefik["Traefik<br/>TLS termination<br/>(LE HTTP-01)"]
+    Traefik["Traefik (2 replicas)<br/>TLS 1.3 (cert-manager DNS-01)"]
     Apps[Workloads]
     GitlabShell["gitlab-shell<br/>(SSH)"]
     TSProxy["Tailscale Ingress proxies<br/>TLS (ts.net certificate)"]
@@ -284,8 +284,9 @@ manifests/      per-app manifests and Kustomize overlays
 | `artex` | `artex` | autonomous penetration testing, tailnet only (`artex.hedgehog-wage.ts.net`), database on shared-pg — see [runbook](../runbooks/artex.md) |
 | `pancakeslicer` | `pancakeslicer` | OrcaSlicer-engine web slicer for the Troodon 2.0 printer, tailnet only (`pancakeslicer.hedgehog-wage.ts.net`); pushes G-code through the Moonraker egress Service `troodon-moonraker` — see [runbook](../runbooks/pancakeslicer.md) |
 | `grimmory` | `grimmory` | self-hosted digital library for ebooks, comics and audiobooks (`books.yornik.eu`) with dedicated MariaDB 12.3 LTS on `truenas-ssd-iscsi` and nightly SQL dump to `truenas-ssd` — see [`books.md`](books.md) and [runbook](../runbooks/grimmory.md) |
-| `traefik-config` | `traefik` | shared edge middleware and `security.txt` |
-| `tailscale` | `tailscale` | cluster-side tailscale resources |
+| `traefik-config` | `traefik` | shared edge middleware, TLS 1.3 `TLSOption` and `security.txt` |
+| `cert-manager-config` | `cert-manager` | `ClusterIssuer/letsencrypt-prod` (Cloudflare DNS-01) and SOPS Cloudflare API credentials |
+| `tailscale` | `tailscale` | cluster-side Tailscale resources, including `ProxyClass/traefik-ingress` anti-affinity for dual ingress proxies |
 | `backup-prune` | `backup-prune` | thins old backups in object storage by age (GitLab tarballs, Omni etcd snapshots) |
 | `truenas-monitoring` | `monitoring` | TrueNAS metrics (Graphite exporter) and a syslog NodePort (`alloy-syslog`) that feeds Alloy |
 | `truenas-ui` | `truenas-ui` | TCP relay pod and tailnet Ingress for the TrueNAS web interface (`nas.hedgehog-wage.ts.net`) — see [runbook](../runbooks/truenas-ui.md) |

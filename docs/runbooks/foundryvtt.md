@@ -66,8 +66,7 @@ configuration in `deployment.yaml`, not in the UI.
 dig +short A cavecafe.party
 ```
 
-- Traefik does not retry a failed ACME order. When DNS answered late,
-  restart the Traefik pods to prompt the certificate again.
+- TLS: `cert-manager` issues `Certificate/foundry-tls` via Cloudflare DNS-01 and retries automatically. Check `kubectl --context yornik-sharkshere -n foundry describe certificate foundry-tls` if HTTPS fails.
 - DNSSEC: the DS record went live at the `.party` registry on
   2026-11-29, verified against `ns1.dns.nic.party`: the SHA-256 of the
   zone KSK matches the DS. A public resolver can lag the registry by
