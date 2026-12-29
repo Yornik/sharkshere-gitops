@@ -1,48 +1,64 @@
+# Consolidated DANE TLSA 3 1 1 updater for all 25 public hostnames.
+# Runs every 15 minutes so cert-manager renewals with rotationPolicy: Always
+# propagate to Cloudflare quickly, while caching SPKI hashes in
+# ConfigMap/dane-updater-cache to make zero Cloudflare API calls when no key
+# changed. Uses python:3.15-alpine stdlib directly to eliminate apk mirror
+# failures (docs/incidents/2026-12-26-dane-updater-dns-blip.md).
 apiVersion: batch/v1
 kind: CronJob
 metadata:
   name: dane-updater
   namespace: external-dns
 spec:
-  schedule: "13 3 * * *"
+  schedule: "*/15 * * * *"
   concurrencyPolicy: Forbid
-  successfulJobsHistoryLimit: 2
+  startingDeadlineSeconds: 300
+  successfulJobsHistoryLimit: 1
   failedJobsHistoryLimit: 3
   jobTemplate:
     spec:
-      # 3 retries (~70s exponential backoff) ride out brief DNS, CDN or
-      # Cloudflare API blips; backoffLimit: 1 failed on a 20s DNS blip.
-      # See docs/incidents/2026-12-26-dane-updater-dns-blip.md.
+      # 3 retries (~70s exponential backoff) ride out brief DNS or Cloudflare
+      # API blips; activeDeadlineSeconds prevents a wedged run from blocking
+      # the next 15-minute slot.
       backoffLimit: 3
-      ttlSecondsAfterFinished: 86400
+      activeDeadlineSeconds: 300
+      ttlSecondsAfterFinished: 1800
       template:
         spec:
+          serviceAccountName: dane-updater
           restartPolicy: OnFailure
+          securityContext:
+            runAsNonRoot: true
+            runAsUser: 65534
+            runAsGroup: 65534
+            seccompProfile:
+              type: RuntimeDefault
           containers:
             - name: dane-updater
-              image: alpine:3.25
+              image: python:3.15-alpine
               imagePullPolicy: IfNotPresent
               command:
-                - /bin/sh
-                - -c
-                - |
-                  set -eu
-                  apk add --no-cache curl jq openssl >/dev/null
-                  /scripts/update-tlsa.sh
+                - python3
+                - -B
+                - /scripts/update-tlsa.py
               env:
-                - name: CF_ZONE_NAME
-                  value: yornik.eu
-                - name: TARGET_HOST
-                  value: secrets.yornik.eu
-                - name: TLSA_RECORD_NAME
-                  value: _443._tcp.secrets.yornik.eu
-                - name: TLSA_TTL
-                  value: "3600"
                 - name: CF_API_TOKEN
                   valueFrom:
                     secretKeyRef:
                       name: cloudflare-credentials
                       key: api-token
+              resources:
+                requests:
+                  cpu: 25m
+                  memory: 64Mi
+                limits:
+                  memory: 128Mi
+              securityContext:
+                allowPrivilegeEscalation: false
+                readOnlyRootFilesystem: true
+                capabilities:
+                  drop:
+                    - ALL
               volumeMounts:
                 - name: script
                   mountPath: /scripts

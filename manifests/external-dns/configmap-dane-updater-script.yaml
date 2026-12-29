@@ -4,89 +4,272 @@ metadata:
   name: dane-updater-script
   namespace: external-dns
 data:
-  update-tlsa.sh: |
-    #!/bin/sh
-    set -eu
+  # Format: <cf_zone_name>\t<target_host>\t<tlsa_record_name>\t<ttl>
+  targets.tsv: |
+    bokings-driessen.party	bokings-driessen.party	_443._tcp.bokings-driessen.party	3600
+    bokings-driessen.party	www.bokings-driessen.party	_443._tcp.www.bokings-driessen.party	3600
+    cavecafe.party	cavecafe.party	_443._tcp.cavecafe.party	3600
+    fedishark.eu	argocd.fedishark.eu	_443._tcp.argocd.fedishark.eu	3600
+    fedishark.eu	fedishark.eu	_443._tcp.fedishark.eu	3600
+    fedishark.eu	omni.fedishark.eu	_443._tcp.omni.fedishark.eu	3600
+    fedishark.eu	pub.fedishark.eu	_443._tcp.pub.fedishark.eu	3600
+    fedishark.eu	www.fedishark.eu	_443._tcp.www.fedishark.eu	3600
+    finfra.party	finfra.party	_443._tcp.finfra.party	3600
+    finfra.party	media.finfra.party	_443._tcp.media.finfra.party	3600
+    finfra.party	rtc.finfra.party	_443._tcp.rtc.finfra.party	3600
+    sharkwedding.men	plan.sharkwedding.men	_443._tcp.plan.sharkwedding.men	3600
+    sharkwedding.men	sharkwedding.men	_443._tcp.sharkwedding.men	3600
+    yornik.eu	books.yornik.eu	_443._tcp.books.yornik.eu	3600
+    yornik.eu	chat.yornik.eu	_443._tcp.chat.yornik.eu	3600
+    yornik.eu	git.yornik.eu	_443._tcp.git.yornik.eu	3600
+    yornik.eu	jelly.yornik.eu	_443._tcp.jelly.yornik.eu	3600
+    yornik.eu	passwords.yornik.eu	_443._tcp.passwords.yornik.eu	3600
+    yornik.eu	plan.yornik.eu	_443._tcp.plan.yornik.eu	3600
+    yornik.eu	registry.git.yornik.eu	_443._tcp.registry.git.yornik.eu	3600
+    yornik.eu	secrets.yornik.eu	_443._tcp.secrets.yornik.eu	3600
+    yornik.eu	secure-share.yornik.eu	_443._tcp.secure-share.yornik.eu	3600
+    yornik.eu	todo.yornik.eu	_443._tcp.todo.yornik.eu	3600
+    yornik.eu	www.yornik.eu	_443._tcp.www.yornik.eu	3600
+    yornik.eu	yornik.eu	_443._tcp.yornik.eu	3600
+  update-tlsa.py: |
+    #!/usr/bin/env python3
+    """Sync Cloudflare DANE TLSA 3 1 1 records when a host's SPKI hash changes.
 
-    : "${CF_API_TOKEN:?CF_API_TOKEN is required}"
-    : "${CF_ZONE_NAME:?CF_ZONE_NAME is required}"
-    : "${TARGET_HOST:?TARGET_HOST is required}"
-    : "${TLSA_RECORD_NAME:?TLSA_RECORD_NAME is required}"
-    : "${TLSA_TTL:=3600}"
+    Uses only Python stdlib so the CronJob never fetches packages from Alpine
+    mirrors (see docs/incidents/2026-12-26-dane-updater-dns-blip.md). Caches
+    last-confirmed SPKI SHA-256 hashes in ConfigMap/dane-updater-cache so runs
+    make zero Cloudflare API calls when no key rotated.
+    """
 
-    api() {
-      curl -fsS \
-        -H "Authorization: Bearer ${CF_API_TOKEN}" \
-        -H "Content-Type: application/json" \
-        "$@"
-    }
+    import hashlib
+    import json
+    import os
+    import socket
+    import ssl
+    import sys
+    import urllib.parse
+    import urllib.request
 
-    echo "Computing SPKI hash for ${TARGET_HOST}:443"
-    HASH="$(
-      echo | openssl s_client -connect "${TARGET_HOST}:443" -servername "${TARGET_HOST}" 2>/dev/null \
-      | openssl x509 -pubkey -noout \
-      | openssl pkey -pubin -outform DER 2>/dev/null \
-      | openssl dgst -sha256 -binary \
-      | hexdump -v -e '/1 "%02x"'
-    )"
+    MANAGED_COMMENT = "managed-by: sharkshere-tlsa"
+    TARGETS_PATH = os.environ.get("TARGETS_PATH", "/scripts/targets.tsv")
+    CF_API_BASE = os.environ.get("CF_API_BASE", "https://api.cloudflare.com/client/v4").rstrip("/")
+    K8S_API_URL = os.environ.get("K8S_API_URL", "https://kubernetes.default.svc").rstrip("/")
+    K8S_NAMESPACE = os.environ.get("K8S_NAMESPACE", "external-dns")
+    CACHE_CONFIGMAP = os.environ.get("CACHE_CONFIGMAP", "dane-updater-cache")
+    SA_TOKEN_PATH = os.environ.get("SA_TOKEN_PATH", "/var/run/secrets/kubernetes.io/serviceaccount/token")
+    SA_CA_PATH = os.environ.get("SA_CA_PATH", "/var/run/secrets/kubernetes.io/serviceaccount/ca.crt")
+    FORCE_REFRESH = os.environ.get("FORCE_REFRESH", "false").lower() == "true"
+    TLS_TIMEOUT = int(os.environ.get("TLS_TIMEOUT", "10"))
+    HTTP_TIMEOUT = int(os.environ.get("HTTP_TIMEOUT", "15"))
 
-    # The pipeline has no pipefail. If a step before dgst fails, dgst reads
-    # no input and prints the SHA-256 of nothing. That happens when the host
-    # serves no certificate yet: Traefik refuses an unknown name (sniStrict).
-    # A record with that hash matches no key, so stop and keep the record.
-    EMPTY_SHA256="e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"
-    if [ -z "${HASH}" ] || [ "${HASH}" = "${EMPTY_SHA256}" ]; then
-      echo "Failed to compute TLSA hash for ${TARGET_HOST}: it served no certificate. The record stays as it is."
-      exit 1
-    fi
 
-    ZONE_ID="$(
-      api "https://api.cloudflare.com/client/v4/zones?name=${CF_ZONE_NAME}" \
-      | jq -r '.result[0].id // empty'
-    )"
+    def read_tlv(buf: bytes, offset: int):
+        tag = buf[offset]
+        offset += 1
+        first = buf[offset]
+        offset += 1
+        if first < 0x80:
+            length = first
+        else:
+            num_bytes = first & 0x7F
+            length = int.from_bytes(buf[offset : offset + num_bytes], "big")
+            offset += num_bytes
+        return tag, offset, offset + length
 
-    if [ -z "${ZONE_ID}" ]; then
-      echo "Failed to resolve Cloudflare zone id for ${CF_ZONE_NAME}"
-      exit 1
-    fi
 
-    MANAGED_COMMENT="managed-by: sharkshere-tlsa"
-    RECORD_ID="$(
-      api "https://api.cloudflare.com/client/v4/zones/${ZONE_ID}/dns_records?type=TLSA&name=${TLSA_RECORD_NAME}" \
-      | jq -r --arg comment "${MANAGED_COMMENT}" '
-          .result[]
-          | select(.comment == $comment)
-          | .id
-        ' \
-      | head -n 1
-    )"
+    def extract_spki_der(cert_der: bytes) -> bytes:
+        tag, cert_start, _ = read_tlv(cert_der, 0)
+        if tag != 0x30:
+            raise ValueError(f"Expected Certificate SEQUENCE 0x30, got {hex(tag)}")
+        tag, pos, _ = read_tlv(cert_der, cert_start)
+        if tag != 0x30:
+            raise ValueError(f"Expected TBSCertificate SEQUENCE 0x30, got {hex(tag)}")
+        if cert_der[pos] == 0xA0:
+            _, _, pos = read_tlv(cert_der, pos)
+        # Skip serialNumber, signature, issuer, validity, subject.
+        for _ in range(5):
+            _, _, pos = read_tlv(cert_der, pos)
+        spki_start = pos
+        tag, _, spki_end = read_tlv(cert_der, pos)
+        if tag != 0x30 or spki_end <= spki_start:
+            raise ValueError(f"Expected SPKI SEQUENCE 0x30, got {hex(tag)}")
+        return cert_der[spki_start:spki_end]
 
-    BODY="$(
-      jq -cn \
-        --arg name "${TLSA_RECORD_NAME}" \
-        --arg comment "${MANAGED_COMMENT}" \
-        --arg certificate "${HASH}" \
-        --argjson ttl "${TLSA_TTL}" \
-        '{
-          type: "TLSA",
-          name: $name,
-          ttl: $ttl,
-          comment: $comment,
-          data: {
-            usage: 3,
-            selector: 1,
-            matching_type: 1,
-            certificate: $certificate
-          }
-        }'
-    )"
 
-    echo "Updating TLSA ${TLSA_RECORD_NAME} to 3 1 1 ${HASH}"
+    def fetch_spki_sha256(host: str) -> str:
+        # Strict chain + hostname verification prevents pinning a fallback or
+        # misconfigured certificate into DANE TLSA.
+        ctx = ssl.create_default_context()
+        with socket.create_connection((host, 443), timeout=TLS_TIMEOUT) as sock:
+            with ctx.wrap_socket(sock, server_hostname=host) as ssock:
+                cert_der = ssock.getpeercert(binary_form=True)
+        if not cert_der:
+            raise ValueError(f"{host} returned an empty peer certificate")
+        return hashlib.sha256(extract_spki_der(cert_der)).hexdigest()
 
-    if [ -n "${RECORD_ID}" ]; then
-      api -X PUT "https://api.cloudflare.com/client/v4/zones/${ZONE_ID}/dns_records/${RECORD_ID}" --data "${BODY}" >/dev/null
-    else
-      api -X POST "https://api.cloudflare.com/client/v4/zones/${ZONE_ID}/dns_records" --data "${BODY}" >/dev/null
-    fi
 
-    echo "TLSA update succeeded"
+    def k8s_context():
+        if K8S_API_URL.startswith("http://"):
+            return None
+        return ssl.create_default_context(cafile=SA_CA_PATH)
+
+
+    def k8s_token() -> str:
+        if "K8S_TOKEN" in os.environ:
+            return os.environ["K8S_TOKEN"]
+        with open(SA_TOKEN_PATH, "r", encoding="utf-8") as fh:
+            return fh.read().strip()
+
+
+    def read_cache() -> dict:
+        url = f"{K8S_API_URL}/api/v1/namespaces/{K8S_NAMESPACE}/configmaps/{CACHE_CONFIGMAP}"
+        req = urllib.request.Request(
+            url,
+            headers={
+                "Authorization": f"Bearer {k8s_token()}",
+                "Accept": "application/json",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT, context=k8s_context()) as resp:
+            obj = json.loads(resp.read().decode("utf-8"))
+        return dict(obj.get("data") or {})
+
+
+    def patch_cache(updates: dict) -> None:
+        url = f"{K8S_API_URL}/api/v1/namespaces/{K8S_NAMESPACE}/configmaps/{CACHE_CONFIGMAP}"
+        body = json.dumps({"data": updates}).encode("utf-8")
+        req = urllib.request.Request(
+            url,
+            data=body,
+            method="PATCH",
+            headers={
+                "Authorization": f"Bearer {k8s_token()}",
+                "Content-Type": "application/merge-patch+json",
+                "Accept": "application/json",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT, context=k8s_context()) as resp:
+            resp.read()
+
+
+    def cf_api(token: str, method: str, path: str, payload=None) -> dict:
+        data = json.dumps(payload).encode("utf-8") if payload is not None else None
+        req = urllib.request.Request(
+            f"{CF_API_BASE}{path}",
+            data=data,
+            method=method,
+            headers={
+                "Authorization": f"Bearer {token}",
+                "Content-Type": "application/json",
+            },
+        )
+        with urllib.request.urlopen(req, timeout=HTTP_TIMEOUT) as resp:
+            body = json.loads(resp.read().decode("utf-8"))
+        if not body.get("success"):
+            raise RuntimeError(f"Cloudflare API {method} {path} failed: {body.get('errors')}")
+        return body
+
+
+    def resolve_zone_id(token: str, zone_cache: dict, zone_name: str) -> str:
+        if zone_name in zone_cache:
+            return zone_cache[zone_name]
+        query = urllib.parse.urlencode({"name": zone_name})
+        res = cf_api(token, "GET", f"/zones?{query}")
+        results = res.get("result") or []
+        if not results:
+            raise RuntimeError(f"Cloudflare zone not found: {zone_name}")
+        zone_cache[zone_name] = results[0]["id"]
+        return zone_cache[zone_name]
+
+
+    def sync_cloudflare_tlsa(token: str, zone_cache: dict, zone: str, record_name: str, ttl: int, spki_hash: str) -> str:
+        zone_id = resolve_zone_id(token, zone_cache, zone)
+        query = urllib.parse.urlencode({"type": "TLSA", "name": record_name})
+        res = cf_api(token, "GET", f"/zones/{zone_id}/dns_records?{query}")
+        managed = [r for r in (res.get("result") or []) if r.get("comment") == MANAGED_COMMENT]
+        existing = managed[0] if managed else None
+
+        if existing:
+            existing_data = existing.get("data") or {}
+            existing_cert = str(existing_data.get("certificate", "")).replace(" ", "").lower()
+            if (
+                existing_cert == spki_hash
+                and existing_data.get("usage") == 3
+                and existing_data.get("selector") == 1
+                and existing_data.get("matching_type") == 1
+                and existing.get("ttl") == ttl
+            ):
+                return "seeded"
+
+        payload = {
+            "type": "TLSA",
+            "name": record_name,
+            "ttl": ttl,
+            "comment": MANAGED_COMMENT,
+            "data": {
+                "usage": 3,
+                "selector": 1,
+                "matching_type": 1,
+                "certificate": spki_hash,
+            },
+        }
+        if existing:
+            cf_api(token, "PUT", f"/zones/{zone_id}/dns_records/{existing['id']}", payload)
+            return "updated"
+        cf_api(token, "POST", f"/zones/{zone_id}/dns_records", payload)
+        return "created"
+
+
+    def load_targets() -> list:
+        targets = []
+        with open(TARGETS_PATH, "r", encoding="utf-8") as fh:
+            for line_no, raw in enumerate(fh, 1):
+                line = raw.strip()
+                if not line or line.startswith("#"):
+                    continue
+                parts = line.split("\t")
+                if len(parts) != 4:
+                    raise ValueError(f"Invalid target row at line {line_no}: {line}")
+                targets.append((parts[0], parts[1], parts[2], int(parts[3])))
+        return targets
+
+
+    def main() -> int:
+        token = os.environ.get("CF_API_TOKEN", "").strip()
+        if not token:
+            print("CF_API_TOKEN is required", file=sys.stderr)
+            return 1
+
+        targets = load_targets()
+        cache = read_cache()
+        zone_cache = {}
+        cache_updates = {}
+        counts = {"cached": 0, "seeded": 0, "updated": 0, "created": 0, "failed": 0}
+
+        for zone, host, record_name, ttl in targets:
+            try:
+                spki_hash = fetch_spki_sha256(host)
+                if not FORCE_REFRESH and cache.get(host) == spki_hash:
+                    counts["cached"] += 1
+                    continue
+                action = sync_cloudflare_tlsa(token, zone_cache, zone, record_name, ttl, spki_hash)
+                cache_updates[host] = spki_hash
+                counts[action] += 1
+                print(f"{action.upper()} {record_name} -> 3 1 1 {spki_hash}")
+            except Exception as exc:
+                counts["failed"] += 1
+                print(f"ERROR {host}: {exc} (existing TLSA record kept)", file=sys.stderr)
+
+        if cache_updates:
+            patch_cache(cache_updates)
+
+        print(
+            f"DANE summary ({len(targets)} hosts): "
+            f"cached={counts['cached']} seeded={counts['seeded']} "
+            f"updated={counts['updated']} created={counts['created']} failed={counts['failed']}"
+        )
+        return 1 if counts["failed"] > 0 else 0
+
+
+    if __name__ == "__main__":
+        sys.exit(main())

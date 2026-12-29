@@ -163,6 +163,15 @@ apps:
   external-dns:
     namespace: external-dns
     path: manifests/external-dns
+    # dane-updater stores the last published SPKI SHA-256 hash per host in
+    # ConfigMap/dane-updater-cache so 15-minute runs skip Cloudflare unless a
+    # certificate key changed. Without the ignore, ArgoCD resets data to {}.
+    ignoreDifferences:
+      - group: ""
+        kind: ConfigMap
+        name: dane-updater-cache
+        jsonPointers:
+          - /data
 
   monitoring:
     namespace: monitoring
