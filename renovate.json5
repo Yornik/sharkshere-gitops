@@ -669,7 +669,9 @@
         '/apps/values\\.yaml$/',
       ],
       matchStrings: [
-        'repoURL:\\s*(?<registryUrl>\\S+)\\s*\\n\\s*chart:\\s*(?<depName>\\S+)\\s*\\n\\s*targetRevision:\\s*[\'"]?(?<currentValue>[^\'"\\s]+)[\'"]?',
+        // Allow optional `#` comment lines between keys so explanatory comments
+        // (e.g. why traefik is pinned to 40.3.0) do not blind Renovate.
+        'repoURL:\\s*(?<registryUrl>\\S+)\\s*\\n(?:\\s*#[^\\n]*\\n)*\\s*chart:\\s*(?<depName>\\S+)\\s*\\n(?:\\s*#[^\\n]*\\n)*\\s*targetRevision:\\s*[\'"]?(?<currentValue>[^\'"\\s]+)[\'"]?',
       ],
       datasourceTemplate: 'helm',
     },
@@ -725,7 +727,9 @@
         '/apps/values\\.yaml$/',
       ],
       matchStrings: [
-        'moduleName: github\\.com/tomMoulard/fail2ban\\s*\\n\\s*version: (?<currentValue>v[0-9.]+)',
+        // Allow optional `#` comment lines between moduleName and version so
+        // incident notes do not blind Renovate.
+        'moduleName: github\\.com/tomMoulard/fail2ban\\s*\\n(?:\\s*#[^\\n]*\\n)*\\s*version: (?<currentValue>v[0-9.]+)',
       ],
       depNameTemplate: 'tomMoulard/fail2ban',
       datasourceTemplate: 'github-releases',
