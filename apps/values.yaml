@@ -1131,7 +1131,7 @@ apps:
               # failed to load, and Traefik dropped every fail2ban route as a
               # bare 404 for about 45 hours, with no alert. See
               # docs/incidents/2026-12-02-traefik-fail2ban-plugin-yaegi.md.
-              version: v0.11.0
+              version: v0.11.1
         logs:
           general:
             format: json
