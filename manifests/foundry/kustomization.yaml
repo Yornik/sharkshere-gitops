@@ -11,6 +11,7 @@ resources:
   - middleware-fail2ban.yaml
   - role-backup.yaml
   - cronjob-backup.yaml
+  - certificate.yaml
 # The backup script is a real file rather than a block of text inside a
 # ConfigMap, matching the backup-prune precedent. The generated name
 # carries a hash of the contents, so a changed script is a changed

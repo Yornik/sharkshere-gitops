@@ -10,5 +10,6 @@ resources:
   - middleware-hsts.yaml
   - ingressroute.yaml
   - ingressroute-web.yaml
+  - certificate.yaml
 generators:
   - secret-generator.yaml

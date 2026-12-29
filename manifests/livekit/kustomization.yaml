@@ -8,5 +8,6 @@ resources:
   - ingressroute.yaml
   - ingressroute-web.yaml
   - middleware-redirect-https.yaml
+  - certificate.yaml
 generators:
   - secret-generator.yaml

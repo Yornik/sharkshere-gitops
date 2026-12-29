@@ -12,5 +12,6 @@ resources:
   - servicemonitor.yaml
   - grafana-dashboard.yaml
   - ingress-tailnet.yaml
+  - certificate.yaml
 generators:
   - secret-generator.yaml

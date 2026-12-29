@@ -16,5 +16,6 @@ resources:
   - databases.yaml
   - scheduled-backup.yaml
   - podmonitor.yaml
+  - certificate.yaml
 generators:
   - secret-generator.yaml

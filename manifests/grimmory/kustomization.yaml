@@ -15,5 +15,6 @@ resources:
   - ingressroute-web.yaml
   - ingressroute.yaml
   - cronjob-db-backup.yaml
+  - certificate.yaml
 generators:
   - secret-generator.yaml

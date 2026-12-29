@@ -10,3 +10,4 @@ resources:
   - middleware-redirect-https.yaml
   - middleware-redirect-www-to-apex.yaml
   - middleware-csp.yaml
+  - certificate.yaml

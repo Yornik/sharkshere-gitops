@@ -16,5 +16,7 @@ resources:
   - ingressroute-planner.yaml
   - ingressroute-invite.yaml
   - ingressroute-web.yaml
+  - certificate-invite.yaml
+  - certificate-planner.yaml
 generators:
   - secret-generator.yaml

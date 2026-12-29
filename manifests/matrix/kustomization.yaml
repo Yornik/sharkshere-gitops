@@ -15,5 +15,7 @@ resources:
   - ingressroute-web.yaml
   - middleware-redirect-https.yaml
   - middleware-registration-ratelimit.yaml
+  - certificate-media.yaml
+  - certificate.yaml
 generators:
   - secret-generator.yaml

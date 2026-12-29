@@ -14,5 +14,7 @@ resources:
   - ingressroute-registry.yaml
   - ingressroute-registry-web.yaml
   - service-ssh.yaml
+  - certificate-registry.yaml
+  - certificate.yaml
 generators:
   - secret-generator.yaml
