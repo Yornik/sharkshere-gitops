@@ -1,7 +1,7 @@
 # Managed by cert-manager via Cloudflare DNS-01 (ClusterIssuer letsencrypt-prod).
-# 2026-12-29: ECDSA P-384 with rotationPolicy: Never preserves the SPKI SHA-256
-# hash across routine renewals so DANE TLSA 3 1 1 records stay valid
-# (cert-manager >= v1.18 defaults rotationPolicy to Always).
+# 2026-12-29: ECDSA P-384 with rotationPolicy: Always generates a fresh key
+# on every renewal. The cached 15-minute dane-updater CronJob refreshes the
+# DANE TLSA 3 1 1 record whenever the SPKI SHA-256 hash changes.
 apiVersion: cert-manager.io/v1
 kind: Certificate
 metadata:
@@ -15,6 +15,6 @@ spec:
   privateKey:
     algorithm: ECDSA
     size: 384
-    rotationPolicy: Never
+    rotationPolicy: Always
   dnsNames:
     - secrets.yornik.eu
