@@ -8,6 +8,7 @@ resources:
   - ingress-alertmanager-tailnet.yaml
   - prometheusrule-cnpg.yaml
   - prometheusrule-gotosocial.yaml
+  - prometheusrule-ingress.yaml
   - prometheusrule-matrix.yaml
   - prometheusrule-nodes.yaml
   - prometheusrule-tibber.yaml
@@ -15,6 +16,8 @@ resources:
   - prometheusrule-shelly-control.yaml
   - prometheusrule-siemens-home-connect.yaml
   - service-kuma-metrics.yaml
+  - service-haproxy-jump-eu-central.yaml
+  - service-haproxy-jump-eu-north.yaml
   - grafana-dashboard-kuma.yaml
 generators:
   - secret-generator.yaml

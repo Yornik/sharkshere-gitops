@@ -165,6 +165,10 @@ The chart creates 9 ServiceMonitors: Alertmanager, API server, CoreDNS, kubelet,
 | Postgres `gitlab-pg` | PodMonitor | default | `manifests/gitlab/podmonitor.yaml` |
 | Postgres `soiree-pg` | PodMonitor | default | `manifests/soiree/podmonitor.yaml` |
 | CloudNativePG operator | PodMonitor | default | created by the `cnpg-operator` chart |
+| `cert-manager` | ServiceMonitor | 60 s | created by the `cert-manager` chart (`apps/values.yaml`) |
+| `traefik` | ServiceMonitor | default | created by the `traefik` chart (`apps/values.yaml`, via `traefik-metrics` on port 9100) |
+| `kuma-exporter` | `additionalScrapeConfigs` | 60 s | `apps/values.yaml` via Tailscale egress `manifests/monitoring/service-kuma-metrics.yaml` |
+| `haproxy-edge` | `additionalScrapeConfigs` | 30 s | `apps/values.yaml` via Tailscale egress `service-haproxy-jump-eu-central.yaml` and `service-haproxy-jump-eu-north.yaml` (port 8405) |
 
 The 4 Postgres PodMonitors drop 3 backup metrics that are always 0. The barman plugin exports the real values under other names. The `Cluster` objects set `enablePodMonitor: false`, so the operator creates no PodMonitor of its own. This repository ships its own PodMonitors, which carry the `release` label.
 
@@ -415,6 +419,18 @@ Rendered on 2026-10-23, the chart gives 134 alerts in 30 rule objects. This repo
 | `ShellyControlRelayNotAtTarget` | `manifests/monitoring/prometheusrule-shelly-control.yaml` | Warning. In live mode the relay differs from the target of the rules for 20 minutes. A press on the relay button or a switch that the device did not confirm ends within 15 minutes. |
 | `ShellyControlNotLive` | `manifests/monitoring/prometheusrule-shelly-control.yaml` | Warning. `shelly_control_live` or `shelly_control_switching_allowed` reads 0 for 30 minutes, so the rules switch nothing. The service also falls back to shadow mode when it cannot read or use `state.json`. |
 | `ShellyControlMetricsAbsent` | `manifests/monitoring/prometheusrule-shelly-control.yaml` | Warning. Prometheus has no `shelly_control_live` series for 15 minutes. The other 7 rules cannot fire. |
+| `CertManagerCertificateNotReady` | `manifests/monitoring/prometheusrule-ingress.yaml` | Warning. A `cert-manager` `Certificate` stays `Ready=False` or `Unknown` for 60 minutes. |
+| `CertManagerCertificateExpiringSoon` | `manifests/monitoring/prometheusrule-ingress.yaml` | Warning. A `cert-manager` `Certificate` expires in less than 14 days, for 1 hour. Threshold sits below the 15-day `renewBefore` of `barman-cloud-*` and the 30-day window of `letsencrypt-prod`. |
+| `CertManagerCertificateExpiryCritical` | `manifests/monitoring/prometheusrule-ingress.yaml` | Critical. A `cert-manager` `Certificate` expires in less than 7 days, for 15 minutes. |
+| `TraefikLoadedCertExpiringSoon` | `manifests/monitoring/prometheusrule-ingress.yaml` | Warning. At least one Traefik replica serves a certificate with less than 14 days left, for 1 hour. Catches stale Secret reloads. |
+| `DaneUpdaterStale` | `manifests/monitoring/prometheusrule-ingress.yaml` | Warning. `external-dns/dane-updater` (runs every 15 minutes) has no successful run in more than 2 hours, or its status metric is absent, for 15 minutes. |
+| `TraefikReplicasDegraded` | `manifests/monitoring/prometheusrule-ingress.yaml` | Warning. `traefik/traefik` has fewer than 2 available replicas for 60 minutes. |
+| `TraefikDown` | `manifests/monitoring/prometheusrule-ingress.yaml` | Critical. `traefik/traefik` has 0 available replicas for 5 minutes. |
+| `TailscaleIngressProxyDegraded` | `manifests/monitoring/prometheusrule-ingress.yaml` | Warning. Fewer than 2 `ts-traefik-*` StatefulSets are Ready for 60 minutes. |
+| `TailscaleIngressProxyDown` | `manifests/monitoring/prometheusrule-ingress.yaml` | Critical. Both `ts-traefik-*` StatefulSets are down for 5 minutes. |
+| `HAProxyBackendServerDown` | `manifests/monitoring/prometheusrule-ingress.yaml` | Warning. Edge HAProxy on a jump host marks `traefik` or `traefik-2` not `UP` in `traefik_http` or `traefik_https` for 60 minutes. |
+| `HAProxyBackendDown` | `manifests/monitoring/prometheusrule-ingress.yaml` | Critical. Edge HAProxy on a jump host has 0 active servers in `traefik_http` or `traefik_https` for 5 minutes. |
+| `HAProxyJumpHostScrapeDown` | `manifests/monitoring/prometheusrule-ingress.yaml` | Warning. Prometheus cannot scrape `haproxy-edge` on a jump host for 15 minutes. |
 
 NOTE: With exporter `v1.2.0`, a Tibber outage fires `TibberLiveDataStale` and `TibberLiveFeedDown` about 1 minute apart. With `v1.1.2`, an outage fires `TibberLiveDataStale` and the chart alerts for the pod and the scrape target. An inhibit rule in the Alertmanager Secret can hide the duplicates. The inhibit rules above match on the same `alertname`, so they do not cover this case.
 
