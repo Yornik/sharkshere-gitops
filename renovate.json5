@@ -75,38 +75,26 @@
         'dependencies',
       ],
     },
-    // Tuwunel, the Matrix homeserver of manifests/matrix, publishes no
-    // version tags: only the rolling latest, preview and main. The pin in
-    // deployment-tuwunel.yaml is therefore `latest` at a digest, and the
-    // digest is not the image index but the x86-64-v3 platform manifest
-    // inside it, because the nodes are Intel N150 (Twin Lake) and v3 is the
-    // highest level they run. A digest bump for a multi-arch tag can name
-    // the new index or the baseline amd64 manifest, and a wrong pick
-    // silently moves the homeserver off the optimised build with no red
-    // check anywhere. A person reads each bump and re-pins the amd64 v3
-    // manifest of the new latest. This rule turns automerge off for that
-    // image only. Its labels leave out `automerge`, as for the rules
-    // above. It comes before the major rule, so a major bump still gets
-    // the `major` label.
+    // Tuwunel, the Matrix homeserver of manifests/matrix, now publishes
+    // single-arch semver release tags per CPU level. deployment-tuwunel.yaml
+    // pins the x86_64-v3 release tag directly (plus its digest), so Renovate
+    // tracks v3 releases instead of proposing the multi-arch index or
+    // baseline amd64 manifest of `:latest`. The nodes are Intel N150 (Twin
+    // Lake), where v3 is the highest supported level.
+    //
+    // Automerge stays off so a person checks the release notes before a new
+    // build touches the RocksDB volume. It comes before the major rule, so a
+    // major bump still gets the `major` label.
     {
       matchPackageNames: [
         'ghcr.io/matrix-construct/tuwunel',
       ],
-      // The note lands on every bump PR, where the person who merges
-      // reads it. The rule comment above explains the why; this is the
-      // instruction at the point of action.
+      versioning: 'regex:^v(?<major>\\d+)\\.(?<minor>\\d+)\\.(?<patch>\\d+)-release-default-x86_64-v3-linux-gnu$',
+      allowedVersions: '/^v\\d+\\.\\d+\\.\\d+-release-default-x86_64-v3-linux-gnu$/',
+      // The note lands on every bump PR, at the point of action.
       prBodyNotes: [
-        'This is a re-pin task, not a merge task. The proposed digest names the index or the baseline amd64 manifest. Before merging, look up the amd64 variants of the current `latest` and replace the digest with the `variant: v3` entry:',
-        '```sh',
-        'TOKEN=$(curl -s "https://ghcr.io/token?scope=repository:matrix-construct/tuwunel:pull" | jq -r .token)',
-        'curl -s -H "Authorization: Bearer $TOKEN" -H "Accept: application/vnd.oci.image.index.v1+json" https://ghcr.io/v2/matrix-construct/tuwunel/manifests/latest | jq -r \'.manifests[] | select(.platform.architecture=="amd64") | (.platform.variant // "baseline"), .digest\'',
-        '```',
-        'If the v3 digest did not move, close this PR instead of merging it.',
+        'Tracks single-arch `x86_64-v3` release tags directly, so the digest already points to the v3 build (no manual re-pin needed). Read the release notes before merging. If upstream renames the build suffix again (like `release-all` -> `release-default` in v2.0.0), update `versioning` and `allowedVersions` in `renovate.json5`.',
       ],
-      // No group: a digest bump of this image must stand in its own pull
-      // request. With the group of rule 1 it would share the automerging
-      // `patch updates` request, which both stalls that request and puts
-      // the `automerge` label on it, and the review job skips the label.
       groupName: null,
       automerge: false,
       labels: [
