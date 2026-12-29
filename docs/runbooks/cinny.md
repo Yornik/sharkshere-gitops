@@ -47,7 +47,7 @@ flowchart LR
   ts{{"Tailscale mesh"}}
 
   subgraph Home["Home cluster"]
-    traefik["Traefik<br/>TLS termination (Let's Encrypt HTTP-01)<br/>cinny/security-headers (SAMEORIGIN), traefik/rate-limit"]
+    traefik["Traefik (2 replicas)<br/>TLS termination (cert-manager DNS-01)<br/>cinny/security-headers (SAMEORIGIN), traefik/rate-limit"]
 
     subgraph ns["namespace cinny"]
       svc["Service cinny:8080<br/>chat.yornik.eu"]
@@ -105,7 +105,8 @@ Bypassing `/docker-entrypoint.sh` keeps the container compatible with `readOnlyR
 ## B. DNS, TLS and DANE
 
 `svc/cinny` carries ExternalDNS annotations that publish `chat.yornik.eu` as a CNAME to `jump.fedishark.eu` in Cloudflare.
-`cronjob/dane-updater-chat` in namespace `external-dns` runs daily at 09:33 UTC and publishes `_443._tcp.chat.yornik.eu`.
+`Certificate/cinny-tls` in namespace `cinny` requests the Let's Encrypt certificate via `cert-manager` (Cloudflare DNS-01).
+Consolidated `cronjob/dane-updater` in namespace `external-dns` runs every 15 minutes and publishes `_443._tcp.chat.yornik.eu`.
 `cronjob/caa-updater-yornik` already covers the `yornik.eu` zone.
 
 1. Check DNS resolution on an external resolver:
@@ -124,19 +125,19 @@ Bypassing `/docker-entrypoint.sh` keeps the container compatible with `readOnlyR
 
    Expected result: `HTTP/2 200`, `x-frame-options: SAMEORIGIN`, and `permissions-policy` allowing `camera=(self)` and `microphone=(self)`.
 
-3. If Traefik serves its default certificate, the ACME order ran before DNS existed.
-   Wait until `dig @1.1.1.1 +short chat.yornik.eu` resolves and `deploy/traefik` is Ready.
-   Then delete the IngressRoute so ArgoCD recreates it and triggers a fresh ACME order:
+3. If HTTPS serves a bad or missing certificate, check `Certificate/cinny-tls` in `cert-manager`:
 
    ```console
-   kubectl --context yornik-sharkshere -n cinny delete ingressroute cinny
+   kubectl --context yornik-sharkshere -n cinny describe certificate cinny-tls
    ```
 
-4. After HTTPS serves a valid ACME certificate, run the DANE CronJob once by hand:
+   See [`ingress-ha.md`](ingress-ha.md#c-diagnose-a-certificate-renewal-or-tls-failure) if the DNS-01 challenge failed.
+
+4. After HTTPS serves a valid `cert-manager` certificate, run the DANE CronJob once by hand:
 
    ```console
-   kubectl --context yornik-sharkshere -n external-dns create job dane-updater-chat-manual --from=cronjob/dane-updater-chat
-   kubectl --context yornik-sharkshere -n external-dns wait --for=condition=complete job/dane-updater-chat-manual --timeout=120s
+   kubectl --context yornik-sharkshere -n external-dns create job dane-updater-manual --from=cronjob/dane-updater
+   kubectl --context yornik-sharkshere -n external-dns wait --for=condition=complete job/dane-updater-manual --timeout=180s
    dig @8.8.8.8 +short _443._tcp.chat.yornik.eu TLSA
    ```
 
@@ -215,7 +216,7 @@ Removing Cinny does not touch `finfra.party`, Tuwunel rooms, or user accounts.
 All Matrix state lives on Tuwunel and in the browser.
 
 1. Remove the `cinny` entry from `apps/values.yaml` and delete `manifests/cinny/`.
-2. Remove `cronjob-dane-updater-chat.yaml` from `manifests/external-dns/` and its line in `manifests/external-dns/kustomization.yaml`.
+2. Remove `chat.yornik.eu` from `targets.tsv` in `manifests/external-dns/configmap-dane-updater-script.yaml`.
 3. Remove `chat.yornik.eu` from `manifests/traefik-config/security-txt-nginx.conf` and re-run `./scripts/sign-security-txt.sh`.
 4. Update the app and domain counts in `README.md`, `AGENTS.md`, `docs/tech/README.md`, `docs/tech/matrix.md`, and `docs/runbooks/verification.md`.
 5. Open a pull request, merge it, and wait for ArgoCD to prune namespace `cinny`.

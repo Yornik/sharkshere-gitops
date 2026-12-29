@@ -8,7 +8,7 @@ The 2-minute video shows the cluster, the change flow and the incident write-ups
 
 ## What this repository does
 
-- It defines 70 ArgoCD Applications for a 4-node Talos Linux cluster.
+- It defines 71 ArgoCD Applications for a 4-node Talos Linux cluster.
 - It serves 22 public HTTPS domains. Examples are GitLab CE, OpenProject, Vaultwarden, Jellyfin, Grimmory, a Fediverse instance and a Matrix homeserver.
 - It keeps all secrets encrypted with SOPS and age. ArgoCD decrypts them in the cluster with KSOPS.
 
@@ -25,6 +25,7 @@ This repository is one of three:
 | Document | Content |
 |---|---|
 | [`docs/tech/README.md`](docs/tech/README.md) | Full technical overview: traffic flow, storage classes, application inventory, public domains, constraints. |
+| [`docs/tech/load-balancing.md`](docs/tech/load-balancing.md) | Public ingress and 4-layer load balancing: DNS/DANE, HAProxy, dual Tailscale proxies, Traefik HA and `cert-manager`. |
 | [`docs/tech/monitoring.md`](docs/tech/monitoring.md) | How metrics, logs, dashboards and alerts work, and the gaps in them. |
 | [`docs/tech/database.md`](docs/tech/database.md) | The 4 Postgres clusters: which app uses which, storage, backups, alerts, upgrades, how to add a database. |
 | [`docs/tech/matrix.md`](docs/tech/matrix.md) | The Matrix stack: homeserver, IRC bridge, media storage, the zone that carries them, how to operate it. |

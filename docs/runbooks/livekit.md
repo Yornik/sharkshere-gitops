@@ -163,12 +163,7 @@ NOTE: Clients cache the transport list for 1 day. Sign out and in, or restart th
 
 ## A new host has no certificate
 
-Traefik requests a certificate when it sees a new router. If the request fails, Traefik does not retry it. This happens in 2 cases:
-
-- The DNS record does not exist yet. ExternalDNS runs every 5 minutes.
-- Traefik is not Ready yet. After a restart, the pod is Ready about 27 seconds after it starts, and Traefik requests the certificate about 14 seconds after it starts. The CA then fetches the challenge from a Service with no ready endpoint. See [`../incidents/2026-12-05-traefik-acme-race-new-host.md`](../incidents/2026-12-05-traefik-acme-race-new-host.md).
-
-A restart of Traefik does not fix the second case. Make Traefik see a new router while it is Ready:
+`cert-manager` issues `Certificate/livekit-tls` in namespace `livekit` via Cloudflare DNS-01 (`ClusterIssuer/letsencrypt-prod`) and retries failed challenges automatically. Traefik no longer runs ACME HTTP-01 directly.
 
 1. Check that DNS resolves:
 
@@ -176,25 +171,26 @@ A restart of Traefik does not fix the second case. Make Traefik see a new router
    dig +short @1.1.1.1 rtc.finfra.party A
    ```
 
-2. Check that Traefik is Ready:
+2. Check `Certificate/livekit-tls` and any pending `Challenge`:
+
+   ```sh
+   kubectl --context yornik-sharkshere -n livekit describe certificate livekit-tls
+   kubectl --context yornik-sharkshere -n livekit get certificaterequest,order,challenge
+   ```
+
+3. Check that both Traefik pods are Ready:
 
    ```sh
    kubectl --context yornik-sharkshere -n traefik get pods
    ```
 
-3. Delete the IngressRoute. ArgoCD creates it again from git within seconds:
-
-   ```sh
-   kubectl --context yornik-sharkshere -n livekit delete ingressroute livekit
-   ```
-
-4. Wait 30 seconds, then check the host:
+4. Check the HTTPS endpoint:
 
    ```sh
    curl -s -o /dev/null -w '%{http_code}\n' https://rtc.finfra.party/healthz
    ```
 
-   Expected result: `200`. If not, read the cause in the log: `kubectl --context yornik-sharkshere -n traefik logs deploy/traefik | grep rtc.finfra.party`.
+   Expected result: `200`. If `Certificate/livekit-tls` is Ready but TLS still fails, see [`ingress-ha.md`](ingress-ha.md#c-diagnose-a-certificate-renewal-or-tls-failure).
 
 ## Rotate the key
 

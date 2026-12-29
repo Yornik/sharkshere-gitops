@@ -40,7 +40,7 @@ flowchart LR
   end
   Tailscale{{"Tailscale mesh"}}
   subgraph Home["Home cluster (Talos)"]
-    Traefik["Traefik<br/>TLS (Let's Encrypt HTTP-01)<br/>security-headers, rate-limit, fail2ban, no-compression"]
+    Traefik["Traefik (2 replicas)<br/>TLS (cert-manager DNS-01)<br/>security-headers, rate-limit, fail2ban, no-compression"]
     subgraph NS["namespace gotosocial"]
       Svc["Service gotosocial :8080 / :9464<br/>pub.fedishark.eu"]
       Pod["Pod gotosocial<br/>UID 1000, Recreate"]
@@ -189,17 +189,17 @@ NOTE: GoToSocial caches account flags and credentials in memory. After `promote`
 
    Expected result: external requests log public client IPs; only `kube-probe` logs a `10.244.x.x` IP.
 
-5. Check the daily DANE TLSA CronJob if a DANE client reports a hash mismatch:
+5. Check the consolidated DANE TLSA CronJob (runs every 15 minutes) if a DANE client reports a hash mismatch:
 
    ```console
-   kubectl --context yornik-sharkshere -n external-dns get cronjob dane-updater-pub
-   kubectl --context yornik-sharkshere -n external-dns get jobs --sort-by=.metadata.creationTimestamp | grep dane-updater-pub | tail -n 5
+   kubectl --context yornik-sharkshere -n external-dns get cronjob dane-updater
+   kubectl --context yornik-sharkshere -n external-dns get jobs --sort-by=.metadata.creationTimestamp | grep dane-updater | tail -n 5
    ```
 
-6. If `dane-updater-pub` missed a key rotation, trigger a manual run:
+6. If `dane-updater` missed a key rotation, trigger a manual run:
 
    ```console
-   kubectl --context yornik-sharkshere -n external-dns create job --from=cronjob/dane-updater-pub dane-updater-pub-manual
+   kubectl --context yornik-sharkshere -n external-dns create job --from=cronjob/dane-updater dane-updater-manual
    ```
 
 ## D. Media and status pruning
