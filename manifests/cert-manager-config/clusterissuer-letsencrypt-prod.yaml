@@ -1,0 +1,24 @@
+# Production Let's Encrypt ClusterIssuer using Cloudflare DNS-01.
+# 2026-12-29: replaces Traefik's single-replica built-in ACME storage
+# (/data/acme.json on RWO PVC traefik-ssd) so Traefik can scale to 2
+# stateless replicas. DNS-01 avoids HTTP-01 conflicts with the port 80 to
+# HTTPS redirect, TLSOption sniStrict: true, and the path-restricted
+# argocd.fedishark.eu webhook route, and prevents new-host ACME races
+# (see docs/incidents/2026-12-05-traefik-acme-race-new-host.md and
+# docs/incidents/2026-12-29-talos-115-rolling-upgrade-ingress-downtime.md).
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-prod
+spec:
+  acme:
+    email: yornik@gmail.com
+    server: https://acme-v02.api.letsencrypt.org/directory
+    privateKeySecretRef:
+      name: letsencrypt-prod-account-key
+    solvers:
+      - dns01:
+          cloudflare:
+            apiTokenSecretRef:
+              name: cloudflare-dns01-credentials
+              key: api-token
