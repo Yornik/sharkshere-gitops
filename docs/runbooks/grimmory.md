@@ -44,7 +44,7 @@ flowchart LR
   end
   Tailscale{{"Tailscale mesh"}}
   subgraph Home["Home cluster (Talos)"]
-    Traefik["Traefik<br/>TLS termination (Let's Encrypt HTTP-01)<br/>rate-limit, security-headers<br/>fail2ban-grimmory on /api/v1/auth/login"]
+    Traefik["Traefik (2 replicas)<br/>TLS termination (cert-manager DNS-01)<br/>rate-limit, security-headers<br/>fail2ban-grimmory on /api/v1/auth/login"]
     subgraph NS["namespace grimmory"]
       Svc["Service grimmory:6060<br/>books.yornik.eu"]
       App["Pod grimmory<br/>UID 1000"]
@@ -106,8 +106,9 @@ NOTE: Do not create a library outside `/books`. Only `/books` and
 ## B. DNS and TLS
 
 `manifests/grimmory/service.yaml` publishes `books.yornik.eu` through
-ExternalDNS as a CNAME to `jump.fedishark.eu`. `dane-updater-books`
-publishes the `_443._tcp.books.yornik.eu` TLSA record daily at 04:23 UTC.
+ExternalDNS as a CNAME to `jump.fedishark.eu`. `cert-manager` issues
+`Certificate/grimmory-tls` via Cloudflare DNS-01, and consolidated
+`cronjob/dane-updater` publishes `_443._tcp.books.yornik.eu` every 15 minutes.
 
 1. Check DNS resolution:
 
@@ -115,17 +116,16 @@ publishes the `_443._tcp.books.yornik.eu` TLSA record daily at 04:23 UTC.
    dig +short books.yornik.eu
    ```
 
-2. If DNS resolves late and Traefik shows no certificate, restart the
-   Traefik pods:
+2. Check that `Certificate/grimmory-tls` is Ready:
 
    ```console
-   kubectl --context yornik-sharkshere -n traefik rollout restart deploy/traefik
+   kubectl --context yornik-sharkshere -n grimmory describe certificate grimmory-tls
    ```
 
-3. After the HTTPS endpoint answers, trigger the DANE CronJob once:
+3. After the HTTPS endpoint answers, trigger the consolidated DANE CronJob once:
 
    ```console
-   kubectl --context yornik-sharkshere -n external-dns create job dane-books-manual --from=cronjob/dane-updater-books
+   kubectl --context yornik-sharkshere -n external-dns create job dane-updater-manual --from=cronjob/dane-updater
    ```
 
 ## C. Auth and bans
@@ -329,11 +329,11 @@ Back up `/books`, `/app/data` and the database dump first.
 
 1. Remove `grimmory` from `apps/values.yaml` and delete
    `manifests/grimmory/`.
-2. Remove `cronjob-dane-updater-books.yaml` from
-   `manifests/external-dns/kustomization.yaml` and delete the file.
-3. Remove `Canonical: https://books.yornik.eu/.well-known/security.txt`
-   from `manifests/traefik-config/configmap-security-txt.yaml` and
-   re-sign it.
+2. Remove `books.yornik.eu` from `targets.tsv` in
+   `manifests/external-dns/configmap-dane-updater-script.yaml`.
+3. Remove `books.yornik.eu` from
+   `manifests/traefik-config/security-txt-nginx.conf` and re-run
+   `./scripts/sign-security-txt.sh`.
 4. Remove the `grimmory` rule from `renovate.json5`.
 5. Merge the pull request, wait for ArgoCD to sync, then delete the
    `books.yornik.eu` CNAME, its `reg-cname-books.yornik.eu` TXT record,

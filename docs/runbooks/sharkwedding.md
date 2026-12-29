@@ -67,10 +67,10 @@ curl -fsSI https://plan.sharkwedding.men/healthz
 curl -fsSI https://sharkwedding.men/healthz
 ```
 
-5. If Traefik cached a failed ACME attempt before DNS propagated, restart Traefik.
+5. Check that both `cert-manager` Certificates in namespace `sharkwedding` are Ready.
 
 ```sh
-kubectl --context yornik-sharkshere -n traefik rollout restart deploy/traefik
+kubectl --context yornik-sharkshere -n sharkwedding get certificates
 ```
 
 6. Check `/.well-known/security.txt` on both hostnames.
@@ -89,12 +89,11 @@ dig +dnssec +noall +comments sharkwedding.men SOA @1.1.1.1
 
 Confirm that `DS` returns key tag `2371` and the `SOA` flags include `ad`. See [the 2026-12-27 incident](../incidents/2026-12-27-sharkwedding-dnssec-missing.md).
 
-8. Trigger the CAA and DANE CronJobs once after TLS is live.
+8. Trigger the CAA and consolidated DANE CronJobs once after TLS is live.
 
 ```sh
 kubectl --context yornik-sharkshere -n external-dns create job --from=cronjob/caa-updater-sharkwedding caa-sharkwedding-init
-kubectl --context yornik-sharkshere -n external-dns create job --from=cronjob/dane-updater-sharkwedding dane-sharkwedding-init
-kubectl --context yornik-sharkshere -n external-dns create job --from=cronjob/dane-updater-plan-sharkwedding dane-plan-sharkwedding-init
+kubectl --context yornik-sharkshere -n external-dns create job --from=cronjob/dane-updater dane-updater-init
 ```
 
 9. Sign in at `https://plan.sharkwedding.men` with `BOOTSTRAP_ADMIN` and `BOOTSTRAP_PASSWORD` from `sharkwedding-app.enc.yaml`.

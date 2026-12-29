@@ -213,9 +213,9 @@ NOTE: Shelfmark has no separate SQLite online-backup CronJob. Restore `/config` 
 
 ## Delivery and reader access
 
-- `books.yornik.eu` enters through edge HAProxy (PROXY v2), Tailscale and Traefik (`letsencrypt` HTTP-01).
+- `books.yornik.eu` enters through edge HAProxy (PROXY v2), dual Tailscale proxies and stateless Traefik (TLS from `cert-manager` via Cloudflare DNS-01).
 - `fail2ban-grimmory` guards `/api/v1/auth/login` only (30 answers with status 401 to 403 in 10 minutes trigger a 1-hour ban). OPDS, Kobo and KOReader sync skip fail2ban so a stale token behind home NAT does not ban the household.
-- ExternalDNS publishes `books.yornik.eu` as a CNAME to `jump.fedishark.eu` from `svc/grimmory`. `dane-updater-books` updates `_443._tcp.books.yornik.eu` daily at 04:23 UTC.
+- ExternalDNS publishes `books.yornik.eu` as a CNAME to `jump.fedishark.eu` from `svc/grimmory`. Consolidated `cronjob/dane-updater` updates `_443._tcp.books.yornik.eu` every 15 minutes.
 - Kobo sync converts EPUB files to KEPUB on the fly up to 100 MiB and forwards unknown requests to the Kobo Store.
 - Send to Kindle delivers EPUB files over Resend SMTPS (`smtp.resend.com:465`, sender `books@yornik.eu`). `mail-updater-yornik` publishes SPF, DKIM and DMARC for `yornik.eu`.
 - Grimmory runs 4 scheduled internal tasks: `SYNC_LIBRARY_FILES` (daily 01:00), `UPDATE_BOOK_RECOMMENDATIONS` (daily 01:30), `CLEANUP_DELETED_BOOKS` (Monday 00:40) and `CLEANUP_TEMP_METADATA` (Monday 00:45).

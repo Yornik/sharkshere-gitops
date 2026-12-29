@@ -112,12 +112,12 @@ daily base backup. Follow
 - Prometheus scrapes the app through the ServiceMonitor; the Grafana
   dashboard lives in `manifests/secure-file-share/grafana-dashboard.yaml`
   (source of truth: `dashboards/secure-file-share.json` in the app repo).
-- DANE: `external-dns/cronjob-dane-updater-secure-share.yaml` publishes
-  the TLSA `3 1 1` record for `_443._tcp.secure-share.yornik.eu` daily
-  (03:53). The zone is DNSSEC-signed,
-  so a DANE client can authenticate the endpoint without a CA. Traefik
-  keeps the private key across Let's Encrypt renewals, so the record is
-  stable; a DANE failure self-heals within a day after a key loss.
+- DANE: consolidated `external-dns/cronjob-dane-updater.yaml` publishes
+  the TLSA `3 1 1` record for `_443._tcp.secure-share.yornik.eu` every
+  15 minutes. The zone is DNSSEC-signed, so a DANE client can
+  authenticate the endpoint without a CA. `cert-manager` rotates the
+  ECDSA P-384 key on renewal (`rotationPolicy: Always`), and
+  `dane-updater` updates the TLSA record on its next 15-minute run.
   Verify from outside: `dane --verify secure-share.yornik.eu` or
   `kdig +tlsa _443._tcp.secure-share.yornik.eu TLSA`.
 - The image is `ghcr.io/yornik/secure-file-share`, signed with keyless

@@ -45,7 +45,7 @@ flowchart TB
   end
   Mesh{{"Tailscale mesh"}}
   subgraph Cluster["Home cluster (Talos, Intel N150)"]
-    Traefik["Traefik<br/>TLS termination (Let's Encrypt HTTP-01)<br/>security.txt router"]
+    Traefik["Traefik (2 replicas)<br/>TLS termination (cert-manager DNS-01)<br/>security.txt router"]
     subgraph GtsNS["Namespace gotosocial"]
       GtsMW["Middlewares<br/>security-headers<br/>rate-limit-gotosocial<br/>fail2ban-gotosocial + no-compression"]
       Gts["GoToSocial :8080 / :9464<br/>pub.fedishark.eu<br/>1 replica, Recreate, UID 1000"]
@@ -57,7 +57,7 @@ flowchart TB
     end
     subgraph DNSNS["Namespace external-dns"]
       ExtDNS["external-dns<br/>CNAME -> jump.fedishark.eu"]
-      Cron["CronJobs<br/>dane-updater-pub (08:33 UTC)<br/>caa-updater-fedishark (Sun 04:43)<br/>no-mail-fedishark (Sun 05:13)"]
+      Cron["CronJobs<br/>dane-updater (every 15m)<br/>caa-updater-fedishark (Sun 04:43)<br/>no-mail-fedishark (Sun 05:13)"]
     end
   end
   subgraph NAS["TrueNAS SCALE (truenas-ssd NFS)"]
@@ -105,7 +105,7 @@ WARNING: Do not set or change `GTS_ACCOUNT_DOMAIN` or `GTS_HOST` after first boo
 
 ## Edge ingress and middleware pipeline
 
-Public HTTPS traffic enters the 2 Hetzner jump hosts through HAProxy L4 TCP (`:80` and `:443`) with PROXY protocol v2. Traffic crosses the Tailscale mesh to in-cluster Traefik, which terminates TLS with Let's Encrypt HTTP-01 certificates.
+Public HTTPS traffic enters the 2 Hetzner jump hosts through HAProxy L4 TCP (`:80` and `:443`) with PROXY protocol v2. Traffic crosses the Tailscale mesh through 2 ingress proxies to stateless Traefik, which terminates TLS using `cert-manager` DNS-01 certificates.
 
 ```mermaid
 flowchart TB
@@ -173,11 +173,11 @@ The sender address uses `noreply@yornik.eu`, with `GTS_SMTP_DISCLOSE_RECIPIENTS=
 |---|---|---|---|
 | `pub.fedishark.eu` CNAME | `external-dns` annotation on `Service/gotosocial` | Continuous / TTL 3600 | `jump.fedishark.eu` |
 | `www.fedishark.eu` CNAME | `external-dns` annotation on `Service/fedishark` | Continuous / TTL 3600 | `jump.fedishark.eu` |
-| `_443._tcp.pub.fedishark.eu` TLSA | `CronJob/dane-updater-pub` | Daily `08:33 UTC` / TTL 3600 | `3 1 1 <SPKI SHA-256>` |
+| `_443._tcp.pub.fedishark.eu` TLSA | `CronJob/dane-updater` | Every 15 min / TTL 3600 | `3 1 1 <SPKI SHA-256>` |
 | `fedishark.eu` CAA | `CronJob/caa-updater-fedishark` | Sundays `04:43 UTC` / TTL 3600 | Let's Encrypt issuance + `iodef` |
 | `fedishark.eu` SPF / DMARC | `CronJob/no-mail-fedishark` | Sundays `05:13 UTC` / TTL 3600 | Reject-all mail policy |
 
-Traefik reuses its ACME private key across Let's Encrypt renewals, so the SPKI hash in the `3 1 1` TLSA record stays stable across normal certificate renewals.
+`cert-manager` rotates the ECDSA P-384 key on renewal (`rotationPolicy: Always`), and `CronJob/dane-updater` updates the `3 1 1` TLSA record within 15 minutes.
 
 ## Backups, upgrades and monitoring
 
