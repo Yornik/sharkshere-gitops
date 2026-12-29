@@ -103,6 +103,6 @@ spec:
           port: 8008
   tls:
     # Managed by cert-manager (certificate.yaml, ECDSA P-384, rotationPolicy:
-    # Never). The certificate must cover exactly this host, because the DANE
+    # Always). The certificate must cover exactly this host, because the DANE
     # TLSA record of the dane-updater CronJob pins its public key.
     secretName: matrix-tls
