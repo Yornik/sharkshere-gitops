@@ -20,4 +20,4 @@ spec:
         - name: omni-tools
           port: 80
   tls:
-    certResolver: letsencrypt
+    secretName: omni-tools-tls

@@ -20,4 +20,4 @@ spec:
         - name: privatebin
           port: 8080
   tls:
-    certResolver: letsencrypt
+    secretName: privatebin-tls

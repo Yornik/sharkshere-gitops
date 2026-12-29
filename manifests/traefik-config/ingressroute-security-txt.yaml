@@ -16,5 +16,7 @@ spec:
       services:
         - name: security-txt
           port: 80
-  tls:
-    certResolver: letsencrypt
+  # 2026-12-29: terminate TLS using the default certificate store populated by
+  # each host IngressRoute's cert-manager Secret (selected by SNI under
+  # TLSOption sniStrict: true).
+  tls: {}

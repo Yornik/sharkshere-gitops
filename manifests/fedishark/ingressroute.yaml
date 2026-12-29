@@ -18,4 +18,4 @@ spec:
         - name: fedishark
           port: 80
   tls:
-    certResolver: letsencrypt
+    secretName: fedishark-tls

@@ -22,4 +22,4 @@ spec:
         - name: yornik
           port: 80
   tls:
-    certResolver: letsencrypt
+    secretName: yornik-tls

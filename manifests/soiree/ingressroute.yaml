@@ -64,4 +64,4 @@ spec:
         - name: soiree
           port: 8080
   tls:
-    certResolver: letsencrypt
+    secretName: soiree-tls

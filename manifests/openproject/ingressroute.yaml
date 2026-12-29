@@ -21,4 +21,4 @@ spec:
         - name: openproject
           port: 8080
   tls:
-    certResolver: letsencrypt
+    secretName: openproject-tls
