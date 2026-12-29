@@ -1,0 +1,20 @@
+# 2026-12-29: spread the Tailscale ingress proxies for namespace traefik across
+# distinct nodes so a 1-node Talos drain never kills all HAProxy backends at
+# once. The Tailscale operator labels every Service proxy pod with
+# tailscale.com/parent-resource-ns and tailscale.com/parent-resource-type. See
+# docs/incidents/2026-12-29-talos-115-rolling-upgrade-ingress-downtime.md.
+apiVersion: tailscale.com/v1alpha1
+kind: ProxyClass
+metadata:
+  name: traefik-ingress
+spec:
+  statefulSet:
+    pod:
+      affinity:
+        podAntiAffinity:
+          requiredDuringSchedulingIgnoredDuringExecution:
+            - labelSelector:
+                matchLabels:
+                  tailscale.com/parent-resource-ns: traefik
+                  tailscale.com/parent-resource-type: svc
+              topologyKey: kubernetes.io/hostname

@@ -1055,6 +1055,18 @@ apps:
           annotations:
             tailscale.com/expose: "true"
             tailscale.com/hostname: traefik
+          # 2026-12-29: second Tailscale-exposed ClusterIP Service (traefik-2)
+          # placed on a different node via ProxyClass traefik-ingress so Hetzner
+          # HAProxy can fail over without downtime during a node drain. See
+          # docs/incidents/2026-12-29-talos-115-rolling-upgrade-ingress-downtime.md.
+          additionalServices:
+            secondary:
+              spec:
+                type: ClusterIP
+              annotations:
+                tailscale.com/expose: "true"
+                tailscale.com/hostname: traefik-2
+                tailscale.com/proxy-class: traefik-ingress
         # Trust boundary: external traffic enters via HAProxy (Hetzner) ->
         # tailnet -> tailscale-operator proxy pod (kernel mode, SNAT) ->
         # traefik. Verified empirically: non-PROXY connections on the web
@@ -1067,6 +1079,9 @@ apps:
         ports:
           web:
             port: 8000
+            expose:
+              default: true
+              secondary: true
             exposedPort: 80
             protocol: TCP
             proxyProtocol:
@@ -1084,6 +1099,9 @@ apps:
                   scheme: https
           websecure:
             port: 8443
+            expose:
+              default: true
+              secondary: true
             exposedPort: 443
             protocol: TCP
             proxyProtocol:
