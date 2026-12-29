@@ -1,0 +1,26 @@
+# Least-privilege RBAC for dane-updater: read and merge-patch only its own
+# ConfigMap cache (dane-updater-cache) inside namespace external-dns.
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: dane-updater-cache
+  namespace: external-dns
+rules:
+  - apiGroups: [""]
+    resources: ["configmaps"]
+    resourceNames: ["dane-updater-cache"]
+    verbs: ["get", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: dane-updater-cache
+  namespace: external-dns
+subjects:
+  - kind: ServiceAccount
+    name: dane-updater
+    namespace: external-dns
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: dane-updater-cache

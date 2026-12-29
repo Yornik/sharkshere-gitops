@@ -1,0 +1,9 @@
+# Stores the last published SPKI SHA-256 hash per public hostname so the
+# 15-minute dane-updater CronJob makes zero Cloudflare API calls when keys
+# have not rotated. ArgoCD ignores /data via ignoreDifferences in apps/values.yaml.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dane-updater-cache
+  namespace: external-dns
+data: {}
