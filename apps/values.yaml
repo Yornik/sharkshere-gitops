@@ -1051,10 +1051,36 @@ apps:
       chart: traefik
       targetRevision: 43.4.0
       values: |
+        # 2026-12-29: Traefik no longer mounts RWO traefik-ssd (/data/acme.json)
+        # now that cert-manager manages all public TLS Secrets. Run 2 stateless
+        # replicas on distinct nodes so Talos rolling upgrades and chart bumps
+        # do not drop ingress. See
+        # docs/incidents/2026-12-29-talos-115-rolling-upgrade-ingress-downtime.md.
+        deployment:
+          replicas: 2
         updateStrategy:
           rollingUpdate:
-            maxUnavailable: 1
-            maxSurge: 0
+            maxUnavailable: 0
+            maxSurge: 1
+        podDisruptionBudget:
+          enabled: true
+          minAvailable: 1
+        # Observed usage ~5m CPU / ~65Mi RAM per replica; requests + memory
+        # limit lift Traefik out of BestEffort QoS during node-drain CPU spikes.
+        resources:
+          requests:
+            cpu: 50m
+            memory: 128Mi
+          limits:
+            memory: 256Mi
+        affinity:
+          podAntiAffinity:
+            requiredDuringSchedulingIgnoredDuringExecution:
+              - labelSelector:
+                  matchLabels:
+                    app.kubernetes.io/name: traefik
+                    app.kubernetes.io/instance: traefik-traefik
+                topologyKey: kubernetes.io/hostname
         service:
           # The chart only reads the type from service.spec (merged into the
           # Service spec); a bare service.type key is silently ignored and the
@@ -1105,17 +1131,11 @@ apps:
                 - "100.64.0.0/10"
             http:
               tls: {}
-        certificatesResolvers:
-          letsencrypt:
-            acme:
-              email: yornik@gmail.com
-              storage: /data/acme.json
-              keyType: EC384
-              httpChallenge:
-                entryPoint: web
+        # 2026-12-29: TLS certificates are now managed by cert-manager
+        # (ClusterIssuer letsencrypt-prod) as Kubernetes Secrets, so Traefik no
+        # longer needs /data/acme.json or the RWO traefik-ssd PVC.
         persistence:
-          enabled: true
-          existingClaim: traefik-ssd
+          enabled: false
         providers:
           kubernetesCRD:
             enabled: true
