@@ -1347,6 +1347,12 @@ apps:
           enabled: true
         replicaCount: 2
 
+  cert-manager-config:
+    namespace: cert-manager
+    annotations:
+      argocd.argoproj.io/sync-wave: "-15"
+    path: manifests/cert-manager-config
+
   cnpg-operator:
     namespace: cnpg-system
     annotations:
