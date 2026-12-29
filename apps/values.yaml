@@ -1044,7 +1044,7 @@ apps:
       # schema that rejects the top-level `logs` key used below ("additional
       # properties 'logs' not allowed" ComparisonError); the 41 upgrade needs
       # a values migration in its own PR.
-      targetRevision: 40.3.0
+      targetRevision: 42.4.3
       values: |
         updateStrategy:
           rollingUpdate:
