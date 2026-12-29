@@ -1040,7 +1040,7 @@ apps:
     helm:
       repoURL: https://traefik.github.io/charts
       chart: traefik
-      targetRevision: 41.7.1
+      targetRevision: 43.4.0
       values: |
         updateStrategy:
           rollingUpdate:
