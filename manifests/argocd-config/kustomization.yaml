@@ -4,3 +4,4 @@ resources:
   - ingressroute.yaml
   - ingress-tailnet.yaml
   - middleware-fail2ban-argocd.yaml
+  - certificate.yaml

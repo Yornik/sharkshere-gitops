@@ -13,5 +13,6 @@ resources:
   # Nightly copy of jellyfin-config (database, settings, plugins) to the NAS.
   - pvc-backup.yaml
   - cronjob-backup.yaml
+  - certificate.yaml
 generators:
   - secret-generator.yaml

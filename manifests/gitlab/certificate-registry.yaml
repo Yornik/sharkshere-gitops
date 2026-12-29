@@ -1,0 +1,20 @@
+# Managed by cert-manager via Cloudflare DNS-01 (ClusterIssuer letsencrypt-prod).
+# 2026-12-29: ECDSA P-384 with rotationPolicy: Always generates a fresh key
+# on every renewal. The cached 15-minute dane-updater CronJob refreshes the
+# DANE TLSA 3 1 1 record whenever the SPKI SHA-256 hash changes.
+apiVersion: cert-manager.io/v1
+kind: Certificate
+metadata:
+  name: gitlab-registry-tls
+  namespace: gitlab
+spec:
+  secretName: gitlab-registry-tls
+  issuerRef:
+    name: letsencrypt-prod
+    kind: ClusterIssuer
+  privateKey:
+    algorithm: ECDSA
+    size: 384
+    rotationPolicy: Always
+  dnsNames:
+    - registry.git.yornik.eu
