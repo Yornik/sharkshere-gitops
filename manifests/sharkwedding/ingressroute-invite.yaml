@@ -44,4 +44,4 @@ spec:
         - name: soiree-public-invite
           port: 8080
   tls:
-    certResolver: letsencrypt
+    secretName: sharkwedding-invite-tls

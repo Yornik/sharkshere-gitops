@@ -26,4 +26,4 @@ spec:
         - name: gitlab-webservice-default
           port: 8181
   tls:
-    certResolver: letsencrypt
+    secretName: gitlab-tls

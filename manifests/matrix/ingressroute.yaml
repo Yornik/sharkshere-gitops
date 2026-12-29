@@ -102,7 +102,7 @@ spec:
         - name: tuwunel
           port: 8008
   tls:
-    # The Let's Encrypt HTTP-01 resolver every other public host here uses.
-    # The certificate must cover exactly this host, because the DANE TLSA
-    # record of the dane-updater CronJob pins its public key.
-    certResolver: letsencrypt
+    # Managed by cert-manager (certificate.yaml, ECDSA P-384, rotationPolicy:
+    # Always). The certificate must cover exactly this host, because the DANE
+    # TLSA record of the dane-updater CronJob pins its public key.
+    secretName: matrix-tls

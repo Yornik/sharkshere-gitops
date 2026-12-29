@@ -40,4 +40,4 @@ spec:
         - name: heisenbridge
           port: 9898
   tls:
-    certResolver: letsencrypt
+    secretName: matrix-media-tls

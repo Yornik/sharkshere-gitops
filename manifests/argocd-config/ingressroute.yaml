@@ -30,4 +30,4 @@ spec:
         - name: argocd-server
           port: 80
   tls:
-    certResolver: letsencrypt
+    secretName: argocd-tls

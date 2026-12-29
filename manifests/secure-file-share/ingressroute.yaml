@@ -47,4 +47,4 @@ spec:
         - name: secure-file-share
           port: 8080
   tls:
-    certResolver: letsencrypt
+    secretName: secure-file-share-tls
