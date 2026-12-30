@@ -53,7 +53,7 @@ spec:
           # variant is safe to run). Renovate bumps the tag and the
           # digest together. Upstream ships the same builds to
           # ghcr.io/zimengxiong/pancakeslicer as a mirror.
-          image: zimengxiong/pancakeslicer:0.6.6@sha256:ee23960522df7bf5258ef4937bf019b6b47ea2e7529ab1462ee83a77075fe81e
+          image: zimengxiong/pancakeslicer:0.6.7@sha256:bc82aa9e542828a04fa0772df9ee6e1e6bf555b3d1a4e52b60bbe4119fe4f8ed
           imagePullPolicy: IfNotPresent
           ports:
             - name: http
