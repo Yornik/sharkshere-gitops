@@ -29,6 +29,7 @@ This repo is one of three:
 | Workloads | 71 ArgoCD Applications, 22 public HTTPS domains, 17 tailnet-only web interfaces, 1 tailnet-only SMB service |
 | Postgres | 4 CloudNativePG Clusters (shared / OpenProject / GitLab / soiree), 3-instance HA each. See [`database.md`](database.md). |
 | Matrix | Tuwunel homeserver + Heisenbridge IRC bridge on `finfra.party`, media in Hetzner S3, Cinny web client on `chat.yornik.eu`. See [`matrix.md`](matrix.md). |
+| Videos | Jellyfin (`jelly.yornik.eu`), Seerr, Sonarr, Radarr, Prowlarr, FlareSolverr, qBittorrent with `gluetun`, MeTube, Recyclarr and nightly SQLite backups. See [`videos.md`](videos.md). |
 | Books | Shelfmark book search (`shelfmark.hedgehog-wage.ts.net`) feeding Grimmory (`books.yornik.eu`) on dedicated MariaDB 12.3 LTS with nightly SQL dumps. See [`books.md`](books.md). |
 | GoToSocial | Fediverse instance on `pub.fedishark.eu` (SQLite + local media on `truenas-ssd` NFS, Resend SMTP, DANE TLSA) plus static landing site on `fedishark.eu`. See [`gotosocial.md`](gotosocial.md). |
 | Object storage | 11 buckets in Hetzner Object Storage (WAL archive + per-app backends + Matrix media + Foundry assets and backups) |
@@ -86,122 +87,7 @@ flowchart LR
 
 ## Media request flow
 
-A request for a series or a film runs through these steps. All calls between the apps stay in the `jellyfin` namespace. Only qBittorrent goes through Mullvad in this flow. MeTube also uses that tunnel, through the HTTP proxy of gluetun, outside this flow. Setup and checks are in [`../runbooks/seerr-sonarr.md`](../runbooks/seerr-sonarr.md).
-
-```mermaid
-flowchart TB
-  User([Jellyfin user, web UI])
-  TailUser([Tailnet device])
-
-  subgraph NS["Namespace jellyfin"]
-    Jellyfin["Jellyfin + Jellyfin Enhanced<br/>jelly.yornik.eu"]
-    Seerr["Seerr<br/>requests.hedgehog-wage.ts.net"]
-    Sonarr["Sonarr<br/>series, category tv"]
-    Radarr["Radarr<br/>films, category movies"]
-    Prowlarr["Prowlarr<br/>syncs indexers to Sonarr and Radarr"]
-    Flare["FlareSolverr<br/>ClusterIP only"]
-    Recyclarr["Recyclarr CronJob<br/>weekly"]
-    subgraph QB["qBittorrent pod, ndots:1"]
-      QBit["qBittorrent"] --- Gluetun["gluetun<br/>Mullvad WireGuard"]
-    end
-  end
-
-  NAS[("TrueNAS SMB shares<br/>series/ and movies/<br/>downloads/ has .ignore")]
-  PG[("Postgres shared-pg<br/>namespace shared-pg<br/>settings, history, queue")]
-  Indexers([Indexers])
-  Peers([BitTorrent peers])
-  Trash([TRaSH Guides on GitHub])
-
-  User -->|1. request| Jellyfin
-  TailUser -->|1. request| Seerr
-  Jellyfin -->|"2. API call from the server"| Seerr
-  Seerr -->|3. series| Sonarr
-  Seerr -->|3. film| Radarr
-  Sonarr & Radarr -->|"4. search, pick the best release"| Prowlarr
-  Prowlarr -->|"home address"| Indexers
-  Prowlarr -.->|"challenge page"| Flare -.->|"home address"| Indexers
-  Sonarr & Radarr -->|5. send torrent| QBit
-  Gluetun <-->|"VPN tunnel"| Peers
-  QBit -->|"6. download into downloads/"| NAS
-  Sonarr & Radarr -->|"7. copy into the library"| NAS
-  Sonarr & Radarr -.->|"8. scan library"| Jellyfin
-  NAS -->|"read-only mount"| Jellyfin
-  Seerr & Sonarr & Radarr & Prowlarr -.-> PG
-  Trash -.->|"profiles, custom formats"| Recyclarr
-  Recyclarr -.->|"quality profiles"| Sonarr & Radarr
-```
-
-In step 4, Sonarr and Radarr score each release with the quality profile of the title. Recyclarr syncs these profiles from the TRaSH Guides once a week:
-
-- `Remux 2160p (Alternative)` for films and normal series.
-- `[Anime] Remux-1080p` for anime.
-
-Both profiles refuse BR-DISK, LQ groups, upscales and 3D. Details are in [`../runbooks/seerr-sonarr.md`](../runbooks/seerr-sonarr.md#recyclarr).
-
-### Where the metadata comes from
-
-Each app asks a different provider. TMDB and TVDB number the seasons of some series in a different way.
-
-```mermaid
-flowchart LR
-  subgraph Apps["Apps in namespace jellyfin"]
-    direction TB
-    JE["Jellyfin Enhanced"]
-    Seerr["Seerr"]
-    Radarr["Radarr"]
-    JFM["Jellyfin<br/>Movies library"]
-    JFS["Jellyfin<br/>Shows library"]
-    Sonarr["Sonarr"]
-    Recyclarr["Recyclarr"]
-  end
-
-  subgraph Ext["Metadata providers"]
-    direction TB
-    Ratings[("Rotten Tomatoes<br/>IMDb ratings")]
-    RadarrMeta[("Radarr metadata server<br/>TMDB data")]
-    TMDB[("TMDB")]
-    OMDb[("OMDb")]
-    TVDB[("TVDB")]
-    AniList[("AniList")]
-    SkyHook[("Sonarr SkyHook<br/>TVDB data")]
-    Trash[("TRaSH Guides<br/>GitHub")]
-  end
-
-  JE -->|"everything through Seerr"| Seerr
-  Seerr -->|ratings| Ratings
-  Radarr -->|"titles, release dates"| RadarrMeta
-  Seerr -->|"search, seasons, posters"| TMDB
-  Radarr -->|images| TMDB
-  JFM -->|"1st choice"| TMDB
-  JFM -->|"2nd choice"| OMDb
-  JFS -->|"1st choice"| TVDB
-  JFS -->|"2nd choice, fills gaps"| AniList
-  JFS -->|"seasons fallback"| TMDB
-  JFS -->|"fallback"| OMDb
-  Sonarr -->|images| TVDB
-  Sonarr -->|"seasons, episode numbers"| SkyHook
-  Recyclarr -->|"quality profiles, custom formats"| Trash
-```
-
-| App | Provider | What it fetches |
-|---|---|---|
-| Seerr | TMDB | Search, titles, seasons, posters. It sends the TMDB id to Radarr and the TVDB id, read from TMDB, to Sonarr. |
-| Seerr | Rotten Tomatoes, IMDb | Ratings on the detail page. A title without ratings returns 404, which Jellyfin Enhanced logs as a warning. |
-| Jellyfin Enhanced | Seerr | Everything about requests, through the Jellyfin server. It calls no provider itself. |
-| Radarr | Radarr metadata server (TMDB data), TMDB | Film titles, years and release dates; images from `image.tmdb.org`. |
-| Sonarr | Sonarr SkyHook (TVDB data), TVDB | Seasons, episode numbers and air dates; images from `artworks.thetvdb.com`. |
-| Jellyfin, Movies library | TMDB, then OMDb | Film metadata and images. |
-| Jellyfin, Shows library | TheTVDB plugin, AniList plugin, TMDB, OMDb | Series metadata from TVDB, then AniList, then OMDb. Season metadata from TVDB, then TMDB. Episode metadata from TVDB, then AniList, TMDB and OMDb. Series and season images from TVDB, then AniList, then TMDB. TVDB comes first everywhere, so the season numbers match Sonarr and AniList only fills gaps. |
-| Recyclarr | TRaSH Guides on GitHub | Quality profiles, custom formats and release group tiers. It writes them into Sonarr and Radarr, which then score the releases from Prowlarr. No title metadata. |
-| Intro Skipper | none | Finds intros and credits from the audio of the local files. |
-
-NOTE: Seerr counts seasons as TMDB does, and Sonarr counts them as TVDB does. For an anime with a long break, TMDB can list a later season as more episodes of season 1. A request for "season 1" in Seerr then monitors only TVDB season 1 in Sonarr. Monitor the other seasons in Sonarr.
-
-NOTE: AniList has a separate entry for each anime season. It fills in series data that TVDB does not have. It does not decide the season numbers, because TVDB comes first.
-
-WARNING: The AniList plugin searches by title for each series that has no AniList ID, also for a live-action series. It can attach the ID of an unrelated animated title, and that title's tags. On 2026-12-08 Mr. Robot showed the poster of a Korean CGI film. See [`../incidents/2026-12-08-jellyfin-anilist-matches-live-action.md`](../incidents/2026-12-08-jellyfin-anilist-matches-live-action.md). To clean a series: remove the AniList ID in Edit Metadata, empty Tags, and lock the Tags field.
-
-NOTE: Sonarr numbers anime episodes by absolute number only when the series type is Anime. Set the Anime Series Type to Anime in the Sonarr settings of Seerr, so new anime requests get it.
+Series and film requests flow inside namespace `jellyfin` from Jellyfin (`Jellyfin Enhanced`) or Seerr to Sonarr and Radarr, using Prowlarr and FlareSolverr on the home address and qBittorrent behind `gluetun` (Mullvad WireGuard). MeTube shares the `gluetun` HTTP proxy on port 8888. Recyclarr syncs TRaSH Guides profiles weekly. The pipeline diagram, metadata provider diagram, storage layout, transcoding details and backup setup live in [`videos.md`](videos.md); setup and troubleshooting are in [`../runbooks/seerr-sonarr.md`](../runbooks/seerr-sonarr.md).
 
 ## Book request flow
 
@@ -215,7 +101,7 @@ Books use a separate pipeline from Shelfmark (`shelfmark.hedgehog-wage.ts.net`, 
 - **GitLab on chart 10.0 the week it released.** External CNPG + Valkey + Hetzner S3 (six dedicated `yornik-gitlab-*` buckets across **three** different Secret schemas — Rails Fog YAML for `appConfig`, docker registry `config.yml` for the registry, s3cmd INI for backup tarballs). Container registry and git-over-SSH on dedicated subdomains. Hosted repo data (gitaly on an iSCSI zvol, invisible to NAS file-level backup) is covered by the toolbox backup CronJob — 03:30 daily, `--skip db`, uploading tarballs to `yornik-gitlab-backups`; the database is already protected by CNPG barman base backups + continuous WAL archive.
 - **Tailscale operator for inbound SSH.** `gitlab-shell` is exposed via `tailscale.com/expose` so HAProxy on the jump hosts reaches it over the mesh on `:22` — externally surfaced as `:2222` because the jump host's own sshd keeps `:22`.
 - **Admin interfaces on the tailnet only.** Tailscale Ingresses publish the ArgoCD UI, Grafana, Alertmanager, ArchiSteamFarm, qBittorrent, Seerr, Sonarr, Radarr, Prowlarr, MeTube, the Vaultwarden admin panel, the TrueNAS web interface and the boiler page of shelly-control to tailnet devices, with Tailnet Lock signing each new proxy device. The NAS is outside the cluster, so a small nginx pod relays TCP to it. The SMB service of the NAS has its own relay pod and its own tailnet address, `nas-smb`. ArgoCD keeps 1 public path, `/api/webhook`, because GitHub cannot join the tailnet. Tailnet traffic skips Traefik, so each app's own login is the gate there. Alertmanager and the boiler page have no login, so the tailnet is their only gate — see [`../runbooks/tailnet-only-admin-uis.md`](../runbooks/tailnet-only-admin-uis.md).
-- **Media request pipeline.** A request starts in the Jellyfin web UI, through the Jellyfin Enhanced plugin, or in Seerr. Seerr sends a series to Sonarr and a film to Radarr. Prowlarr holds the indexers and syncs them to both. qBittorrent downloads behind the gluetun Mullvad sidecar into `downloads/` on the series or movies share. Each `downloads/` folder has a `.ignore` file, so Jellyfin skips unfinished files. Sonarr and Radarr copy a finished download into the library and tell Jellyfin to scan. Prowlarr searches from the home address, because public indexers block VPN exit addresses. The gluetun sidecar of qBittorrent also serves an HTTP proxy for MeTube on port 8888. The proxy keeps its login as the gate: the cluster enforces NetworkPolicy since 2026-12-16 (Cilium), but no policy restricts the proxy port, so the login still carries the gate. A restart of the qBittorrent pod interrupts the downloads of MeTube for about 1 minute. The qBittorrent pod sets `ndots:1`, because gluetun's DNS answers a missing name with an empty NOERROR and the musl resolver then gave up — see [the incident](../incidents/2026-10-23-qbittorrent-dns-search-domain.md). Jellyfin Enhanced, the qBittorrent categories and the app settings live in each app's config volume, not in git — see [the runbook](../runbooks/seerr-sonarr.md).
+- **Media request pipeline.** Jellyfin Enhanced and Seerr send series and film requests to Sonarr and Radarr, backed by Prowlarr and FlareSolverr on the home address and qBittorrent behind `gluetun` (which also proxies MeTube on port 8888 with login auth). See [`videos.md`](videos.md) and [`../runbooks/seerr-sonarr.md`](../runbooks/seerr-sonarr.md).
 - **DNS policy as code.** CronJobs in `external-dns` keep the records ExternalDNS does not manage: CAA (Let's Encrypt only, no wildcards; the job fails when resolvers serve anything wider), DANE TLSA, and mail records — SPF, DKIM and DMARC for `yornik.eu`, and a reject-all SPF and DMARC policy for the 4 zones that send no mail.
 - **GitHub webhook + ArgoCD prune+selfHeal** means a merge to `main` reconciles within seconds — not 3-minute polling.
 - **SOPS + KSOPS** for in-cluster secret decryption. `.enc.yaml` files are decrypted by the repo-server init container with an age key mounted as a Secret; no plaintext secrets at rest or in git.
@@ -253,17 +139,17 @@ manifests/      per-app manifests and Kustomize overlays
 | `siemens-home-connect-exporter` | `monitoring` | read-only Siemens/Bosch Home Connect metrics exporter: dishwasher, coffee maker and hob state and programs (Home Connect cloud API, signed images) — see [runbook](../runbooks/siemens-home-connect-exporter.md) |
 | `shelly-control` | `shelly-control` | **switches** the boiler's Shelly relay by the Tibber price from `tibber-exporter`; web page on the tailnet only (`boiler.hedgehog-wage.ts.net`), no login; `ALLOW_SWITCHING` is `"true"`, so an override switches; the rules switch only in Live mode, which needs a confirmation on the page; Live since 2026-10-26 (it starts in Shadow mode on a fresh volume); the Pi cron job is gone since 2026-10-26; dashboard ConfigMap in `monitoring`; 8 alerts on the switches, the relay, the prices, the decisions, the volume and the mode — see [runbook](../runbooks/shelly-control.md) |
 | `gotosocial` | `gotosocial` | fediverse service (`pub.fedishark.eu`) — see [`gotosocial.md`](gotosocial.md) and [runbook](../runbooks/gotosocial.md) |
-| `jellyfin` | `jellyfin` | media service (`jelly.yornik.eu`) |
+| `jellyfin` | `jellyfin` | media service (`jelly.yornik.eu`) — see [`videos.md`](videos.md) |
 | `intel-gpu-plugin` | `kube-system` | Intel GPU device plugin DaemonSet; offers each node's iGPU as `gpu.intel.com/i915`, so a pod can use it without a hostPath mount of `/dev/dri` |
 | `omni-tools` | `omni-tools` | utility services |
-| `qbittorrent` | `jellyfin` | torrent workload behind a gluetun (Mullvad WireGuard) sidecar; WebUI on the tailnet only. The sidecar also runs an HTTP proxy on port 8888 for MeTube, with a login from the Secret `qbittorrent-proxy-secrets`; the Service `qbittorrent-proxy` is ClusterIP only |
-| `metube` | `jellyfin` | yt-dlp web UI. It has no tunnel of its own: yt-dlp sends its requests through the HTTP proxy of the gluetun sidecar in the `qbittorrent` pod, so they leave through Mullvad. Downloads go to an `emptyDir` of 20 Gi, so a restart deletes them. No login in the WebUI, which is on the tailnet only |
-| `seerr` | `jellyfin` | media request UI; sends series requests to Sonarr and film requests to Radarr; WebUI on the tailnet only — see [runbook](../runbooks/seerr-sonarr.md) |
-| `sonarr` | `jellyfin` | TV series manager; hands downloads to qBittorrent; WebUI on the tailnet only — see [runbook](../runbooks/seerr-sonarr.md) |
-| `radarr` | `jellyfin` | film manager; hands downloads to qBittorrent; WebUI on the tailnet only — see [runbook](../runbooks/seerr-sonarr.md) |
-| `prowlarr` | `jellyfin` | indexer manager; syncs indexers to Sonarr and Radarr; no VPN, so searches leave from the home address; WebUI on the tailnet only — see [runbook](../runbooks/seerr-sonarr.md) |
-| `recyclarr` | `jellyfin` | hourly CronJob that syncs the TRaSH Guides profiles `Remux 2160p (Alternative)` and `[Anime] Remux-1080p` and their custom formats into Sonarr and Radarr — see [runbook](../runbooks/seerr-sonarr.md#recyclarr) |
-| `flaresolverr` | `jellyfin` | browser that solves the Cloudflare challenge of an indexer for Prowlarr; ClusterIP Service only, no login, no tailnet address and no public route — see [runbook](../runbooks/seerr-sonarr.md) |
+| `qbittorrent` | `jellyfin` | torrent client behind `gluetun` (Mullvad WireGuard) with authenticated HTTP proxy `:8888` for MeTube; tailnet only — see [`videos.md`](videos.md) |
+| `metube` | `jellyfin` | `yt-dlp` web UI routed through `qbittorrent-proxy:8888`; `emptyDir` 20 Gi; no login, tailnet only — see [`videos.md`](videos.md) |
+| `seerr` | `jellyfin` | media request UI feeding Sonarr and Radarr; tailnet only — see [`videos.md`](videos.md) and [runbook](../runbooks/seerr-sonarr.md) |
+| `sonarr` | `jellyfin` | TV series manager; tailnet only — see [`videos.md`](videos.md) and [runbook](../runbooks/seerr-sonarr.md) |
+| `radarr` | `jellyfin` | film manager; tailnet only — see [`videos.md`](videos.md) and [runbook](../runbooks/seerr-sonarr.md) |
+| `prowlarr` | `jellyfin` | indexer manager on home address; tailnet only — see [`videos.md`](videos.md) and [runbook](../runbooks/seerr-sonarr.md) |
+| `recyclarr` | `jellyfin` | weekly CronJob (Monday 04:17 `Europe/Amsterdam`) syncing TRaSH Guides profiles into Sonarr and Radarr — see [`videos.md`](videos.md) and [runbook](../runbooks/seerr-sonarr.md#recyclarr) |
+| `flaresolverr` | `jellyfin` | Cloudflare challenge solver for Prowlarr; ClusterIP only — see [`videos.md`](videos.md) and [runbook](../runbooks/seerr-sonarr.md) |
 | `shelfmark` | `jellyfin` | book search and request frontend (`shelfmark.hedgehog-wage.ts.net`, `tag:k8s`); Direct Downloads, IRC and FlareSolverr solves leave from the home address while torrents route through `qbittorrent`, sharing `books-downloads-ssd` (`/books`), and ebooks upload to Grimmory over HTTP — see [`books.md`](books.md) and [runbook](../runbooks/shelfmark.md) |
 | `democratic-csi` | `democratic-csi` | CSI config bootstrap |
 | `muse` | `muse` | app workload |
