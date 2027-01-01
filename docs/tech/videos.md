@@ -174,9 +174,73 @@ CronJob `recyclarr` runs `recyclarr sync` once a week on Monday at 04:17 `Europe
 | Radarr | `Remux 2160p (Alternative)`, `[Anime] Remux-1080p` | `movie` | `jellyfin-tmdb` | `Golden Rule UHD`, `Unwanted Formats` | None |
 
 - `propers_and_repacks` is `do_not_prefer` in both apps so TRaSH Repack custom formats decide.
+- Both profiles refuse BR-DISK, LQ groups, upscales and 3D.
 - The `HULU` override prevents Japanese raw HULU releases without subtitles from outscoring Crunchyroll releases with English subtitles.
 - The `x265 (no HDR/DV)` override in Sonarr accepts well-seeded 1080p x265 BluRay season packs while higher-scoring 2160p releases still win.
 - `media_naming` adds TVDB or TMDB IDs to folder names on new imports only.
+
+### Where the metadata comes from
+
+Each app asks a different provider. TMDB and TVDB number the seasons of some series in a different way.
+
+```mermaid
+flowchart LR
+  subgraph Apps["Apps in namespace jellyfin"]
+    direction TB
+    JE["Jellyfin Enhanced"]
+    Seerr["Seerr"]
+    Radarr["Radarr"]
+    JFM["Jellyfin<br/>Movies library"]
+    JFS["Jellyfin<br/>Shows library"]
+    Sonarr["Sonarr"]
+    Recyclarr["Recyclarr"]
+  end
+
+  subgraph Ext["Metadata providers"]
+    direction TB
+    Ratings[("Rotten Tomatoes<br/>IMDb ratings")]
+    RadarrMeta[("Radarr metadata server<br/>TMDB data")]
+    TMDB[("TMDB")]
+    OMDb[("OMDb")]
+    TVDB[("TVDB")]
+    AniList[("AniList")]
+    SkyHook[("Sonarr SkyHook<br/>TVDB data")]
+    Trash[("TRaSH Guides<br/>GitHub")]
+  end
+
+  JE -->|"everything through Seerr"| Seerr
+  Seerr -->|ratings| Ratings
+  Radarr -->|"titles, release dates"| RadarrMeta
+  Seerr -->|"search, seasons, posters"| TMDB
+  Radarr -->|images| TMDB
+  JFM -->|"1st choice"| TMDB
+  JFM -->|"2nd choice"| OMDb
+  JFS -->|"1st choice"| TVDB
+  JFS -->|"2nd choice, fills gaps"| AniList
+  JFS -->|"seasons fallback"| TMDB
+  JFS -->|"fallback"| OMDb
+  Sonarr -->|images| TVDB
+  Sonarr -->|"seasons, episode numbers"| SkyHook
+  Recyclarr -->|"quality profiles, custom formats"| Trash
+```
+
+| App | Provider | What it fetches |
+|---|---|---|
+| Seerr | TMDB | Search, titles, seasons, posters. It sends the TMDB ID to Radarr and the TVDB ID, read from TMDB, to Sonarr. |
+| Seerr | Rotten Tomatoes, IMDb | Ratings on the detail page. A title without ratings returns 404, which Jellyfin Enhanced logs as a warning. |
+| Jellyfin Enhanced | Seerr | Requests, through the Jellyfin server. It calls no provider itself. |
+| Radarr | Radarr metadata server (TMDB data), TMDB | Film titles, years and release dates; images from `image.tmdb.org`. |
+| Sonarr | Sonarr SkyHook (TVDB data), TVDB | Seasons, episode numbers and air dates; images from `artworks.thetvdb.com`. |
+| Jellyfin, Movies library | TMDB, then OMDb | Film metadata and images. |
+| Jellyfin, Shows library | TheTVDB plugin, AniList plugin, TMDB, OMDb | Series metadata: TVDB, AniList, OMDb. Seasons: TVDB, TMDB. Episodes: TVDB, AniList, TMDB, OMDb. Images: TVDB, AniList, TMDB. |
+| Recyclarr | TRaSH Guides on GitHub | Quality profiles, custom formats and release group tiers. Writes them into Sonarr and Radarr. No title metadata. |
+| Intro Skipper | None | Finds intros and credits from local audio files. |
+
+NOTE: Seerr uses TMDB season numbers and Sonarr uses TVDB season numbers. For anime with long breaks, a request for season 1 in Seerr can monitor only TVDB season 1 in Sonarr. Monitor the other seasons in Sonarr.
+
+NOTE: Sonarr uses absolute episode numbers only when the series type is `Anime`. Set `Anime Series Type` to `Anime` in Seerr's Sonarr settings for new anime requests.
+
+NOTE: AniList keeps a separate entry for each anime season. It fills gaps that TVDB does not have, but TVDB comes first for season numbers.
 
 ### Jellyfin plugins
 
@@ -187,7 +251,7 @@ Live plugin directories in `/config/plugins` on 2027-01-01:
 - `Jellyfin Enhanced` (`12.20.0.0`): links to `http://seerr:5055`
 - `TheTVDB` (`24.0.0.0`)
 
-NOTE: Keep the AniList provider disabled on live-action libraries. On 2026-12-08 it matched live-action shows such as *Mr. Robot* to unrelated anime entries; see [`../incidents/2026-12-08-jellyfin-anilist-matches-live-action.md`](../incidents/2026-12-08-jellyfin-anilist-matches-live-action.md).
+WARNING: The AniList plugin searches by title for any series without an AniList ID, including live-action shows. On 2026-12-08 it matched *Mr. Robot* to a Korean CGI animation; see [`../incidents/2026-12-08-jellyfin-anilist-matches-live-action.md`](../incidents/2026-12-08-jellyfin-anilist-matches-live-action.md). To clean a series: remove the AniList ID in Edit Metadata, clear Tags and lock the Tags field.
 
 ## Playback and transcoding
 
