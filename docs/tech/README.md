@@ -29,6 +29,7 @@ This repo is one of three:
 | Workloads | 71 ArgoCD Applications, 22 public HTTPS domains, 17 tailnet-only web interfaces, 1 tailnet-only SMB service |
 | Postgres | 4 CloudNativePG Clusters (shared / OpenProject / GitLab / soiree), 3-instance HA each. See [`database.md`](database.md). |
 | Matrix | Tuwunel homeserver + Heisenbridge IRC bridge on `finfra.party`, media in Hetzner S3, Cinny web client on `chat.yornik.eu`. See [`matrix.md`](matrix.md). |
+| Videos | Jellyfin (`jelly.yornik.eu`), Seerr, Sonarr, Radarr, Prowlarr, FlareSolverr, qBittorrent with `gluetun`, MeTube, Recyclarr and nightly SQLite backups. See [`videos.md`](videos.md). |
 | Books | Shelfmark book search (`shelfmark.hedgehog-wage.ts.net`) feeding Grimmory (`books.yornik.eu`) on dedicated MariaDB 12.3 LTS with nightly SQL dumps. See [`books.md`](books.md). |
 | GoToSocial | Fediverse instance on `pub.fedishark.eu` (SQLite + local media on `truenas-ssd` NFS, Resend SMTP, DANE TLSA) plus static landing site on `fedishark.eu`. See [`gotosocial.md`](gotosocial.md). |
 | Object storage | 11 buckets in Hetzner Object Storage (WAL archive + per-app backends + Matrix media + Foundry assets and backups) |
@@ -253,17 +254,17 @@ manifests/      per-app manifests and Kustomize overlays
 | `siemens-home-connect-exporter` | `monitoring` | read-only Siemens/Bosch Home Connect metrics exporter: dishwasher, coffee maker and hob state and programs (Home Connect cloud API, signed images) — see [runbook](../runbooks/siemens-home-connect-exporter.md) |
 | `shelly-control` | `shelly-control` | **switches** the boiler's Shelly relay by the Tibber price from `tibber-exporter`; web page on the tailnet only (`boiler.hedgehog-wage.ts.net`), no login; `ALLOW_SWITCHING` is `"true"`, so an override switches; the rules switch only in Live mode, which needs a confirmation on the page; Live since 2026-10-26 (it starts in Shadow mode on a fresh volume); the Pi cron job is gone since 2026-10-26; dashboard ConfigMap in `monitoring`; 8 alerts on the switches, the relay, the prices, the decisions, the volume and the mode — see [runbook](../runbooks/shelly-control.md) |
 | `gotosocial` | `gotosocial` | fediverse service (`pub.fedishark.eu`) — see [`gotosocial.md`](gotosocial.md) and [runbook](../runbooks/gotosocial.md) |
-| `jellyfin` | `jellyfin` | media service (`jelly.yornik.eu`) |
+| `jellyfin` | `jellyfin` | media service (`jelly.yornik.eu`) — see [`videos.md`](videos.md) |
 | `intel-gpu-plugin` | `kube-system` | Intel GPU device plugin DaemonSet; offers each node's iGPU as `gpu.intel.com/i915`, so a pod can use it without a hostPath mount of `/dev/dri` |
 | `omni-tools` | `omni-tools` | utility services |
-| `qbittorrent` | `jellyfin` | torrent workload behind a gluetun (Mullvad WireGuard) sidecar; WebUI on the tailnet only. The sidecar also runs an HTTP proxy on port 8888 for MeTube, with a login from the Secret `qbittorrent-proxy-secrets`; the Service `qbittorrent-proxy` is ClusterIP only |
-| `metube` | `jellyfin` | yt-dlp web UI. It has no tunnel of its own: yt-dlp sends its requests through the HTTP proxy of the gluetun sidecar in the `qbittorrent` pod, so they leave through Mullvad. Downloads go to an `emptyDir` of 20 Gi, so a restart deletes them. No login in the WebUI, which is on the tailnet only |
-| `seerr` | `jellyfin` | media request UI; sends series requests to Sonarr and film requests to Radarr; WebUI on the tailnet only — see [runbook](../runbooks/seerr-sonarr.md) |
-| `sonarr` | `jellyfin` | TV series manager; hands downloads to qBittorrent; WebUI on the tailnet only — see [runbook](../runbooks/seerr-sonarr.md) |
-| `radarr` | `jellyfin` | film manager; hands downloads to qBittorrent; WebUI on the tailnet only — see [runbook](../runbooks/seerr-sonarr.md) |
-| `prowlarr` | `jellyfin` | indexer manager; syncs indexers to Sonarr and Radarr; no VPN, so searches leave from the home address; WebUI on the tailnet only — see [runbook](../runbooks/seerr-sonarr.md) |
-| `recyclarr` | `jellyfin` | hourly CronJob that syncs the TRaSH Guides profiles `Remux 2160p (Alternative)` and `[Anime] Remux-1080p` and their custom formats into Sonarr and Radarr — see [runbook](../runbooks/seerr-sonarr.md#recyclarr) |
-| `flaresolverr` | `jellyfin` | browser that solves the Cloudflare challenge of an indexer for Prowlarr; ClusterIP Service only, no login, no tailnet address and no public route — see [runbook](../runbooks/seerr-sonarr.md) |
+| `qbittorrent` | `jellyfin` | torrent workload behind a gluetun (Mullvad WireGuard) sidecar; WebUI on the tailnet only. The sidecar also runs an HTTP proxy on port 8888 for MeTube, with a login from the Secret `qbittorrent-proxy-secrets`; the Service `qbittorrent-proxy` is ClusterIP only — see [`videos.md`](videos.md) |
+| `metube` | `jellyfin` | yt-dlp web UI. It has no tunnel of its own: yt-dlp sends its requests through the HTTP proxy of the gluetun sidecar in the `qbittorrent` pod, so they leave through Mullvad. Downloads go to an `emptyDir` of 20 Gi, so a restart deletes them. No login in the WebUI, which is on the tailnet only — see [`videos.md`](videos.md) |
+| `seerr` | `jellyfin` | media request UI; sends series requests to Sonarr and film requests to Radarr; WebUI on the tailnet only — see [`videos.md`](videos.md) and [runbook](../runbooks/seerr-sonarr.md) |
+| `sonarr` | `jellyfin` | TV series manager; hands downloads to qBittorrent; WebUI on the tailnet only — see [`videos.md`](videos.md) and [runbook](../runbooks/seerr-sonarr.md) |
+| `radarr` | `jellyfin` | film manager; hands downloads to qBittorrent; WebUI on the tailnet only — see [`videos.md`](videos.md) and [runbook](../runbooks/seerr-sonarr.md) |
+| `prowlarr` | `jellyfin` | indexer manager; syncs indexers to Sonarr and Radarr; no VPN, so searches leave from the home address; WebUI on the tailnet only — see [`videos.md`](videos.md) and [runbook](../runbooks/seerr-sonarr.md) |
+| `recyclarr` | `jellyfin` | weekly CronJob (Monday 04:17 `Europe/Amsterdam`) that syncs the TRaSH Guides profiles `Remux 2160p (Alternative)` and `[Anime] Remux-1080p` and their custom formats into Sonarr and Radarr — see [`videos.md`](videos.md) and [runbook](../runbooks/seerr-sonarr.md#recyclarr) |
+| `flaresolverr` | `jellyfin` | browser that solves the Cloudflare challenge of an indexer for Prowlarr; ClusterIP Service only, no login, no tailnet address and no public route — see [`videos.md`](videos.md) and [runbook](../runbooks/seerr-sonarr.md) |
 | `shelfmark` | `jellyfin` | book search and request frontend (`shelfmark.hedgehog-wage.ts.net`, `tag:k8s`); Direct Downloads, IRC and FlareSolverr solves leave from the home address while torrents route through `qbittorrent`, sharing `books-downloads-ssd` (`/books`), and ebooks upload to Grimmory over HTTP — see [`books.md`](books.md) and [runbook](../runbooks/shelfmark.md) |
 | `democratic-csi` | `democratic-csi` | CSI config bootstrap |
 | `muse` | `muse` | app workload |
