@@ -46,64 +46,51 @@ This file describes the video request, download, quality sync, playback, transco
 The diagram shows how user requests, automated downloads, manual downloads, quality syncs and playback connect inside namespace `jellyfin`.
 
 ```mermaid
-flowchart LR
+flowchart TB
   Public([Public client])
   Tailnet([Tailnet device])
-
-  subgraph Edge["Public ingress path"]
-    Traefik["Traefik (2 replicas)<br/>TLS 1.3 + cert-manager"]
-  end
+  Traefik["Traefik (2 replicas)<br/>TLS 1.3 + cert-manager"]
 
   subgraph NS["Namespace jellyfin"]
+    direction TB
     JF["Jellyfin :8096<br/>Jellyfin Enhanced"]
-    SE["Seerr :5055"]
-    SO["Sonarr :8989"]
-    RA["Radarr :7878"]
-    PR["Prowlarr :9696"]
-    FS["FlareSolverr :8191"]
+    SE["Seerr :5055<br/>tailnet UI"]
+    SO["Sonarr :8989<br/>tailnet UI"]
+    RA["Radarr :7878<br/>tailnet UI"]
     RC["Recyclarr CronJob<br/>Mon 04:17"]
-    MT["MeTube :8081<br/>emptyDir 20 Gi"]
-    QB["qBittorrent :8080<br/>gluetun proxy :8888"]
+    PR["Prowlarr :9696<br/>tailnet UI"]
+    FS["FlareSolverr :8191<br/>ClusterIP only"]
+    QB["qBittorrent :8080<br/>gluetun proxy :8888<br/>tailnet UI"]
+    MT["MeTube :8081<br/>emptyDir 20 Gi<br/>tailnet UI"]
     JB["jellyfin-backup<br/>nightly 23:00"]
   end
 
-  subgraph Data["Databases and storage"]
-    PG[("shared-pg<br/>:5432")]
-    LP[("jellyfin-config<br/>local-path 10 Gi")]
-    SMB[("TrueNAS SMB<br/>series/ + movies/")]
-    BK[("jellyfin-backup-ssd<br/>truenas-ssd 5 Gi")]
-  end
-
-  VPN([Mullvad WireGuard])
+  LP[("jellyfin-config<br/>local-path 10 Gi")]
+  BK[("jellyfin-backup-ssd<br/>truenas-ssd 5 Gi")]
+  SMB[("TrueNAS SMB<br/>series/ + movies/")]
+  PG[("shared-pg :5432")]
   Home([Home IP address])
+  VPN([Mullvad WireGuard])
 
   Public -->|"jelly.yornik.eu"| Traefik --> JF
-  Tailnet -->|"requests / sonarr / radarr /<br/>prowlarr / qbittorrent / metube"| SE & SO & RA & PR & QB & MT
+  Tailnet -->|"request"| SE
 
-  JF -->|"http://seerr:5055"| SE
-  SE -->|"http://jellyfin:8096"| JF
-  SE -->|"http://sonarr:8989"| SO
-  SE -->|"http://radarr:7878"| RA
-
-  SO -->|"http://prowlarr:9696"| PR
-  RA -->|"http://prowlarr:9696"| PR
-  PR -->|"http://sonarr:8989<br/>http://radarr:7878"| SO & RA
-  PR -->|"http://flaresolverr:8191"| FS
-
-  PR -->|"indexer search"| Home
-  FS -->|"Cloudflare solve"| Home
-
+  JF <-->|"API"| SE
+  SE --> SO & RA
   RC -->|"TRaSH sync"| SO & RA
-  SO & RA -->|"http://qbittorrent:8080"| QB
-  QB -->|"torrents :27834"| VPN
-  MT -->|"http://qbittorrent-proxy:8888"| QB
+  SO & RA <-->|"sync + search"| PR
+  PR --> FS
+  SO & RA --> QB
+  MT -->|"proxy :8888"| QB
 
-  SE & SO & RA & PR -->|"shared-pg-rw:5432"| PG
+  PR & FS --> Home
+  QB -->|"torrents :27834"| VPN
+
   JF --> LP
-  JF -.->|"read-only SMB"| SMB
-  SO & RA & QB -->|"read-write SMB"| SMB
-  JB --> LP
-  JB --> BK
+  JF -.->|"RO"| SMB
+  SO & RA & QB -->|"RW"| SMB
+  JB --> LP & BK
+  SE & SO & RA & PR -.-> PG
 ```
 
 NOTE: `shelfmark` also runs in namespace `jellyfin` and uses `prowlarr`, `flaresolverr` and `qbittorrent`. See [`books.md`](books.md) for the book pipeline.
@@ -178,6 +165,8 @@ CronJob `recyclarr` runs `recyclarr sync` once a week on Monday at 04:17 `Europe
 - The `HULU` override prevents Japanese raw HULU releases without subtitles from outscoring Crunchyroll releases with English subtitles.
 - The `x265 (no HDR/DV)` override in Sonarr accepts well-seeded 1080p x265 BluRay season packs while higher-scoring 2160p releases still win.
 - `media_naming` adds TVDB or TMDB IDs to folder names on new imports only.
+- Live wiring checked on 2027-01-01: Seerr sets `animeSeriesType` to `anime` and defaults to `Remux 2160p (Alternative)` and `[Anime] Remux-1080p` (`id 9`). Prowlarr has 4 enabled indexers (3 synced to Sonarr and 3 to Radarr), plus `flaresolverr` (`http://flaresolverr:8191`). Sonarr (`tv` to `/media/series/downloads`) and Radarr (`movies` to `/media/movies/downloads`) notify Jellyfin on download and upgrade.
+- Sonarr also carries an extra `anime` profile (`id 7`) next to Recyclarr's `[Anime] Remux-1080p` (`id 9`), and qBittorrent has an empty `radarr` category in `categories.json`.
 
 ### Where the metadata comes from
 
@@ -231,8 +220,8 @@ flowchart LR
 | Jellyfin Enhanced | Seerr | Requests, through the Jellyfin server. It calls no provider itself. |
 | Radarr | Radarr metadata server (TMDB data), TMDB | Film titles, years and release dates; images from `image.tmdb.org`. |
 | Sonarr | Sonarr SkyHook (TVDB data), TVDB | Seasons, episode numbers and air dates; images from `artworks.thetvdb.com`. |
-| Jellyfin, Movies library | TMDB, then OMDb | Film metadata and images. |
-| Jellyfin, Shows library | TheTVDB plugin, AniList plugin, TMDB, OMDb | Series metadata: TVDB, AniList, OMDb. Seasons: TVDB, TMDB. Episodes: TVDB, AniList, TMDB, OMDb. Images: TVDB, AniList, TMDB. |
+| Jellyfin, Movies library | TMDB, then OMDb | Film metadata and images (`Embedded Image Extractor` and `Screen Grabber` as image fallbacks). `EnableInternetProviders` is `false`. |
+| Jellyfin, Shows library | TheTVDB plugin, AniList plugin, TMDB, OMDb | Series metadata: TVDB, AniList, OMDb. Seasons: TVDB, TMDB. Episodes: TVDB, AniList, TMDB, OMDb. Images: TVDB, AniList, TMDB (episodes use TVDB, TMDB, OMDb, `Embedded Image Extractor`, `Screen Grabber`). `Intro Skipper` is the media segment provider. |
 | Recyclarr | TRaSH Guides on GitHub | Quality profiles, custom formats and release group tiers. Writes them into Sonarr and Radarr. No title metadata. |
 | Intro Skipper | None | Finds intros and credits from local audio files. |
 
