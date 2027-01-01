@@ -203,7 +203,7 @@ apps:
     helm:
       repoURL: https://prometheus-community.github.io/helm-charts
       chart: kube-prometheus-stack
-      targetRevision: 96.14.0
+      targetRevision: 96.14.2
       values: |
         # Talos Linux: control plane components not accessible via Omni
         kubeEtcd:
