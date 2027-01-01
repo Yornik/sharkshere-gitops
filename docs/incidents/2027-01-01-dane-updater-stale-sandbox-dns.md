@@ -19,9 +19,11 @@ All 25 public hostnames stayed cached with `failed=0`.
 
 ## Cause
 
-`cronjob-dane-updater.yaml` set `restartPolicy: OnFailure`.
-A container restart keeps the same pod sandbox and the same pod IP.
-All 4 retries hit the same broken DNS path inside that sandbox:
+The underlying trigger that broke DNS inside each new pod sandbox is **not confirmed**.
+Two separate facts explain the incident:
+
+1. **Unconfirmed trigger:** each new sandbox (`10.244.3.176` on `2027-01-01`, `10.244.3.108` on `2026-12-30`) lost working DNS for `kubernetes.default.svc` on its pod IP.
+2. **Confirmed amplification:** `cronjob-dane-updater.yaml` set `restartPolicy: OnFailure`. A container restart keeps the same pod sandbox and the same pod IP. All 4 retries hit the same broken DNS path inside that sandbox:
 
 ```text
 urllib.error.URLError: <urlopen error [Errno -3] Try again>
@@ -31,15 +33,35 @@ socket.gaierror: [Errno -3] Try again
 Both failed calls resolved `K8S_API_URL = https://kubernetes.default.svc` inside `read_cache()`.
 CoreDNS answers `kubernetes.default.svc` directly from the cluster plugin without upstream forwarding.
 
-This is the same failure pattern as [`2026-12-17-hubble-relay-stale-sandbox-dns.md`](2026-12-17-hubble-relay-stale-sandbox-dns.md).
+This matches the symptom pattern of [`2026-12-17-hubble-relay-stale-sandbox-dns.md`](2026-12-17-hubble-relay-stale-sandbox-dns.md).
 One pod sandbox loses working DNS on its IP, and container restarts repeat the failure.
+Because `hubble-relay` uses Go and `dane-updater` uses Python on Alpine/musl, musl alone does not explain the fault.
 A fresh pod gets a new sandbox and a new IP and resolves immediately.
 
-The exact packet drop inside each failed sandbox was not recorded.
-Both failed pods had already expired under `ttlSecondsAfterFinished: 1800` before inspection.
-CoreDNS is not scraped into Loki, so Loki does not hold CoreDNS query logs from either window.
+Post-hoc inspection could not prove the trigger for these reasons:
+
+- Both failed pods expired under `ttlSecondsAfterFinished: 1800` before inspection.
+- CoreDNS is not scraped into Loki, so Loki holds no CoreDNS query logs from either window.
+- The Hubble ring buffer holds no `DROPPED` flows for either window.
+- `talosctl logs kubelet` returned `Unauthenticated` with `~/.talos/sharkshere-talosconfig`.
+- The Cilium container has no `nft` binary to inspect `kube-proxy` rules in `table ip kube-proxy`.
+
+Follow-up checks ruled out several candidate causes:
+
+- `cilium_ipcache_errors_total{error="cannot_overwrite_by_source"}` (`359` on `cilium-b6q8w`) tracks `endpoint-create` about 1:1 on all 4 nodes (`66/64`, `55/53`, `359/359`, `101/99`).
+- `cilium-b6q8w` shows `0` `Policy denied` drops and `0` L7/FQDN proxy traffic, only `Unsupported L3 protocol` (`2880`, comparable to `3039` to `4815` on the other 3 nodes).
+- `/proc/net/stat/nf_conntrack` on `talos-5oy-ktd` shows `insert_failed=0`, `drop=0`, and `early_drop=0`.
+- `iptables-nft` rules (`nat`, `mangle`, `raw`, `filter`) on `cilium-b6q8w` show no unusual DNS drop or reject rules.
+- `cilium-cni.log` records `deleteEndpointIdNotFound` on the succeeding `dane-updater-29980035-lgmtx` run too, with no unusual `WARN` or `ERROR` lines.
+- `10.244.3.176` had no earlier assignment in 7-day Loki history after `07:45:00Z` (about 3 hours 15 minutes before the `11:00Z` failure).
+
+Note one unverified stack detail for future investigation.
+The cluster runs `kube-proxy` in `nftables` mode alongside Cilium `1.20.6` (`kubeProxyReplacement: false`, `Masquerading: IPTables` via `iptables-nft`, no `ip_tables` kernel module on `7.3.10-talos`, `routing-mode: tunnel`, `MTU: 1500` over `tailscale0` MTU `1280`).
+Each `dane-updater` Job also gets its own `ciliumidentity` because the identity includes `job-name` and `batch.kubernetes.io/job-name`.
 
 ## Correction
+
+This change mitigates the retry amplification only. It does not fix the unconfirmed sandbox DNS trigger.
 
 Changed `restartPolicy` from `OnFailure` to `Never` in `manifests/external-dns/cronjob-dane-updater.yaml`.
 Each `backoffLimit: 3` retry now creates a new pod with a new sandbox and a new pod IP.
@@ -53,8 +75,9 @@ Only `Watchdog` fired in Prometheus.
 
 1. Use `restartPolicy: Never` on CronJobs that have `backoffLimit > 0` and depend on in-cluster DNS.
 2. Check Loki for `Errno -3` and repeat failures on the same pod IP before debugging CoreDNS.
-3. Optional follow-up: change the other 11 CronJobs in `manifests/external-dns/` from `OnFailure` to `Never`.
-4. Optional follow-up: let `update-tlsa.py` use `KUBERNETES_SERVICE_HOST` to skip DNS for `read_cache()`.
+3. Optional follow-up: scrape CoreDNS logs into Loki (or raise `ttlSecondsAfterFinished` on `dane-updater`) so the next failure leaves live evidence before pruning.
+4. Optional follow-up: change the other 11 CronJobs in `manifests/external-dns/` from `OnFailure` to `Never`.
+5. Optional follow-up: let `update-tlsa.py` use `KUBERNETES_SERVICE_HOST` to skip DNS for `read_cache()`.
 
 ## Evidence
 
