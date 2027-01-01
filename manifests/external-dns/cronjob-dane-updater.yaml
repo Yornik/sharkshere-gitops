@@ -26,7 +26,10 @@ spec:
       template:
         spec:
           serviceAccountName: dane-updater
-          restartPolicy: OnFailure
+          # Use Never so each backoffLimit retry creates a new pod sandbox and
+          # IP instead of retrying in the same broken DNS sandbox
+          # (docs/incidents/2027-01-01-dane-updater-stale-sandbox-dns.md).
+          restartPolicy: Never
           securityContext:
             runAsNonRoot: true
             runAsUser: 65534
